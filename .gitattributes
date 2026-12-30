@@ -1,0 +1,8 @@
+* -text
+*.fd binary
+*.gz binary
+*.pack binary
+*.png binary
+*.mp4 binary
+tools/helio binary
+tools/reference binary
