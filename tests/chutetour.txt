@@ -1,0 +1,81 @@
+# A two-run film made with the same held keys as a player. The staging
+# script opens the painting once. The second descent starts with R.
+use sun,chutecheckpilot
+fn ch_direct(t,second) {
+    k = 0
+    if not second {
+        # Let the first jump read from behind. Look across the bend,
+        # then align before the first break.
+        if t >= 149 and t < 181 { k = 262144 }
+        if t >= 154 and t < 161 { k += 65536 }
+        if t == 213 or t == 625 or t == 804 { k = 128 }
+        # See the hoop through all three lenses, then a left orbit.
+        if t == 362 or t == 405 or t == 488 { k += 1024 }
+        if t >= 493 and t < 622 { k = 131072 }
+        if t >= 506 and t < 515 { k += 65536 }
+        if t == 643 or t == 811 or t == 900 { k += 1024 }
+        if t >= 670 and t < 679 { k += 65536 }
+    } else {
+        # Dip to a low view, orbit right, and return to the chase.
+        if t >= 47 and t < 176 { k = 262144 }
+        if t >= 48 and t < 59 { k += 32768 }
+        if t == 181 or t == 525 or t == 768 or t == 864 { k = 128 }
+        if t == 246 or t == 381 or t == 559 or t == 598 { k += 1024 }
+        if t >= 456 and t < 487 { k = 131072 }
+        if t >= 613 and t < 623 { k += 65536 }
+        if t == 779 or t == 903 { k += 1024 }
+        if t >= 785 and t < 844 { k = 262144 }
+    }
+    return k
+}
+fn ch_trace_view(a,i,mask,name) {
+    m = a[SK_M] c = a[SK_CAM]
+    put(decimal(i)," ",decimal(mask)," ",decimal(m[M_STAGE])," ",decimal(m[M_X])," ",decimal(m[M_Y])," ",decimal(m[M_Z])," ")
+    put(decimal(c[3])," ",decimal(c[4])," ",decimal(m[M_VX])," ",decimal(m[M_VY])," ",decimal(m[M_VZ])," ",decimal(m[M_FLOOR])," ",name,"\n")
+}
+fn ch_tour_keys(m,t) {
+    if t == 1033 { return 32 }
+    if m[M_MODE] != 1 { return 0 }
+    if t > 1033 { return ch_comet_line(m) | ch_direct(t-1034,1) }
+    return ch_eclipse(m) | ch_direct(t,0)
+}
+# The independent Lantern Run keeps the three windows in sight.
+# Look across the back of the pass between stations, then level off.
+fn ch_lantern_keys(m,t) {
+    if m[M_MODE] != 1 { return 0 }
+    mask = ch_lantern(m)
+    if t >= 112 and t < 240 { mask = mask | 131072 }
+    if t >= 128 and t < 136 { mask = mask | 65536 }
+    if t == 245 or t == 864 { mask = mask | 128 }
+    if t == 440 or t == 558 or t == 688 { mask = mask | 1024 }
+    if t >= 721 and t < 849 { mask = mask | 262144 }
+    if t >= 746 and t < 753 { mask = mask | 32768 }
+    return mask
+}
+fn main(pack,part,lantern) {
+    n = number(part)
+    if n < 0 or n > 10 { stop("Expected film chunk 0..9 or trace 10") }
+    a = sk_new(pack)
+    m = a[SK_M]
+    ch_start_room(m)
+    sk_level(a)
+    if n == 10 { put("frame buttonmask stage x y z yaw pitch vx vy vz floor label\n") }
+    label = "ECLIPSE"
+    chunk = 204
+    village = number(lantern)
+    if village { chunk = 180 label = "LANTERN" }
+    for i in 0 .. sk_min(10*chunk,chunk*(n+1)) {
+        if village { keys = ch_lantern_keys(m,i) }
+        else { keys = ch_tour_keys(m,i) }
+        sk_step(a,keys)
+        if village {
+            if i == 1721 and (m[M_MODE] != 3 or not m[CH_ESCORT] or m[M_GEMS] != 13) { stop("Lantern result changed") }
+        } else if i == 1033 { label = "SOLSTICE" }
+        else if i == 961 or i == 1969 {
+            if m[M_MODE] != 3 or ch_medal(m) != 5+(i > 1000) { stop("Race result changed") }
+        }
+        if m[M_FALLS] or m[CH_HIT] { stop("Course contact") }
+        if n == 10 { ch_trace_view(a,i,keys,label) }
+        else if i >= n*chunk { put(sk_frame(a)) }
+    }
+}

@@ -1,0 +1,33 @@
+# Exact XRGB expansion at two widths, odd pitches and storage boundaries.
+fn twice_config(w,h,p) { return p | (w<<16) | (h<<32) }
+fn scale_probe(w,h,p) {
+    src = bytes(w*h*4) dst = bytes((p*(h*2-1)+w*2)*4)
+    for i in 0 .. w*h { set4(src,4*i,0x70000000+1+i*199) }
+    code = twice_config(w,h,p)
+    if host(5,"helio_twice",dst,src,code) != 1 { stop("Expansion failed") }
+    for j in 0 .. h*2 {
+        for i in 0 .. w*2 {
+            if get4(dst,4*(p*j+i)) != get4(src,4*(w*(j/2)+i/2)) { stop("XRGB mismatch") }
+        }
+        if j+1 < h*2 {
+            for k in w*2 .. p {
+                if get4(dst,4*(j*p+k)) != 0 { stop("Wrote padding") }
+            }
+        }
+    }
+    small = bytes(len(dst)-4)
+    if host(5,"helio_twice",small,src,code) != 0 { stop("Accepted short output") }
+    if host(5,"helio_twice",dst,bytes(len(src)-4),code) != 0 { stop("Accepted short source") }
+    if host(5,"helio_twice",dst,src,twice_config(w,h,w*2-1)) != 0 { stop("Pitch too narrow") }
+}
+fn main() {
+    scale_probe(1,1,2)
+    scale_probe(17,31,39)
+    scale_probe(320,180,640)
+    a = bytes(64)
+    b = bytes(64)
+    if host(5,"helio_twice",a,b,twice_config(0,1,640)) != 0 { stop("Zero width") }
+    if host(5,"helio_twice",a,b,twice_config(1,0,640)) != 0 { stop("Zero height") }
+    put("PASS XRGB pairs, pitch, final row and invalid sizes\n")
+    return 0
+}

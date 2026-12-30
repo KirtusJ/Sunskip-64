@@ -1,0 +1,70 @@
+# Walk the CD record for BOOTX64.EFI and its .rdata catalogue. Match the
+# executable program to a second compilation and its inputs to this tree.
+# Tailorbird's build_integrity.py checks the kernel and mapped Hall separately.
+fn parcel(iso) {
+    i = 16*2048
+    while i+46 < 512*2048 and i+46 < len(iso) {
+        if iso[i] == 46 and iso[i+32:i+46] == "\rBOOTX64.EFI;1" {
+            base = get4(iso,i+2)*2048
+            size = get4(iso,i+10)
+            if size < 512 or base+size > len(iso) { stop("Invalid EFI extent") }
+            e = iso[base:base+size]
+            if e[0:2] != "MZ" or e[408:414] != ".rdata" { stop("Expected Tailorbird EFI") }
+            p = get4(e,428)
+            room = get4(e,424)
+            if room < 25664 or p+room > size { stop("Invalid catalogue extent") }
+            a = e[p:p+room]
+            if a[0:8] != "TAIRBOS1" or get8(a,8) < 1 or get8(a,8) > 400 { stop("Invalid catalogue") }
+            n = get8(a,16)
+            if n < 25664 or n > room { stop("Invalid catalogue length") }
+            return a[0:n]
+        }
+        i += 1
+    }
+    stop("Missing BOOTX64.EFI record")
+}
+fn part(a,name,code) {
+    result = nil
+    for i in 0 .. get8(a,8) {
+        r = 64+i*64
+        field = a[r:r+32]
+        if name != field[0:find(field,0,0)] { continue }
+        if kind(result) != 0 { stop("Duplicate part ",name) }
+        at = get8(a,r+32+16*code)
+        n = get8(a,r+40+16*code)
+        if at < 25664 or at > len(a) or n < 1 or n > len(a)-at { stop("Invalid extent for ",name) }
+        result = a[at:at+n]
+    }
+    if kind(result) != 2 { stop("Missing part ",name) }
+    return result
+}
+fn same(a,name,path) {
+    b = read(path)
+    if kind(b) != 2 or part(a,name,0) != b { stop("Source mismatch for ",name) }
+}
+fn main(iso,hb,eh) {
+    a = parcel(iso)
+    if part(a,"sunskip",0) != hb { stop("Sunskip bytecode mismatch") }
+    if part(a,"sunskip",1) != eh { stop("Sunskip executable mismatch") }
+    if len(part(a,"heliograph",1)) == 0 { stop("Heliograph lab is missing") }
+    same(a,"programs/screen.txt","programs/screen.txt")
+    same(a,"apps.txt","assets/apps.txt")
+    same(a,"system.txt","system.txt")
+    same(a,"heliograph.pack","assets/heliograph.pack")
+    same(a,"sunskip.icon","assets/icons/sunskip.icon")
+    same(a,"programs/sunskip.txt","programs/sunskip.txt")
+    manifest = part(a,"system.txt",0)
+    i = 0
+    n = 0
+    while i < len(manifest) {
+        e = find(manifest,10,i)
+        if e-i > 10 and manifest[i:i+9] == "file lib/" {
+            k = find(manifest,32,i+5)
+            same(a,manifest[i+5:k],manifest[k+1:e])
+            n += 1
+        }
+        i = e+1
+    }
+    return join("PASS Sunskip 64 image, ",decimal(len(hb))," HB03 bytes, ",decimal(len(eh)),
+        " EH02 bytes, ",decimal(n)," library sources, modified screen source, pack, icon and manifests\n")
+}

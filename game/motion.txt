@@ -1,0 +1,907 @@
+use chute
+# Sunskip 64. One call to mo_step advances one 60 Hz simulation tick.
+# Position is the centre between the feet. X right, Y up, Z away.
+# During a jump, m[M_FLOOR] is -1. M_LAST stays at the takeoff island.
+const M_X = 0
+const M_Y = 1
+const M_Z = 2
+const M_VX = 3
+const M_VY = 4
+const M_VZ = 5
+const M_FLOOR = 6
+const M_AIR = 7
+const M_STAGE = 8
+const M_MODE = 9       # ready, running, paused, stage clear, complete
+const M_TICK = 10
+const M_FALLS = 11
+const M_HOME = 12
+const M_BITS = 13
+const M_GEMS = 14
+const M_MAX = 15
+const M_ROAD = 16
+const M_POP = 17
+const M_FLAP = 18
+const M_LAND = 19
+const M_OOPS = 20
+const M_FACE = 21
+const M_LAST = 22
+const M_PRIZE = 23
+const M_COYOTE = 24
+const M_BUFFER = 25
+const M_PREV = 26
+const M_BANK = 27
+const M_PAST = 28
+const M_LOST = 29
+
+const M_ORBIT = 30     # 1024 units per turn. 0 toward +Z and 256 toward +X.
+const M_AIM = 31
+const M_ZOOM = 32
+const M_CLEAR = 33     # One bit for each completed canvas
+const M_PORTAL = 34
+const M_NOTICE = 35
+const M_TURN = 36
+const M_SCORES = 37
+const M_SPRING = 38
+const M_CLOCK = 39     # Active time across rooms
+const M_BELLS = 40     # West and east chimes. Kept for this session.
+const M_CHIME = 41
+const M_LAYOUTS = 42
+const M_FORM = 43      # Walk, sprint, soar, somersault, dive, wall kick.
+const M_WIND = 44      # Animation age in 60 Hz ticks.
+const M_WALL = 45      # Grace remaining for a launch from a striped face.
+const M_NORMAL = 46    # Outward heading of the last touched wall.
+const M_KICKED = 47    # A wall kick recharges at the next landing.
+const M_HEADING = 48   # Last actual direction of travel.
+const M_DASH = 49      # Heading carried through a forward jump.
+const M_ACTION = 50    # Copy of the action held at jump request.
+const M_FERRIES = 51   # Cached moving tile indices per room.
+# 57..71 belong to Aurora Chute. These two badges stay in memory only.
+const M_CARRY = 52     # Extra target speed from active jumping.
+const MO_CARRY_LIMIT = 20
+const MO_PACE = 38
+const MO_SPRINT = 57
+const M_MEDALS = 72    # Cliff kick (1), rescue (2).
+const M_MEDAL_POP = 73
+const M_MEDAL_ID = 74
+const M_CHAIN = 75     # Ordinary jumps in the current sequence, up to three.
+const M_BEAT = 76      # Ground updates left for a higher follow-up jump.
+const M_SURGE = 77     # Tighter air control after an early wingbeat.
+const M_EGGS = 78
+const M_NEST = 79
+const M_HATCH = 80
+const M_NOVA = 81
+const M_TAKEOFF = 82
+const M_PITCH = 83
+const M_PAN = 84
+const M_TILT = 85
+const M_PEEK = 86
+const M_LEVEL = 87
+const M_GLINT = 88
+const M_PRISM = 89
+const M_STATE = 100
+
+fn mo_name(i) {
+    if i == 0 { return "AERIE PASS" }
+    if i == 1 { return "RIME CROWN" }
+    if i == 2 { return "AURORA CHUTE" }
+    if i == 4 { return "STARFALL VAULT" }
+    return "SUN COURT"
+}
+fn mo_limit() { return 40 }
+fn mo_title(m) { return mo_name(m[M_STAGE]) }
+fn mo_ledge(m,i) { return m[M_ROAD][i] }
+fn mo_score(m,i) { return m[M_SCORES][i] }
+fn mo_open(m,i) {
+    if i == 4 { return (m[M_CLEAR] & 7) == 7 }
+    if i == 2 { return 1 }
+    if i < 0 or i > 2 { return 0 }
+    need = (1 << i)-1
+    return (m[M_CLEAR] & need) == need
+}
+fn mo_total(m) {
+    sum = m[M_BANK]
+    if m[M_STAGE] != 3 and m[M_GEMS] > mo_score(m,m[M_STAGE]) {
+        sum += m[M_GEMS]-mo_score(m,m[M_STAGE])
+    }
+    return sum
+}
+fn mo_time(m) { return m[M_CLOCK] }
+fn mo_falls(m) { return m[M_LOST] + m[M_FALLS] }
+
+# World anchor, half-width, half-depth, flag, gem, surface, rest XZ, travel axis.
+# Surfaces are ordinary (0), moving (1), spring (2) ice (3) and trail (4).
+fn _island(x,y,z,r) {
+    p = list(15) p[11] = 0 p[12] = -2 p[13] = 0 p[14] = 0
+    p[0] = x p[1] = y p[2] = z
+    p[3] = r p[4] = r p[5] = 0 p[6] = 1
+    p[7] = 0 p[8] = x p[9] = z p[10] = 0
+    return p
+}
+fn _spur(x,y,z,r) {
+    p = _island(x,y,z,r) p[6] = 0
+    return p
+}
+# A general graph can include dry stepping stones after the finish.
+# In a regular course [12] is a landing index, -1 for a goal, -2 for next.
+fn mo_dest(p,i) {
+    if p[12] == -2 { return i+1 }
+    return p[12]
+}
+fn mo_next(m,i) {
+    if i < 0 or i >= len(m[M_ROAD]) { return -1 }
+    if m[M_STAGE] == 2 or m[M_STAGE] == 3 {
+        if i+1 >= len(m[M_ROAD]) { return -1 }
+        return i+1
+    }
+    return mo_dest(mo_ledge(m,i),i)
+}
+# Ramps use the same local frame as an island. The derivative is stored
+# in signed units per 1024. Keep the end of the one-way shelf level with
+# the adjoining ledge, including the small toe margin beyond its lip.
+fn _bound(a,r) {
+    if a > r { return r }
+    if a < -r { return -r }
+    return a
+}
+fn mo_height(p,x,z) {
+    if p[5] != 4 { return p[1] }
+    dx = _bound(x-p[0],p[3])
+    dz = _bound(z-p[2],p[4])
+    return p[1]+(dx*p[13]+dz*p[14])/1024
+}
+fn _between(a,b) {
+    pair = list(2) pair[0] = a pair[1] = b
+    return pair
+}
+fn _trail(r,pair,offset,width) {
+    # The next tile defines the end height. Lead from a point inside
+    # the low ledge, stopping exactly at the upper ledge's near edge.
+    dest = pair[1]
+    a = r[pair[0]] b = r[dest]
+    axis = 0
+    if (b[2]-a[2])*(b[2]-a[2]) > (b[0]-a[0])*(b[0]-a[0]) { axis = 2 }
+    way = 2*(b[axis]>a[axis])-1
+    k = axis/2
+    from_ = a[axis]+way*offset
+    to = b[axis]-way*b[3+k]
+    length = way*(to-from_)
+    if length < 300 { stop("Short trail") }
+    p = _spur(0,(a[1]+b[1])/2,0,width)
+    p[axis] = (from_+to)/2 p[2-axis] = (a[2-axis]+b[2-axis])/2
+    p[8] = p[0] p[9] = p[2]
+    p[3+k] = length/2 p[5] = 4 p[7] = 4 p[12] = dest
+    p[13+k] = way*((b[1]-a[1])*1024+length/2)/length
+    return p
+}
+fn _course(s) {
+    if s == 3 {
+        r = list(36)
+        for i in 0 .. 25 {
+            r[i] = _island((i%5-2)*2000,0,(i/5-2)*2000,1000)
+            r[i][6] = 0
+        }
+        # One-way balconies above the two margins of the plaza.
+        # The court floor remains walkable underneath all six.
+        for side in 0 .. 2 {
+            x = side*8600-4300
+            k = 25+3*side
+            r[k] = _island(x,500,-1800,500)
+            r[k+1] = _island(x,1100,0,500)
+            r[k+2] = _island(x,2000,1800,500)
+            for j in k .. k+3 { r[j][6] = 0 }
+        }
+        # The two bells share a hidden return route above the plaza.
+        # Ordered east to west so the pause map can join the branches.
+        r[31] = _spur(2320,3290,2540,460)
+        r[32] = _spur(1740,3930,470,368)
+        r[33] = _spur(0,4890,-1180,572)
+        r[34] = _spur(-1740,3930,470,368)
+        r[35] = _spur(-2320,3290,2540,460)
+        return r
+    }
+    if s == 2 { return ch_course() }
+    size = 15
+    if s == 0 { size = 24 }
+    if s == 1 { size = 27 }
+    r = list(size)
+    r[0] = _island(0,0,0,960)
+    goal = 8
+    if s == 0 {
+        # Aerie Pass. The switchback curls across the lower approach.
+        # 11, 12 and 13 form a west spur underneath the summit.
+        goal = 10
+        r[1] = _island(0,120,1960,850)
+        r[2] = _island(-290,450,4180,1080) r[2][4] = 820
+        r[3] = _island(1710,590,5130,715) r[3][7] = 1 r[3][10] = 2
+        r[4] = _island(3770,790,4390,960) r[4][4] = 780
+        r[5] = _island(4500,530,2150,1030)
+        r[6] = _island(2840,1190,630,840) r[6][7] = 2
+        r[7] = _island(1040,2880,1070,1120) r[7][4] = 800
+        r[8] = _island(-1280,3160,1780,780) r[8][11] = 2070
+        r[9] = _island(-2300,3500,3930,690) r[9][7] = 1
+        r[10] = _island(-1120,3940,5800,1280) r[10][4] = 990
+        r[11] = _spur(-2350,590,4590,840) r[11][4] = 1040
+        r[12] = _spur(-3340,1220,2540,900) r[12][4] = 1030 r[12][12] = 8
+        r[13] = _spur(-2220,860,370,810) r[13][12] = 12
+        r[14] = _trail(r,_between(0,1),600,690)
+        r[15] = _trail(r,_between(1,2),470,650)
+        r[16] = _trail(r,_between(2,11),530,560)
+        r[17] = _trail(r,_between(11,12),110,340)
+    } else if s == 1 {
+        # Rime Crown. Trace a horseshoe around the central hollow, then
+        # fly diagonally across the cirque, above two earlier ledges.
+        goal = 12
+        r[1] = _island(-1950,120,0,800) r[1][7] = 3
+        r[2] = _island(-3990,340,820,920) r[2][4] = 780
+        r[3] = _island(-4720,600,3160,790) r[3][7] = 1
+        r[4] = _island(-3740,840,5410,840) r[4][7] = 3
+        r[5] = _island(-1550,1180,6330,890) r[5][7] = 3
+        r[6] = _island(750,1460,6010,980) r[6][4] = 790
+        r[7] = _island(2780,1770,4860,820) r[7][7] = 2
+        r[8] = _island(3680,3040,2760,810) r[8][7] = 3
+        r[9] = _island(1330,3380,1190,840)
+        r[10] = _island(-780,3640,30,1190)
+        r[11] = _island(1860,4500,4750,1050) r[11][4] = 1170 r[11][7] = 3
+        r[12] = _island(40,5100,6540,1090)
+        # Emergency saddle below the leap. Miss the ice shelf and
+        # recover via the shaded back of the summit.
+        r[13] = _spur(-2040,830,2670,1220) r[13][4] = 720
+        r[14] = _spur(40,1210,3660,860) r[14][7] = 2 r[14][12] = 9
+        r[15] = _spur(1540,1910,2670,700) r[15][7] = 2 r[15][12] = 9
+        r[16] = _trail(r,_between(1,2),390,340)
+        r[17] = _trail(r,_between(4,5),400,340)
+        r[18] = _trail(r,_between(5,6),460,610)
+        r[19] = _trail(r,_between(6,7),470,200)
+        r[20] = _trail(r,_between(13,14),460,285)
+    } else {
+        # The vault winds back above itself. Leaping straight from the
+        # first ferry to the flag avoids the ice spur and its two gems.
+        r[0][7] = 2
+        r[1] = _island(2400,1540,0,740) r[1][7] = 1 r[1][10] = 2
+        r[2] = _island(4860,1800,0,820) r[2][7] = 3
+        r[3] = _island(4800,2140,2390,730)
+        r[4] = _island(2370,2220,2390,890)
+        r[5] = _island(0,2470,2390,810) r[5][7] = 2
+        r[6] = _island(0,3980,0,750) r[6][7] = 1
+        r[7] = _island(2470,4150,0,760) r[7][7] = 2
+        r[8] = _island(2400,5680,2520,990)
+    }
+    # Night nests. Leave the marked path and climb back across it.
+    # Each pad is a one-way shelf. The last points back to a safe drop.
+    h = size-6
+    if s == 0 {
+        r[h] = _spur(0,1040,-2180,492)
+        r[h+1] = _spur(-1540,2130,-3720,407)
+        r[h+2] = _spur(-3070,3260,-2190,325)
+        r[h+3] = _spur(-4510,3820,-2190,397)
+        r[h+4] = _spur(-4510,4650,-930,350)
+        r[h+5] = _spur(-3140,6340,440,383)
+        r[h+5][12] = 13
+    } else if s == 1 {
+        r[h] = _spur(1500,1100,-1500,432)
+        r[h+1] = _spur(3680,2210,-1500,387)
+        r[h+1][7] = 1 r[h+1][10] = 2
+        r[h+2] = _spur(5100,3400,0,305)
+        r[h+3] = _spur(6510,4000,0,397)
+        r[h+4] = _spur(6510,4840,1210,350)
+        r[h+5] = _spur(5180,6650,2540,383)
+        r[h+5][12] = 8
+    } else {
+        r[h] = _spur(-2020,1930,-2020,396)
+        r[h+1] = _spur(-2020,3110,-4030,336)
+        r[h+1][7] = 1
+        r[h+2] = _spur(-600,4380,-5450,266)
+        r[h+3] = _spur(840,4980,-5450,397)
+        r[h+4] = _spur(840,5820,-4230,350)
+        r[h+5] = _spur(-510,7764,-2880,383)
+        r[h+5][12] = 6
+    }
+    r[0][5] = 1 r[0][6] = 0
+    r[goal/2][5] = 2
+    r[goal][5] = 3 r[goal][6] = 0 r[goal][12] = -1
+    return r
+}
+fn _spawn(m) {
+    m[M_NEST] = 0 m[M_HATCH] = 0 m[M_GLINT] = 0 m[M_CARRY] = 0
+    for i in M_FORM .. M_ACTION+1 { m[i] = 0 }
+    m[M_CHAIN] = 0 m[M_BEAT] = 0 m[M_SURGE] = 0 m[M_TAKEOFF] = 0
+    p = mo_ledge(m,m[M_HOME])
+    m[M_X] = p[0] m[M_Y] = p[1] m[M_Z] = p[2]
+    m[M_VX] = 0 m[M_VY] = 0 m[M_VZ] = 0
+    m[M_FLOOR] = m[M_HOME] m[M_LAST] = m[M_HOME]
+    m[M_AIR] = 1 m[M_FACE] = 1 m[M_HEADING] = m[M_ORBIT]
+    m[M_COYOTE] = 0 m[M_BUFFER] = 0
+    m[M_POP] = 0 m[M_PRIZE] = -1 m[M_LAND] = 0 m[M_FLAP] = 0
+}
+fn _moving(road) {
+    n = 0
+    for i in 1 .. len(road)-1 { if road[i][7] == 1 { n += 1 } }
+    ids = list(n)
+    j = 0
+    for k in 1 .. len(road)-1 {
+        if road[k][7] == 1 { ids[j] = k j += 1 }
+    }
+    return ids
+}
+fn _begin_course(m,s) {
+    # A restart abandons the attempt. Clock and fall counter keep running
+    # across attempts, so a retry cannot erase the cost of a missed jump.
+    m[M_LOST] += m[M_FALLS]
+    for i in 0 .. M_PREV { m[i] = 0 }
+    # Bounded lifetime storage. _ferries resets each moving tile from
+    # its immutable centre and the new course clock below.
+    if kind(m[M_LAYOUTS][s]) != 3 {
+        m[M_LAYOUTS][s] = _course(s)
+        if s != 2 and s != 3 { m[M_FERRIES][s] = _moving(m[M_LAYOUTS][s]) }
+    }
+    m[M_MEDAL_POP] = 0
+    m[M_STAGE] = s m[M_ROAD] = m[M_LAYOUTS][s]
+    m[M_MAX] = 0
+    for j in 0 .. len(m[M_ROAD]) { m[M_MAX] += mo_ledge(m,j)[6] }
+    for i in M_PITCH .. M_LEVEL+1 { m[i] = 0 }
+    m[M_ORBIT] = 0 m[M_AIM] = 0 m[M_TURN] = 0
+    m[M_PORTAL] = -1 m[M_NOTICE] = 0 m[M_SPRING] = 0 m[M_CHIME] = 0
+    if s == 3 { m[M_MAX] = 0 m[M_HOME] = 7 }
+    _spawn(m)
+    if s == 3 { m[M_Z] = -2500 }
+    else if s == 2 { ch_start(m) }
+    else { _ferries(m) }
+    m[M_MODE] = 1
+}
+fn mo_new() {
+    m = list(M_STATE)
+    for i in 0 .. len(m) { m[i] = 0 }
+    m[M_LAYOUTS] = list(5) m[M_FERRIES] = list(5)
+    m[M_SCORES] = list(5)
+    for i in 0 .. 5 { m[M_SCORES][i] = 0 }
+    _begin_course(m,3)
+    m[M_MODE] = 0
+    return m
+}
+fn _seal(m) {
+    s = m[M_STAGE]
+    if m[M_GEMS] > mo_score(m,s) {
+        m[M_BANK] += m[M_GEMS]-mo_score(m,s)
+        m[M_SCORES][s] = m[M_GEMS]
+    }
+    m[M_CLEAR] = m[M_CLEAR] | (1 << s)
+    m[M_MODE] = 3 + ((m[M_CLEAR] & 7) == 7)
+}
+fn _court(m) {
+    if m[M_FLOOR] == 27 or m[M_FLOOR] == 30 {
+        bell = 1 + (m[M_FLOOR] == 30)
+        if (m[M_BELLS] & bell) == 0 {
+            m[M_BELLS] = m[M_BELLS] | bell
+            m[M_CHIME] = 120
+        }
+    }
+    if m[M_X] < -4800 { m[M_X] = -4800 m[M_VX] = 0 }
+    if m[M_X] > 4800 { m[M_X] = 4800 m[M_VX] = 0 }
+    back = -4800
+    if mo_open(m,4) { back = -3800 }
+    if m[M_Z] < back { m[M_Z] = back m[M_VZ] = 0 }
+    if m[M_Z] > 3800 { m[M_Z] = 3800 m[M_VZ] = 0 }
+    m[M_PORTAL] = -1
+    if mo_open(m,4) and m[M_Z] <= -2600 and m[M_X] >= -1350 and m[M_X] <= 1350 {
+        m[M_PORTAL] = 4
+        if m[M_X] >= -960 and m[M_X] <= 960 and m[M_Z] <= -3500 and m[M_Y] >= 240 and m[M_Y] <= 1850 and m[M_VY] >= 0 {
+            _begin_course(m,4)
+        }
+        return 0
+    }
+    if m[M_Z] < 2600 or m[M_Y] > 1850 { return 0 }
+    for i in 0 .. 3 {
+        dx = m[M_X]-(i-1)*3200
+        if dx < -1350 or dx > 1350 { continue }
+        m[M_PORTAL] = i
+        if dx < -960 or dx > 960 or m[M_Z] < 3500 or m[M_Y] < 240 or m[M_VY] < 0 { return 0 }
+        if mo_open(m,i) { _begin_course(m,i) }
+        else { m[M_NOTICE] = 90 }
+        return 0
+    }
+}
+# A tap commits an eighth turn. Keep holding past the first 16 updates
+# and the camera continues all the way around, stopping on release.
+fn _orbit(m,keys,hit) {
+    if hit & 1024 { m[M_ZOOM] = (m[M_ZOOM]+1)%3 }
+    if _sticks(m,keys,hit) { return 0 }
+    d = (keys & 512 != 0)-(keys & 256 != 0)
+    if d == 0 { m[M_TURN] = 0 }
+    else if hit & 768 or m[M_TURN] == 0 {
+        m[M_AIM] = (m[M_AIM]+128*d) & 1023
+        m[M_TURN] = 1
+    } else if m[M_TURN] < 16 { m[M_TURN] += 1 }
+    else { m[M_AIM] = (m[M_ORBIT]+8*d) & 1023 }
+    delta = (m[M_AIM]-m[M_ORBIT]+512) & 1023
+    delta -= 512
+    if delta == -512 and d > 0 { delta = 512 }
+    if delta > 8 { delta = 8 }
+    if delta < -8 { delta = -8 }
+    m[M_ORBIT] = (m[M_ORBIT]+delta) & 1023
+}
+# Rounded 34*sin(t*pi/64). Mirror before interpolating a free-look
+# substep so equally small left and right turns produce mirrored cuts.
+data MO_SPEED = 00 02 03 05 07 08 0a 0b 0d 0f 10 11 13 14 16 17 18 19 1a 1b 1c 1d 1e 1f 1f 20 21 21 21 22 22 22 22
+fn mo_speed(yaw) {
+    a = yaw & 511
+    if a > 256 { a = 512-a }
+    i = a/8
+    v = MO_SPEED[i]
+    if a & 7 { v += ((MO_SPEED[i+1]-v)*(a & 7)+4)/8 }
+    if yaw & 512 { return -v }
+    return v
+}
+# The heading table stays at scale 34 for the lens and special moves.
+# Round both halves of each axis symmetrically.
+fn mo_axis(yaw,speed) {
+    v = mo_speed(yaw)*speed
+    if v < 0 { return (v-17)/34 }
+    return (v+17)/34
+}
+# A directional jump or a wingbeat adds a little speed, including
+# speed that survived a run-up. Keep the acceleration ramp intact.
+fn _push(m) {
+    k = m[M_PREV] & 15
+    if k == 0 or k == 3 or k == 12 or k == 15 { return 0 }
+    yaw = m[M_HEADING]
+    along = m[M_VX]*mo_speed(yaw)+m[M_VZ]*mo_speed(yaw+256)
+    if along <= 0 { return 0 }
+    # Leave room for the rounding of a diagonal or oblique heading.
+    run = along/34-MO_PACE
+    if run > m[M_CARRY]+2 { m[M_CARRY] = run }
+    m[M_CARRY] += 4
+    if m[M_CARRY] > MO_CARRY_LIMIT { m[M_CARRY] = MO_CARRY_LIMIT }
+}
+fn _toward(v,goal,change) {
+    if v < goal-change { return v+change }
+    if v > goal+change { return v-change }
+    return goal
+}
+# A 240-tick triangle wave with 360 units of travel each side of rest.
+# Carry a standing rider by the exact change in platform position.
+fn _ferries(m) {
+    movers = m[M_FERRIES][m[M_STAGE]]
+    for j in 0 .. len(movers) {
+        i = movers[j]
+        p = m[M_ROAD][i]
+        phase = (m[M_TICK]+i*37)%240
+        if phase > 120 { phase = 240-phase }
+        k = p[10]
+        new = p[8+k/2]+6*(phase-60)
+        if m[M_FLOOR] == i {
+            if k == 0 { m[M_X] += new-p[k] }
+            else { m[M_Z] += new-p[k] }
+        }
+        p[k] = new
+    }
+}
+# A marked cliff is solid on its four sides. The top is still one-way.
+# Crossing from the open side puts the feet at the lip, with eight ticks
+# to jump away. A kick cannot be renewed until landing.
+fn _rock(m,p) {
+    if m[M_Y] > p[1]-60 or m[M_Y] < p[1]-p[11] { return 0 }
+    dx = m[M_X]-p[0] dz = m[M_Z]-p[2]
+    rx = p[3]+95 rz = p[4]+95
+    if dx < -rx or dx > rx or dz < -rz or dz > rz { return 0 }
+    a = dx-m[M_VX]
+    b = dz-m[M_VZ]
+    h = -1
+    if a <= -rx { h = 768 m[M_X] = p[0]-rx m[M_VX] = 0 }
+    else if a >= rx { h = 256 m[M_X] = p[0]+rx m[M_VX] = 0 }
+    else if b <= -rz { h = 512 m[M_Z] = p[2]-rz m[M_VZ] = 0 }
+    else if b >= rz { h = 0 m[M_Z] = p[2]+rz m[M_VZ] = 0 }
+    if h >= 0 and m[M_FLOOR] < 0 and m[M_KICKED] == 0 {
+        m[M_NORMAL] = h m[M_WALL] = 8 m[M_CARRY] = 0
+        if m[M_VY] < -14 { m[M_VY] = -14 }
+    }
+}
+fn _walk(m,keys,hit) {
+    x = (keys & 2 != 0) - (keys & 1 != 0)
+    z = (keys & 4 != 0) - (keys & 8 != 0)
+    run = keys & 16384
+    if m[M_WALL] > 0 { m[M_WALL] -= 1 }
+    if m[M_FORM] { m[M_WIND] += 1 }
+    speed = MO_PACE change = 5
+    if m[M_FLOOR] >= 0 {
+        m[M_FORM] = 0 m[M_WIND] = 0
+        change = 8
+        if mo_ledge(m,m[M_FLOOR])[7] == 3 { change = 2 }
+        if run and (x or z) { m[M_FORM] = 1 speed = MO_SPRINT }
+    } else if hit & 16384 and not (hit & 16) and m[M_AIR] and m[M_WALL] == 0 and m[M_FORM] != 2 and m[M_COYOTE] == 0 {
+        # Tuck the wings for a fast, steep descent. This spends the flap.
+        m[M_FORM] = 4 m[M_WIND] = 0 m[M_AIR] = 0 m[M_VY] = -15
+        m[M_DASH] = m[M_HEADING]
+        m[M_BUFFER] = 0 m[M_CHAIN] = 0 m[M_CARRY] = 0
+    }
+    vx = 0 vz = 0
+    if x != 0 or z != 0 {
+        angle = 0
+        if z < 0 { angle = 512 }
+        if x != 0 { angle = x*(256-z*128) }
+        m[M_HEADING] = (m[M_ORBIT]+angle) & 1023
+        if m[M_CARRY] {
+            # Counter-steer to brake. Small cuts and quarter turns
+            # keep their drive, even with the camera in motion.
+            along = m[M_VX]*mo_speed(m[M_HEADING])+m[M_VZ]*mo_speed(m[M_HEADING]+256)
+            if along < -204 { m[M_CARRY] = 0 }
+            if m[M_FLOOR] >= 0 and m[M_BEAT] == 0 and m[M_LAND] == 0 and m[M_CARRY] > 0 { m[M_CARRY] -= 1 }
+            if MO_PACE+m[M_CARRY] > speed { speed = MO_PACE+m[M_CARRY] }
+        }
+        vx = mo_axis(m[M_HEADING],speed)
+        vz = mo_axis(m[M_HEADING]+256,speed)
+    } else { m[M_CARRY] = 0 }
+    # Holding forward in a soaring jump tracks the active camera.
+    # Steering is still live at 60 Hz. Releasing sends it into a glide.
+    if m[M_FORM] == 2 {
+        if run and z > 0 {
+            # Bank half an octant independently of the moving camera.
+            yaw = m[M_ORBIT]+x*64
+            m[M_HEADING] = yaw & 1023
+            vx = mo_speed(yaw)*67/34 vz = mo_speed(yaw+256)*67/34
+        } else if z < 0 { change = 7 }
+        else { change = 3 }
+    }
+    if m[M_SURGE] > 0 {
+        change = 7
+        m[M_SURGE] -= 1
+    }
+    if m[M_FORM] == 4 {
+        if m[M_WIND] == 0 { m[M_DASH] = m[M_HEADING] }
+        vx = mo_speed(m[M_DASH])*2 vz = mo_speed(m[M_DASH]+256)*2
+        change = 10
+    }
+    if m[M_FORM] == 5 and m[M_WIND] < 6 { change = 0 }
+    if vx < 0 { m[M_FACE] = -1 }
+    if vx > 0 { m[M_FACE] = 1 }
+    m[M_VX] = _toward(m[M_VX],vx,change)
+    m[M_VZ] = _toward(m[M_VZ],vz,change)
+    m[M_X] += m[M_VX] m[M_Z] += m[M_VZ]
+    # Crosswind from the ridge. Turn left into it as the wing beat lifts.
+    if m[M_STAGE] == 1 and m[M_LAST] == 10 and m[M_FLOOR] < 0 {
+        m[M_X] += 8 m[M_Z] -= 4
+    }
+    if m[M_STAGE] == 0 { _rock(m,mo_ledge(m,8)) }
+}
+# Allow eight updates of anticipation on a new ledge, four on an
+# in-place chain. Recheck support every update so a drift off the lip
+# still gets the wingbeat.
+fn _arriving(m) {
+    if m[M_VY] >= -12 { return 0 }
+    i = mo_below(m)
+    if i < 0 { return 0 }
+    limit = m[M_BUFFER]
+    if i == m[M_LAST] {
+        if m[M_CHAIN] == 0 or m[M_CHAIN] >= 3 { return 0 }
+        limit -= 4
+    }
+    y = m[M_Y] v = m[M_VY]
+    for k in 1 .. limit {
+        v -= 2
+        if v < -72 { v = -72 }
+        y += v
+    }
+    return y <= mo_height(mo_ledge(m,i),m[M_X],m[M_Z])
+}
+# Preserve part of the remaining ascent on a quick second tap.
+# For impulse u and gravity 2, the discrete rise is floor((u-1)^2/4).
+# Reserve four units per tick of upward speed above 5 as a timing cost.
+# Waiting for the crest stays best. No bonus on a descent.
+fn _wing(m) {
+    v = m[M_VY]
+    u = 53
+    if v > 19 {
+        budget = 676+(v-1)*(v-1)/4-4*(v-5)
+        while u*u/4 <= budget { u += 1 }
+        m[M_SURGE] = 12
+    }
+    if m[M_FORM] == 0 and m[M_TAKEOFF] { _push(m) }
+    m[M_VY] = u m[M_AIR] = 0 m[M_CHAIN] = 0
+}
+fn _lift(m) {
+    if m[M_BUFFER] == 0 { return 0 }
+    if m[M_FLOOR] >= 0 or m[M_COYOTE] > 0 {
+        m[M_VY] = 55
+        m[M_FORM] = 0 m[M_WIND] = 0
+        if mo_ledge(m,m[M_LAST])[7] == 2 { m[M_VY] = 83 m[M_SPRING] = 33 }
+        else if m[M_ACTION] & 16384 {
+            # A running leap requires a deliberate forward line.
+            # A stationary V + Space instead launches vertically.
+            yaw = m[M_ORBIT]
+            along = m[M_VX]*mo_speed(yaw)+m[M_VZ]*mo_speed(yaw+256)
+            if (m[M_ACTION] & 15) == 4 and along >= 1020 {
+                m[M_FORM] = 2 m[M_DASH] = yaw
+                m[M_VX] = mo_speed(yaw)*67/34
+                m[M_VZ] = mo_speed(yaw+256)*67/34
+            } else if not (m[M_ACTION] & 15) {
+                m[M_FORM] = 3 m[M_VY] = 72
+                m[M_VX] = 0 m[M_VZ] = 0
+            }
+        }
+        # A fresh press or a rearmed in-place tap spends the landing
+        # window. Cross-island buffers and specials keep their arc.
+        if m[M_FORM] or m[M_VY] != 55 { m[M_CHAIN] = 0 }
+        else if m[M_BEAT] and m[M_FLOOR] >= 0 and m[M_BUFFER] == 9 {
+            m[M_CHAIN] += 1
+            m[M_VY] = 63
+            if m[M_CHAIN] == 3 { m[M_VY] = 73 }
+        } else { m[M_CHAIN] = 1 }
+        if m[M_CHAIN] { _push(m) } else { m[M_CARRY] = 0 }
+        # Retain the launch tier independently of a later wingbeat.
+        m[M_TAKEOFF] = m[M_CHAIN] m[M_BEAT] = 0
+    } else if m[M_WALL] and not m[M_KICKED] {
+        m[M_FORM] = 5 m[M_WIND] = 0 m[M_CHAIN] = 0 m[M_CARRY] = 0
+        m[M_VX] = mo_speed(m[M_NORMAL])
+        m[M_VZ] = mo_speed(m[M_NORMAL]+256)
+        m[M_VY] = 69 m[M_KICKED] = 1 m[M_WALL] = 0
+    } else if m[M_AIR] and not _arriving(m) {
+        _wing(m)
+    } else {
+        m[M_BUFFER] -= 1
+        return 0
+    }
+    m[M_BUFFER] = 0 m[M_COYOTE] = 0 m[M_FLOOR] = -1
+    m[M_LAND] = 0 m[M_FLAP] = 16
+}
+fn _distance_from_edge(x,r) {
+    if x > r { return x-r }
+    if x < -r { return -r-x }
+    return 0
+}
+# Circle against square. The visible body overhangs the feet by 50 units.
+# Search the swept vertical interval rather than testing Y for equality.
+# Return the first 2000-unit grid cell touched by the foot, including
+# its 95-unit toe. In the overlap of four cells the nearer row wins.
+# If its first corner misses the circle, the next column always fits.
+fn _plaza(x,z) {
+    col = (x+4904)/2000
+    row = (z+4904)/2000
+    u = x+3000-col*2000
+    v = z+3000-row*2000
+    if u > 0 and v > 0 and u*u+v*v > 9025 { col += 1 }
+    return row*5+col
+}
+fn _below_y(m,y) {
+    best = -1 highest = -100000
+    road = m[M_ROAD]
+    first = 0
+    if m[M_STAGE] == 3 {
+        if y < 0 { return -1 }
+        x = m[M_X] z = m[M_Z]
+        if x >= -5000 and x <= 5000 and z >= -5000 and z <= 5000 {
+            best = _plaza(x,z)
+            if y < 500 or (y < 3290 and x > -3705 and x < 3705) { return best }
+            first = 25 highest = 0
+        }
+    }
+    for i in first .. len(road) {
+        p = road[i]
+        if p[5] != 4 and (p[1] > y or p[1] <= highest) { continue }
+        a = _distance_from_edge(m[M_X]-p[0],p[3])
+        b = _distance_from_edge(m[M_Z]-p[2],p[4])
+        if a > 95 or b > 95 or a*a+b*b > 95*95 { continue }
+        top = mo_height(p,m[M_X],m[M_Z])
+        # On descent prefer solid ground to the upper deck toe margin.
+        if top <= y and (top > highest or (p[5] == 4 and best == p[12] and a == 0 and b == 0)) {
+            best = i highest = top
+        }
+    }
+    return best
+}
+fn mo_below(m) { return _below_y(m,m[M_Y]) }
+# Count only the direct jump. A miss landing on a different ledge breaks
+# the chain. Repeating the stunt never adds a crystal or another medal.
+fn _badge(m,landing) {
+    takeoff = m[M_LAST]
+    bit = 0
+    if m[M_STAGE] == 0 and landing == 8 and takeoff == 12 and m[M_KICKED] { bit = 1 }
+    if m[M_STAGE] == 1 and landing == 9 and (takeoff == 14 or takeoff == 15) { bit = 2 }
+    if bit and not (m[M_MEDALS] & bit) {
+        m[M_MEDALS] = m[M_MEDALS] | bit
+        m[M_MEDAL_ID] = bit m[M_MEDAL_POP] = 150
+    }
+}
+fn _land(m) {
+    old = m[M_Y]
+    if m[M_VY] > -72 { m[M_VY] -= 2 }
+    if m[M_VY] < -72 { m[M_VY] = -72 }
+    m[M_Y] += m[M_VY]
+    i = -1
+    step_ = 0
+    if m[M_FLOOR] >= 0 and m[M_STAGE] < 2 { step_ = 70 }
+    if m[M_VY] <= 0 { i = _below_y(m,old+step_) }
+    if i >= 0 and m[M_Y]-step_ <= mo_height(mo_ledge(m,i),m[M_X],m[M_Z]) {
+        p = mo_ledge(m,i)
+        if m[M_FLOOR] < 0 {
+            _badge(m,i)
+            mo_night(m,i)
+            if m[M_CHAIN] > 0 and m[M_CHAIN] < 3 and m[M_AIR] and not m[M_KICKED] and p[7] != 2 {
+                m[M_BEAT] = 12
+                if i == m[M_LAST] and m[M_BUFFER] >= 5 { m[M_BUFFER] = 9 }
+            } else { m[M_CHAIN] = 0 }
+            m[M_SURGE] = 0
+            m[M_LAND] = 10
+            m[M_FORM] = 0 m[M_WALL] = 0 m[M_KICKED] = 0 m[M_WIND] = 0
+        }
+        m[M_Y] = mo_height(p,m[M_X],m[M_Z]) m[M_VY] = 0
+        m[M_FLOOR] = i m[M_LAST] = i m[M_AIR] = 1 m[M_COYOTE] = 0
+        if p[5] == 2 { m[M_HOME] = i }
+    } else {
+        if m[M_FLOOR] >= 0 {
+            m[M_COYOTE] = 8 m[M_CHAIN] = 0 m[M_BEAT] = 0 m[M_TAKEOFF] = 0 m[M_CARRY] = 0
+        }
+        else if m[M_COYOTE] > 0 { m[M_COYOTE] -= 1 }
+        m[M_FLOOR] = -1
+    }
+}
+fn _collect(m) {
+    for i in 1 .. len(m[M_ROAD])-1 {
+        p = mo_ledge(m,i)
+        if not p[6] or m[M_BITS] & (1 << i) { continue }
+        d = m[M_Y]-p[1]
+        if d < 0 or d > 440 { continue }
+        a = m[M_X]-p[0] b = m[M_Z]-p[2]
+        # A little more depth leeway compensates for foreshortening.
+        # The ellipse reaches 480 units sideways and 600 in depth.
+        if 25*a*a+16*b*b > 2400*2400 { continue }
+        m[M_BITS] = m[M_BITS] | (1 << i)
+        m[M_GEMS] += 1 m[M_POP] = 30 m[M_PRIZE] = i
+    }
+}
+# Held mask: left 1, right 2, away 4, toward 8, jump 16, retry 32,
+# pause 64, continue 128, yaw −/+ 256/512, lens 1024, court 2048, action 16384.
+fn mo_step(m,mask) {
+    hit = mask & (511999 ^ m[M_PREV])
+    m[M_PREV] = mask
+    if hit & 2048 { _begin_course(m,3) return 0 }
+    if hit & 32 { _begin_course(m,m[M_STAGE]) return 0 }
+    if m[M_MODE] >= 3 {
+        if hit & 144 { _begin_course(m,3) }
+        return 0
+    }
+    if m[M_MODE] == 2 {
+        if hit & 192 { m[M_MODE] = 1 }
+        return 0
+    }
+    if m[M_MODE] == 1 and m[M_STAGE] != 2 and hit & 128 and not (mask & 768) { _look(m) }
+    if m[M_MODE] == 0 {
+        if not (mask & 15 or hit & 1936) { return 0 }
+        m[M_MODE] = 1
+    }
+    if hit & 64 { m[M_MODE] = 2 return 0 }
+    m[M_TICK] += 1 m[M_CLOCK] += 1
+    for i in M_POP .. M_OOPS+1 { if m[i] > 0 { m[i] -= 1 } }
+    if m[M_HATCH] > 0 { m[M_HATCH] -= 1 }
+    if m[M_MEDAL_POP] > 0 { m[M_MEDAL_POP] -= 1 }
+    if m[M_NOTICE] > 0 { m[M_NOTICE] -= 1 }
+    if m[M_CHIME] > 0 { m[M_CHIME] -= 1 }
+    if m[M_SPRING] > 0 { m[M_SPRING] -= 1 }
+    if m[M_STAGE] == 2 {
+        _sticks(m,mask,hit)
+        if ch_step(m,mask,hit) { _seal(m) }
+        return 0
+    }
+    if hit & 16 { m[M_BUFFER] = 9 m[M_ACTION] = mask & 16399 }
+    _orbit(m,mask,hit)
+    if m[M_STAGE] != 3 { _ferries(m) }
+    _walk(m,mask,hit)
+    _lift(m)
+    if m[M_BEAT] > 0 {
+        m[M_BEAT] -= 1
+        if m[M_BEAT] == 0 { m[M_CHAIN] = 0 }
+    }
+    _land(m)
+    if m[M_STAGE] == 3 {
+        previous = m[M_PORTAL]
+        _court(m)
+        if previous != m[M_PORTAL] { m[M_NOTICE] = 0 }
+        return 0
+    }
+    if m[M_Y] < -1550 {
+        m[M_FALLS] += 1
+        _spawn(m)
+        m[M_OOPS] = 35
+    } else {
+        _collect(m)
+        if mo_ledge(m,m[M_LAST])[5] == 3 { _seal(m) }
+    }
+}
+# Enter in a running room picks a camera target. Do not rotate on an
+# airborne tap, or react to the same Enter that just dismissed a card.
+# Use octants, so a turn still leaves the cardinal and diagonal routes
+# accessible with the same key combinations.
+fn _look(m) {
+    if m[M_FLOOR] < 0 { return 0 }
+    if m[M_STAGE] == 3 {
+        m[M_AIM] = 0
+        if mo_open(m,4) and m[M_LAST] < 25 { m[M_AIM] = 512 }
+        return 0
+    }
+    if m[M_STAGE] == 1 and m[M_LAST] == 10 { m[M_AIM] = 128 return 0 }
+    next_ = mo_next(m,m[M_LAST])
+    if next_ < 0 { return 0 }
+    p = mo_ledge(m,next_)
+    dx = p[0]-m[M_X] dz = p[2]-m[M_Z]
+    best = -1000000000
+    for j in 0 .. 8 {
+        dot = mo_speed(j*128)*dx+mo_speed(j*128+256)*dz
+        if dot > best { best = dot m[M_AIM] = j*128 }
+    }
+}
+
+fn mo_roost(m,i) {
+    if m[M_STAGE] == 2 or m[M_STAGE] == 3 { return -1 }
+    return i-len(m[M_ROAD])+6
+}
+
+fn mo_night(m,i) {
+    j = mo_roost(m,i)
+    if j < 0 { m[M_NEST] = 0 return 0 }
+    if i == m[M_LAST] { m[M_GLINT] = 0 return 0 }
+    if j == 0 { m[M_NEST] = 1 return 0 }
+    if j != m[M_NEST] or i != m[M_LAST]+1 { m[M_NEST] = 0 return 0 }
+    m[M_NEST] += 1
+    bit = 1 << m[M_STAGE]
+    if j == 1 { m[M_GLINT] = 0 }
+    if j == 2 and m[M_GLINT] == 4 {
+        m[M_PRISM] = m[M_PRISM] | bit
+        m[M_HATCH] = 135
+    }
+    if j == 5 and m[M_TAKEOFF] == 3 {
+        m[M_NOVA] = m[M_NOVA] | bit
+        m[M_HATCH] = 150
+    }
+    if j == 2 and not (m[M_EGGS] & bit) {
+        m[M_EGGS] = m[M_EGGS] | bit
+        m[M_HATCH] = 135
+    }
+}
+
+# A second pair of axes. Velocity is in 1/1024 of a revolution per tick.
+# Opposing inputs brake instead of accumulating an unseen camera target.
+fn mo_base(m) {
+    if m[M_STAGE] == 2 { return -70 }
+    if m[M_ZOOM] == 1 {
+        if m[M_STAGE] == 3 { return -62 }
+        return -115
+    }
+    if m[M_ZOOM] == 2 { return -45 }
+    if m[M_STAGE] == 3 {
+        if m[M_LAST] >= 25 { return -61 }
+        return -29
+    }
+    return -89
+}
+fn _sticks(m,k,h) {
+    x = (k & 262144 != 0)-(k & 131072 != 0)
+    y = (k & 32768 != 0)-(k & 65536 != 0)
+    if h & 128 { m[M_LEVEL] = 1 }
+    if k & 491520 { m[M_LEVEL] = 0 }
+    if m[M_LEVEL] {
+        m[M_PITCH] = _toward(m[M_PITCH],0,4)
+        m[M_TILT] = 0
+        if m[M_STAGE] == 2 { m[M_PEEK] = _toward(m[M_PEEK],0,8) }
+        if not m[M_PITCH] and not m[M_PEEK] { m[M_LEVEL] = 0 }
+    } else {
+        rate = 1
+        if y == 0 { rate = 2 }
+        m[M_TILT] = _toward(m[M_TILT],y*4,rate)
+        base = mo_base(m)
+        v = base+m[M_PITCH]+m[M_TILT]
+        if v > -7 { v = -7 m[M_TILT] = 0 }
+        if v < -133 { v = -133 m[M_TILT] = 0 }
+        m[M_PITCH] = v-base
+    }
+    if k & 768 or h & 128 { m[M_PAN] = 0 return 0 }
+    if not (k & 393216) and not m[M_PAN] { return 0 }
+    rate = 2
+    if x == 0 { rate = 4 }
+    m[M_PAN] = _toward(m[M_PAN],x*8,rate)
+    if m[M_STAGE] == 2 {
+        m[M_PEEK] = ((m[M_PEEK]+m[M_PAN]+512) & 1023)-512
+    } else {
+        m[M_ORBIT] = (m[M_ORBIT]+m[M_PAN]) & 1023
+        m[M_AIM] = m[M_ORBIT]
+        m[M_TURN] = 0
+    }
+    return 1
+}

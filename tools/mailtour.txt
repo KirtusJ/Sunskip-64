@@ -1,0 +1,55 @@
+use mailpilot
+fn mv_look(id,t) {
+    h = 0
+    if id == 3 {
+        if t < 16 { h = 262144 }
+        if t >= 42 and t < 111 { h = 131072 }
+        if t >= 143 and t < 172 { h = 131072 }
+        if t >= 218 and t < 261 { h = 131072 }
+        if t < 22 { h += 65536 }
+        if t >= 118 and t < 145 { h += 32768 }
+        if t >= 149 and t < 171 { h += 65536 }
+        if t >= 219 and t < 240 { h += 32768 }
+        if t >= 264 and t < 297 { h += 65536 }
+    }
+    if id == 0 {
+        if t < 33 or (t >= 53 and t < 84) { h = 131072 }
+        if t >= 25 and t < 38 { h += 32768 }
+        if t >= 49 and t < 63 { h += 65536 }
+    }
+    if id == 1 {
+        if t < 16 or (t >= 72 and t < 88) { h = 131072 }
+        if t >= 157 and t < 189 { h = 262144 }
+        if t >= 15 and t < 34 { h += 32768 }
+        if t >= 53 and t < 79 { h += 65536 }
+    }
+    if id == 4 {
+        if t < 17 { h = 131072 }
+        if t < 13 { h += 65536 }
+    }
+    return h
+}
+fn courier_frame(a,k,t,film) {
+    if film == "1" { put(sk_frame(a)) return 0 }
+    m = a[SK_M] c = a[SK_CAM]
+    put(decimal(t)," ",decimal(k)," ",decimal(m[M_STAGE])," ",decimal(m[M_X])," ",decimal(m[M_Y])," ",decimal(m[M_Z])," ")
+    put(decimal(c[3] & 1023)," ",decimal(c[4])," ",decimal(m[M_VX])," ",decimal(m[M_VY])," ",decimal(m[M_VZ])," ",decimal(m[M_FLOOR])," MAIL\n")
+}
+fn main(pack,stage,film) {
+    a = sk_new(pack) m = a[SK_M]
+    id = number(stage)
+    mail_start(a,id)
+    for t in 0 .. 455 {
+        key = mail_keys(m,t)+mv_look(id,t)
+        sk_step(a,key)
+        courier_frame(a,key,t,film)
+        if m[PS_SEALS] {
+            for j in 0 .. 69 {
+                sk_step(a,0)
+                courier_frame(a,0,t+j+1,film)
+            }
+            return 0
+        }
+    }
+    stop("missed seal")
+}

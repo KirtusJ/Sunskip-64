@@ -1,0 +1,104 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame timing · Sunskip 64</title>
+<style>
+*{box-sizing:border-box}body{--ink:#112e39;--aqua:#007973;--gold:#ab5314;--paper:#f9f6eb;--line:#cbd8d1;background:var(--paper);margin:0;color:var(--ink);font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main,header>div{width:min(calc(100% - 40px),1140px);margin:auto}header{background:#12333e;color:white}header>div,.flex,.tray,.head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header>div{padding:17px 0}.brand{display:flex;align-items:center;gap:13px;font-weight:800;letter-spacing:.06em}.label,small{font-size:12px;letter-spacing:.09em;text-transform:uppercase;font-weight:700}header .label{color:#91e7d6}
+h1{font-size:clamp(32px,4vw,49px);line-height:1.05;letter-spacing:-.045em;margin:0}.head{margin:34px 0 22px}.head label{color:#39565b}
+select,button{color:var(--ink);font:inherit;font-weight:650;background:#fffef8;border:1px solid #9eb1ae;border-radius:8px;padding:10px 14px;cursor:pointer}select{display:block;max-width:100%;margin-top:5px}button:hover,button:focus-visible{background:#e5f4ef}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ec981f;outline-offset:3px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid #a8beb7;padding:16px 0;gap:14px}.metrics>div{display:grid;gap:2px}strong{font-size:clamp(23px,3vw,33px);line-height:1.18;letter-spacing:-.03em}.metrics span,footer,.note{color:#466369;font-size:14px}.metrics>div:first-child strong{color:var(--aqua)}
+.card{margin:22px 0 16px;background:#fffefa;border:1px solid var(--line);border-radius:16px;padding:18px 20px}.legend{display:flex;gap:15px;flex-wrap:wrap;font-size:13px}.legend span:before{content:"";display:inline-block;background:var(--tone);margin-right:7px;width:10px;height:10px;border-radius:2px}canvas{display:block;width:100%;height:255px;cursor:crosshair;touch-action:pan-y}
+.tray{flex-wrap:nowrap;gap:10px;border-top:1px solid var(--line);padding-top:14px}input{min-width:50px;width:100%;accent-color:var(--aqua);cursor:ew-resize}.tray button{padding:4px 12px;font-size:19px}.tray output{font-family:ui-monospace,monospace;font-weight:700;white-space:nowrap;font-size:14px}
+h2{font-size:20px;line-height:1.2;margin:0}.inspect{display:grid;grid-template-columns:1fr 1.15fr;gap:15px}.inspect article{padding:18px 20px;border-radius:14px;background:#e3efeb}.inspect article+article{background:#153d49;color:#fcfbf0}.inspect p{margin:8px 0 0}.inspect .label{color:#a7e8dd}kbd{font:700 14px ui-monospace,monospace;background:#ffda85;color:#18363f;padding:3px 8px;border-radius:5px;display:inline-block;margin:2px 5px 3px 0}
+.bar{display:flex;height:10px;border-radius:4px;overflow:hidden;margin:14px 0 5px}.bar span{min-width:1px}
+.note{margin:14px 0 28px}footer{padding:20px 0 35px;border-top:1px solid var(--line)}a{color:#006560;text-underline-offset:3px;font-weight:600}code{overflow-wrap:anywhere}footer p{margin:6px 0}
+@media(max-width:680px){main,header>div{width:calc(100% - 26px)}.metrics{grid-template-columns:repeat(2,1fr)}.inspect{grid-template-columns:1fr}.card{padding:14px 10px}.head{margin:23px 0 17px}.head,.flex{gap:10px}.tray{gap:5px}.tray button{padding:4px 9px}.tray output{font-size:12px}header>div{gap:5px}canvas{height:245px}.head label,select{width:100%}.legend{gap:10px}}
+</style></head>
+<body><header><div><div class="brand"><svg width="42" height="32" viewBox="0 0 42 32" aria-hidden="true"><circle cx="26" cy="13" r="11" fill="#ffd579"/><path d="M1 30 14 9 24 22 30 16 41 30Z" fill="#72d9c9" stroke="#12333e" stroke-width="2"/><path d="M8 20 14 10 21 20 15 17 12 20Z" fill="white"/></svg>SUNSKIP 64</div><span class="label">Tailorbird OS &nbsp; / &nbsp; QEMU</span></div></header>
+<main>
+<div class="head"><h1>Frame timing</h1><label><span class="label">Measured window</span><select id="runs"></select></label></div>
+<div class="metrics">
+<div><small>Frames / second</small><strong id="fps"></strong><span id="frames"></span></div>
+<div><small>Ticks / second</small><strong id="tps"></strong><span id="ticks"></span></div>
+<div><small>95th percentile gap</small><strong id="p95"></strong><span id="late"></span></div>
+<div><small>Longest gap</small><strong id="max"></strong><span id="peak"></span></div>
+</div>
+<section class="card">
+<div class="flex"><h2>Time between presentations</h2><div class="legend"><span style="--tone:#008b80">Up to 25 ms</span><span style="--tone:#d36822">Over 25 ms</span><span style="--tone:#8872bf">Camera pitch</span></div></div>
+<canvas id="plot" aria-label="Elapsed time between guest compositor returns in milliseconds and sampled camera pitch"></canvas>
+<div class="tray"><button id="back" aria-label="Previous frame">‹</button><input type="range" min="0" value="0" aria-label="Select frame" id="scrub"><button id="next" aria-label="Next frame">›</button><output id="which"></output></div>
+</section>
+<section class="inspect">
+<article><div class="flex"><h2 id="work"></h2><button id="worst">Longest gap</button></div><div id="bar" class="bar"></div><div class="legend"><span style="--tone:#233f65" id="logic"></span><span style="--tone:#008b80" id="draw"></span><span style="--tone:#c47219" id="show"></span></div><p id="cost"></p></article>
+<article><div class="flex"><h2>Last input sample</h2><span id="where" class="label"></span></div><p id="keys"></p><p id="motion"></p><p id="view"></p></article>
+</section>
+<p class="note">Drag the slider or use the arrow keys. Each bar ends at a compositor return. The first return has no earlier neighbour inside the window. Input and camera reports arrive less often, so their sample frame is shown separately. The dashed line marks a 60 Hz frame period.</p>
+<footer><div class="flex"><b>Headless QEMU · 1280 × 800 desktop</b><span><a id="raw" href="airtime-serial.log.gz">Serial samples</a> &nbsp;·&nbsp; <a id="summary" href="airtime-pace.log">Timing details</a> &nbsp;·&nbsp; <a href="README.md">Method</a></span></div>
+<p>FPS uses the host clock. Bar heights show guest time between adjacent acknowledgements, including any waits and scheduling delays. The active work breakdown excludes intentional holds. These observations cannot measure monitor refresh.</p>
+<p>Disk SHA256 &nbsp;<code>@@DIGEST@@</code></p></footer>
+</main>
+<script>
+const records=@@DATA@@;
+const el=id=>document.getElementById(id), put=(id,s)=>el(id).textContent=s, ms=n=>(n/1000).toFixed(2)+' ms';
+const menu=el('runs'),canvas=el('plot'),slider=el('scrub');
+let active,index,largest,unit;
+records.forEach((r,i)=>menu.add(new Option(r.title,i)));
+function select(){
+ active=records[+menu.value];
+ const r=active,n=r.rows.length,gaps=r.rows.slice(1).map(row=>row[5]), sorted=[...gaps].sort((a,b)=>a-b);
+ largest=gaps.indexOf(sorted.at(-1))+1;
+ put('fps',(n/r.seconds).toFixed(2));put('frames',n+' frames in '+r.seconds.toFixed(3)+' s');
+ put('tps',(r.ticks/r.seconds).toFixed(2));put('ticks',r.ticks+' simulation steps');
+ put('p95',ms(sorted[Math.ceil(sorted.length*.95)-1]));put('late',gaps.filter(g=>g>25000).length+' of '+gaps.length+' over 25 ms');
+ put('max',ms(sorted.at(-1)));put('peak','At frame '+(r.first+largest));
+ el('raw').href=r.mode+'-serial.log.gz';el('summary').href=r.mode+'-pace.log';
+ slider.max=n-1; go(largest);
+}
+function go(i){
+ const r=active;
+ index=Math.max(0,Math.min(r.rows.length-1,i));slider.value=index;
+ const frame=r.first+index,row=r.rows[index],sum=row[1]+row[2]+row[3];
+ put('which','Frame '+frame);
+ put('work',index?ms(row[5])+' gap':'First frame');
+ const bar=el('bar');bar.replaceChildren();
+ ['#233f65','#008b80','#c47219'].forEach((bg,j)=>{const span=document.createElement('span');span.style.background=bg;span.style.width=(100*row[j+1]/sum)+'%';bar.append(span)});
+ put('logic','Logic '+ms(row[1]));put('draw','Draw '+ms(row[2]));put('show','Present '+ms(row[3]));
+ put('cost',ms(sum)+' active · '+ms(row[6])+' hold');
+ const s=r.states.filter(s=>s[0]<=frame).at(-1);
+ put('where','Frame '+s[0]+' / Tick '+s[1]);
+ const keys=el('keys');keys.replaceChildren();
+ ['A','D','W','S','Jump','R','P','Enter','Q','E','C','X','F','Load','V','I','K','J','L'].forEach((k,j)=>{if(s[2]&(1<<j)){let a=document.createElement('kbd');a.textContent=k; keys.append(a)}});
+ if(!s[2])keys.textContent='No keys held';
+ put('motion',(s[9]>=0?'Grounded':s[8]?'Airborne · flap available':'Airborne · flap spent')+'   /   Height '+s[6]);
+ put('view','Yaw '+(s[3]*360/1024).toFixed(1)+'°   ·   Pitch '+(s[4]*360/1024).toFixed(1)+'°');
+ graph();
+}
+function graph(){
+ const r=active,dpr=window.devicePixelRatio||1,w=canvas.clientWidth,h=canvas.clientHeight;
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const c=canvas.getContext('2d');c.scale(dpr,dpr);
+ const left=43,right=w-7,top=20,y0=h-77;
+ const n=r.rows.length,cap=Math.max(30,Math.ceil(r.rows[largest][5]/10000)*10);
+ unit=(right-left)/n;
+ const x=i=>left+(i+.5)*unit, y=v=>y0-v*(y0-top)/cap;
+ function line(a,b,u,v,color){c.beginPath();c.moveTo(a,b);c.lineTo(u,v);c.strokeStyle=color;c.stroke()}
+ c.font='12px system-ui';c.fillStyle='#466369'; c.textAlign='right';
+ for(let v=0;v<=cap;v+=cap>45?20:10){line(left,y(v),right,y(v),'#d5e2dc');c.fillText(v+'',left-7,y(v)+4)}
+ c.fillText('ms',left-7,12);
+ r.rows.forEach((row,i)=>{if(!i)return;c.fillStyle=row[5]>25000?'#d36822':'#008b80';let a=y(row[5]/1000);c.fillRect(x(i)-unit*.42,a,Math.max(.9,unit*.84),y0-a)});
+ c.setLineDash([5,4]);line(left,y(16.667),right,y(16.667),'#12333e');c.setLineDash([]);
+ c.fillText('0°',left-7,y0+22);c.fillText('−50°',left-7,h-9);
+ line(left,y0+17,right,y0+17,'#e0dcec');line(left,h-13,right,h-13,'#e0dcec');
+ c.beginPath();let prev=null;
+ r.states.forEach(s=>{const sx=x(s[0]-r.first),sy=y0+17-s[4]*(h-13-y0-17)/142;
+ if(prev===null)c.moveTo(sx,sy);else{c.lineTo(sx,prev);c.lineTo(sx,sy)}prev=sy});
+ c.lineTo(right,prev);c.strokeStyle='#8066b1';c.lineWidth=2;c.stroke();
+ line(x(index),top-3,x(index),h-7,'#173744');
+}
+function pointer(e){go(Math.floor((e.clientX-canvas.getBoundingClientRect().left-43)/unit))}
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);pointer(e)});
+canvas.addEventListener('pointermove',e=>{if(e.buttons===1)pointer(e)});
+el('next').onclick=()=>go(index+1); el('back').onclick=()=>go(index-1);
+el('worst').onclick=()=>go(largest); menu.onchange=select;
+slider.oninput=()=>go(+slider.value); window.addEventListener('resize',graph);select();
+</script></body></html>

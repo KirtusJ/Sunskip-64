@@ -1,0 +1,127 @@
+# Check both available motion and actual response to a change of intent.
+use motion
+fn eq(what,got,want) {
+    if got != want { stop(what," observed ",decimal(got)," wanted ",decimal(want)) }
+}
+fn hold(m,b,count) { for i in 0 .. count { mo_step(m,b) } }
+fn run_jump() {
+    m = mo_new()
+    hold(m,4,8)
+    eq("run",m[M_VZ],38)
+    mo_step(m,20)
+    eq("launch",m[M_VZ],38)
+    eq("earned speed",m[M_CARRY],4)
+    hold(m,4,26)
+    eq("apex",m[M_VZ],42)
+    return m
+}
+fn brake() {
+    m = run_jump()
+    mo_step(m,2)
+    eq("quarter turn retains speed",m[M_CARRY],4)
+    eq("quarter turn acceleration",m[M_VX],5)
+    eq("weight",m[M_VZ],37)
+    hold(m,2,8)
+    eq("end quarter turn",m[M_VX],42)
+    eq("stop forward",m[M_VZ],0)
+    m = run_jump()
+    mo_step(m,8)
+    eq("braking",m[M_CARRY],0)
+    eq("no immediate snap",m[M_VZ],37)
+    hold(m,8,15)
+    eq("reverse",m[M_VZ],-38)
+    m = run_jump()
+    z = m[M_Z]
+    hold(m,15,9)
+    eq("opposed movement",m[M_CARRY],0)
+    eq("opposed coast",m[M_Z]-z,156)
+    eq("opposed stop",m[M_VZ],0)
+    m = run_jump()
+    mo_step(m,16)
+    eq("neutral wingbeat",m[M_CARRY],0)
+    hold(m,4,10)
+    eq("return to normal",m[M_VZ],38)
+    put("PASS nine-update quarter turn and coast, 156 units of drift, reverse brakes through zero, no neutral boost\n")
+}
+fn landing() {
+    m = run_jump()
+    hold(m,4,27)
+    eq("at contact",m[M_BEAT],12)
+    hold(m,4,12)
+    eq("landing pace",m[M_VZ],42)
+    hold(m,4,1)
+    eq("expiry",m[M_VZ],41)
+    hold(m,4,3)
+    eq("normal pace",m[M_VZ],38)
+    m = run_jump()
+    mo_step(m,20)
+    eq("wing boost",m[M_CARRY],8)
+    hold(m,4,63)
+    eq("no height chain",m[M_BEAT],0)
+    eq("flap contact",m[M_LAND],10)
+    hold(m,4,3)
+    eq("third after flap",m[M_VZ],46)
+    mo_step(m,20)
+    eq("normal height after flap",m[M_CHAIN],1)
+    eq("took speed into jump",m[M_CARRY],12)
+    mo_step(m,32)
+    eq("retry",m[M_CARRY],0)
+    put("PASS hold through the landing window, smooth expiry, a wingbeat carries pace but clears the height chain\n")
+}
+fn specials() {
+    m = run_jump()
+    mo_step(m,16388)
+    eq("dive",m[M_FORM],4)
+    eq("no carry after dive",m[M_CARRY],0)
+    m = mo_new()
+    hold(m,16388,8)
+    eq("sprint",m[M_VZ],57)
+    mo_step(m,16404)
+    eq("soar",m[M_VZ],67)
+    eq("no carry after soar",m[M_CARRY],0)
+    hold(m,16388,24)
+    mo_step(m,16404)
+    eq("steady soaring flap",m[M_CARRY],0)
+    m = mo_new()
+    mo_step(m,16)
+    hold(m,0,20)
+    mo_step(m,16)
+    eq("no standing boost",m[M_CARRY],0)
+    eq("no lateral drift",m[M_X],0)
+    eq("no forward drift",m[M_Z],-2500)
+    put("PASS standing wingbeat stays vertical, sprint 57, soar 67, no carry on soar or dive\n")
+}
+fn ceiling() {
+    m = mo_new()
+    for j in 0 .. 9 {
+        n = 54
+        if j%3 == 1 { n = 62 }
+        if j%3 == 2 { n = 72 }
+        mo_step(m,262164)
+        eq("height",m[M_CHAIN],1+j%3)
+        if j < 5 { eq("gain",m[M_CARRY],4*(j+1)) }
+        else { eq("bounded",m[M_CARRY],20) }
+        hold(m,262148,n-1)
+        if m[M_FLOOR] < 0 { stop("Missed contact") }
+    }
+    mo_step(m,64)
+    hold(m,0,60)
+    eq("pause preserves momentum",m[M_CARRY],20)
+    mo_step(m,64)
+    mo_step(m,0)
+    eq("release",m[M_CARRY],0)
+    put("PASS nine jumps during continuous free yaw, ceiling after five, pause retention, release clears\n")
+}
+fn headings() {
+    for speed in 38 .. 59 {
+        for i in 0 .. 1024 {
+            x = mo_axis(i,speed) z = mo_axis(i+256,speed)
+            eq("reflection",mo_axis(-i,speed),-x)
+            eq("opposite",mo_axis(i+512,speed),-x)
+            q = x*x+z*z
+            if q < (speed-2)*(speed-2) or q > (speed+2)*(speed+2) { stop("Directional error") }
+        }
+    }
+    put("PASS 21504 target vectors from 38 to 58, mirror and opposite axes, magnitude error within two units\n")
+}
+fn main() { brake() landing() specials() ceiling() headings() }

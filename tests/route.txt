@@ -1,0 +1,26 @@
+# Store only the first call of each new held mask. The state is BEFORE
+# that call. The row with mask -1 describes the terminal state.
+use flight2
+fn _print_input(m,t,b) {
+    put(decimal(t),"\t",decimal(b),"\t",decimal(m[M_STAGE]),"\t",decimal(m[M_TICK]),"\t")
+    put(decimal(m[M_X]),"\t",decimal(m[M_Y]),"\t",decimal(m[M_Z]),"\t",decimal(m[M_FLOOR]),"\t")
+    put(decimal(mo_total(m)),"\t",decimal(mo_falls(m)),"\t",decimal(m[M_ORBIT]),"\t")
+    put(decimal(m[M_MODE]),"\t",decimal(m[M_CLEAR]),"\t",decimal(mo_time(m)),"\n")
+}
+fn main() {
+    m = mo_new()
+    old = -1
+    put("call\tmask\tstage\ttick\tx\ty\tz\tisland\tcrystals\tfalls\tyaw\tmode\tclears\tactive\n")
+    for i in 1 .. 5001 {
+        b = mo_encore(m)
+        if b != old { _print_input(m,i,b) }
+        mo_step(m,b)
+        old = b
+        if m[M_MODE] == 4 and m[M_STAGE] == 4 {
+            if mo_total(m) != 40 or mo_falls(m) != 0 or i != FL_CALLS { stop("Unexpected route result") }
+            _print_input(m,i+1,-1)
+            return 0
+        }
+    }
+    stop("Pilot did not finish")
+}

@@ -1,0 +1,118 @@
+use hud, probe
+# Only a complete sequence replaces the previous report. The first
+# two observations of each scene or size are warm-ups, still logged.
+# r[0] completed kind, 1 metrics, 2 pending kind, 3 next step, 4 raw times
+fn hg_stats() {
+    r = list(5)
+    r[0] = 0 r[1] = bytes(6*5*8) r[2] = 0 r[3] = 0 r[4] = bytes(252*16)
+    return r
+}
+fn hg_record(r,t,draw,show) {
+    kind_ = t[4] i = t[5]
+    if kind_ != 1 and kind_ != 2 { return 0 }
+    if i == 0 { r[2] = kind_ r[3] = 0 }
+    if r[2] != kind_ or r[3] != i { r[2] = 0 return 0 }
+    n = 42
+    if kind_ == 2 { n = 12 }
+    set8(r[4],16*i,draw) set8(r[4],16*i+8,show)
+    r[3] += 1
+    if r[3] == 6*n {
+        for row in 0 .. 6 {
+            for metric in 0 .. 3 { hg_metric(r,row,n,metric) }
+        }
+        r[0] = kind_ r[2] = 0
+        return 1
+    }
+    return 0
+}
+fn hg_metric(r,row,n,metric) {
+    a = list(n-2)
+    for j in 0 .. n-2 {
+        p = (row*n+j+2)*16
+        v = get8(r[4],p)
+        if metric == 1 { v = get8(r[4],p+8) }
+        if metric == 2 { v += get8(r[4],p+8) }
+        i = j
+        while i > 0 and a[i-1] > v { a[i] = a[i-1] i -= 1 }
+        a[i] = v
+    }
+    k = len(a)
+    base = 40*row
+    set8(r[1],base+metric*8,(a[k/2-1]+a[k/2])/2)
+    if metric == 2 {
+        set8(r[1],base+24,a[(k*95+99)/100-1])
+        set8(r[1],base+32,a[k-1])
+    }
+}
+fn hg_ms(us) {
+    n = (us+5)/10
+    if n >= 10000000 { return "99999+" }
+    if n%100 < 10 { return join(decimal(n/100),".0",decimal(n%100)) }
+    return join(decimal(n/100),".",decimal(n%100))
+}
+fn hg_guide(r,t,p) {
+    if t[4] != 0 { return 0 }
+    if r[0] == 0 { hg_caption(p,hg_type(504,333,1),"T  TIMING",HG_MIST) }
+    else { hg_caption(p,hg_type(504,333,1),"T  RESULTS",HG_AMBER) }
+}
+fn hg_right(p,xy,s,c) {
+    hg_caption(p,hg_type((xy & 65535)-len(s)*6,xy >> 16,1),s,c)
+}
+fn hg_note(p,x,y,s) { hg_caption(p,hg_type(x,y,1),s,HG_MIST) }
+fn hg_report_label(row,kind_) {
+    if kind_ == 1 {
+        m = "152364"[row]-'0'
+        return join("0",decimal(m),"  ",hg_mode(m))
+    }
+    dim = hg_dimensions(row)
+    return join(decimal(dim & 65535)," X ",decimal(dim >> 16))
+}
+fn hg_report_row(p,r,row) {
+    y = 106+row*29
+    if row%2 == 0 { hg_line(p,(y-9)*640,25*640,0x17242b) }
+    hg_caption(p,hg_type(23,y,1),hg_report_label(row,r[0]),HG_PAPER)
+    for k in 0 .. 5 {
+        colour = HG_PAPER
+        if k == 2 { colour = HG_AMBER }
+        hg_right(p,229+k*97 | (y << 16),hg_ms(get8(r[1],row*40+k*8)),colour)
+    }
+}
+fn hg_heading(p,title) {
+    for y in 21 .. 36 { hg_line(p,y*640+23,4,HG_AMBER) }
+    hg_caption(p,hg_type(36,21,2),title,HG_PAPER)
+    hg_right(p,616 | (25 << 16),"HELIOGRAPH",HG_MIST)
+    hg_line(p,319*640,640,0x34505a)
+    hg_note(p,23,336,"T  RETURN TO LAB")
+    hg_right(p,616 | (336 << 16),"ESC  EXIT",HG_MIST)
+}
+fn hg_empty_report(p) {
+    hg_heading(p,"FRAME TIMING")
+    hg_caption(p,hg_type(23,78,2),"B  GEOMETRY",HG_AMBER)
+    hg_note(p,23,105,"SIX SCENES AT 640 X 360. EACH SCENE USES THE SAME 42 ROTATION ANGLES.")
+    hg_caption(p,hg_type(23,148,2),"R  RESOLUTION",0x6de0c0)
+    hg_note(p,23,175,"ONE DENSE MESH AT SIX SIZES FROM 640 X 360 TO 3840 X 2160.")
+    hg_line(p,216*640,640,0x263941)
+    hg_caption(p,hg_type(23,241,1),"PRESS B OR R TO RUN A TEST. PRESS T AFTER IT FINISHES TO SEE THE RESULTS.",HG_PAPER)
+    hg_note(p,23,264,"A SCENE KEY FROM 1 TO 6 CANCELS THE CURRENT RUN AND KEEPS THE LAST COMPLETE RESULT.")
+}
+fn hg_panel(r,p) {
+    hg_line(p,0,640*360,HG_INK)
+    if r[0] == 0 { hg_empty_report(p) return 0 }
+    if r[0] == 1 {
+        hg_heading(p,"GEOMETRY")
+        hg_note(p,23,52,"640 X 360    /    40 FRAMES PER SCENE AFTER TWO WARM-UPS    /    MILLISECONDS")
+        hg_note(p,23,80,"SCENE")
+    } else {
+        hg_heading(p,"RESOLUTION")
+        hg_note(p,23,52,"49152 TRIANGLES    /    10 FRAMES PER SIZE AFTER TWO WARM-UPS    /    MILLISECONDS")
+        hg_note(p,23,80,"TARGET")
+    }
+    hg_right(p,229 | (80 << 16),"DRAW P50",HG_MIST)
+    hg_right(p,326 | (80 << 16),"SHOW P50",HG_MIST)
+    hg_right(p,423 | (80 << 16),"TOTAL P50",HG_AMBER)
+    hg_right(p,520 | (80 << 16),"TOTAL P95",HG_MIST)
+    hg_right(p,617 | (80 << 16),"TOTAL MAX",HG_MIST)
+    for i in 0 .. 6 { hg_report_row(p,r,i) }
+    hg_note(p,23,286,"TOTAL IS DRAW AND PRESENTATION PER FRAME. IT EXCLUDES INPUT, LOGGING AND FRAME PACING.")
+    hg_note(p,23,301,"P50 IS THE MEDIAN. P95 USES NEAREST RANK. EACH COLUMN IS COMPUTED SEPARATELY.")
+}

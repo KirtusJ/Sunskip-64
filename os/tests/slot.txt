@@ -1,0 +1,51 @@
+use keepsake
+data PERMITTED = 00 01 03 04 05 07 17
+fn reject(b) { if kind(ks_open(b)) != 0 { stop("Unexpectedly accepted bad checkpoint") } }
+fn recalc(b) { set4(b,28,ks_stamp(b)) }
+fn main() {
+    if not ks_matches(nil,nil) { stop("Empty first save") }
+    if ks_matches(nil,"x") or ks_matches("x",nil) or ks_matches(0,0) { stop("Read kind") }
+    if not ks_matches("a","a") or ks_matches("a","b") { stop("Read mismatch") }
+    m = mo_new()
+    if kind(ks_pack(m)) != 0 { stop("Title saved") }
+    mo_step(m,128)
+    m[M_CLOCK] = 22908 m[M_LOST] = 19 m[M_FALLS] = 2
+    for i in 0 .. len(PERMITTED) {
+        m[M_CLEAR] = PERMITTED[i]
+        m[M_ZOOM] = i%3
+        for k in 0 .. 5 { m[M_SCORES][k] = 0 if m[M_CLEAR] & (1 << k) { m[M_SCORES][k] = KS_CAP[k] } }
+        b = ks_pack(m)
+        o = ks_open(b)
+        if o[M_MODE] != 1 or o[M_STAGE] != 3 or o[M_X] or o[M_Z] != -2500 { stop("Court") }
+        if o[M_CLEAR] != PERMITTED[i] or o[M_ZOOM] != i%3 or mo_time(o) != 22908 or mo_falls(o) != 21 { stop("Record") }
+        if b != ks_pack(o) { stop("Round trip") }
+    }
+    b = ks_pack(m)
+    if mo_total(ks_open(b)) != 40 { stop("Bank") }
+    reject(nil) reject(1) reject(join(b,"x"))
+    for i in 0 .. 32 {
+        reject(b[0:i])
+        for j in 0 .. 8 {
+            d = join(b) d[i] = d[i] ^ (1 << j)
+            reject(d)
+        }
+    }
+    for i in 0 .. 256 {
+        d = join(b) d[8] = i
+        for k in 0 .. 5 { d[10+k] = 0 }
+        recalc(d)
+        if ks_valid(d) != (find(PERMITTED,i,0) < len(PERMITTED)) { stop("Unlock order") }
+    }
+    d = join(b) d[8] = 1 recalc(d) reject(d)
+    d = join(b) d[9] = 3 recalc(d) reject(d)
+    d = join(b) d[15] = 1 recalc(d) reject(d)
+    for k in 0 .. 5 { d = join(b) d[10+k] = KS_CAP[k]+1 recalc(d) reject(d) }
+    d = join(b) set8(d,16,-1) recalc(d) reject(d)
+    d = join(b) set8(d,16,0x100000000) recalc(d) reject(d)
+    d = join(b) set4(d,24,22909) recalc(d) reject(d)
+    m[M_MODE] = 2
+    if kind(ks_pack(m)) != 0 { stop("Pause saved") }
+    m[M_MODE] = 1 m[M_STAGE] = 0
+    if kind(ks_pack(m)) != 0 { stop("Course saved") }
+    return "PASS court checkpoint round trips, 256 clear masks, truncations, 256 single-bit changes and invalid score, lens, timer or fall count\n"
+}

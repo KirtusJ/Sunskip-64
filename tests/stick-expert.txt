@@ -1,0 +1,27 @@
+# Measure the controlled bird in isolation on the three expert routes.
+fn check_pose(a,b,yaw,pitch) {
+    m = a[SK_M] c = a[SK_CAM]
+    r = sight(a,m,a[SK_SCENE])
+    dx = ((c[3]-yaw+512) & 1023)-512
+    dy = c[4]-pitch
+    v = sk_at(c,m[M_X],m[M_Y]+218,m[M_Z])
+    x = 320+610*v[0]/v[2] y = 180-610*v[1]/v[2]
+    put(decimal(m[M_STAGE])," ",decimal(m[M_TICK])," ",decimal(m[M_NEST])," ",decimal(m[M_FLOOR])," ",decimal(dx)," ",decimal(dy)," ",decimal(r)," ",decimal(x)," ",decimal(y)," ",decimal(b),"\n")
+}
+fn main(pack) {
+    a = sk_new(pack)
+    m = a[SK_M]
+    for i in 0 .. 6000 {
+        stage = m[M_STAGE]
+        yaw = a[SK_CAM][3] pitch = a[SK_CAM][4]
+        b = nt_keys(m)
+        done = m[M_NOVA]
+        sk_step(a,b)
+        if stage == m[M_STAGE] and stage != 2 and stage != 3 and not (done & (1 << stage)) {
+            check_pose(a,b,yaw,pitch)
+        }
+        if m[M_NOVA] == 19 { break }
+    }
+    if m[M_NOVA] != 19 or m[M_PRISM] != 19 or mo_falls(m) { stop("Expert route changed") }
+    return 0
+}

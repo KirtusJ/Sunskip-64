@@ -1,0 +1,29 @@
+# Alternate between a painting and the court. One application context,
+# no direct teleports or restores, alternating yaw and lens controls.
+use sun,flight2
+fn snap_test(a) {
+    p = sk_frame(a)
+    if len(p) != 921600 { stop("Missing scanout") }
+}
+fn trip(a,i) {
+    m = a[SK_M]
+    steps = 0
+    while m[M_STAGE] == 3 and steps < 300 {
+        sk_step(a,mo_encore(m))
+        steps += 1
+    }
+    if m[M_STAGE] != 0 { stop("Did not enter Aerie") }
+    sk_step(a,1024)
+    for j in 0 .. 16 { sk_step(a,512) }
+    snap_test(a)
+    sk_step(a,2048)
+    if m[M_STAGE] != 3 { stop("Court return failed") }
+    sk_step(a,0)
+    snap_test(a)
+}
+fn main(pack) {
+    a = sk_new(pack)
+    for i in 0 .. 512 { trip(a,i) }
+    put("PASS 512 court and Aerie visits with lens changes and 1024 renders\n")
+    return 0
+}

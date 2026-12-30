@@ -1,0 +1,416 @@
+# Movement, controls, medal thresholds, progress and recovery.
+# ch_start_room is appended to a temporary motion.txt by the test script.
+# It opens the same course as the lobby painting. No simulated step is
+# skipped and no player position, time, score or velocity is assigned.
+use chuteart,chutecheckpilot
+
+fn ch_room() {
+    m = mo_new()
+    ch_start_room(m)
+    if m[M_STAGE] != 2 or m[M_MODE] != 1 or m[M_MAX] != 13 { stop("Bad room") }
+    if m[CH_BEST] or m[CH_STARS] or m[M_TICK] or m[M_BITS] { stop("Stale attempt") }
+    return m
+}
+fn ch_run(m,route) {
+    through = 0
+    for i in 0 .. 2500 {
+        keys = ch_pilot(m)
+        if route == 1 { keys = keys & (32767 ^ 768) }
+        if route == 2 { keys = ch_fork(m) }
+        if route == 3 { keys = ch_safe(m) }
+        if route == 4 or route == 5 { keys = keys & 31 }
+        if route == 5 and m[CH_POS] < 36000 { keys = ch_safe(m) }
+        mo_step(m,keys)
+        if m[CH_HIT] { stop("Rail contact on expected clean run") }
+        if m[M_FALLS] { stop("Unexpected fall") }
+        if route == 2 and m[CH_POS] >= 58800 and m[CH_POS] < 60200 {
+            if m[CH_BRIDGE] != 2 or m[CH_AIR] or m[M_FLOOR] < 0 { stop("Upper deck lost") }
+            if m[CH_EDGE] < 1546 { stop("Left bridge") }
+            through += 1
+        }
+        if m[M_MODE] == 3 {
+            if not (m[M_CLEAR] & 4) or m[CH_POS] != CH_LENGTH { stop("Finish not recorded") }
+            if route == 2 and through != 35 { stop("Branch never reached") }
+            if m[M_GEMS] != 13-(route == 2) { stop("Crystal count") }
+            return 0
+        }
+    }
+    stop("No finish")
+}
+fn ch_races() {
+    m = ch_room()
+    for route in 0 .. 6 {
+        ch_run(m,route)
+        put("run ",decimal(route)," ticks ",decimal(m[M_TICK])," crystals ",decimal(m[M_GEMS])," stars ",decimal(m[CH_STARS])," medal ",decimal(ch_medal(m)),"\n")
+        if m[CH_BEST] != 962 or mo_score(m,2) != 13 { stop("Session best overwritten") }
+        if route == 0 and (m[M_TICK] != 962 or ch_medal(m) != 4) { stop("Lost Aurora medal") }
+        if route == 1 and (m[CH_STARS] or ch_medal(m) != 3) { stop("Unearned stars") }
+        if route == 2 and (m[M_BITS] != 14334 or ch_medal(m) != 2 or m[CH_STARS] != 1) { stop("Bridge scoring") }
+        if route == 5 and ch_medal(m) != 1 { stop("Bronze missing") }
+        if route == 3 and ch_medal(m) != 0 { stop("Late medal") }
+        mo_step(m,32)
+        if m[M_BITS] or m[CH_STARS] or m[CH_POS] or m[CH_CROSS] or m[M_TICK] { stop("Restart retained progress") }
+    }
+    mo_step(m,2048)
+    if m[M_STAGE] != 3 or m[CH_BEST] != 962 { stop("Court history") }
+}
+fn ch_retry(which) {
+    m = ch_room()
+    recovered = 0
+    for i in 0 .. 2400 {
+        keys = ch_pilot(m)
+        if not recovered {
+            if which == 0 or m[CH_POS] >= 45000 { keys = keys & (32767 ^ 16) }
+        }
+        mo_step(m,keys)
+        if m[M_FALLS] and not recovered {
+            home = 7*which
+            if m[M_FALLS] != 1 or m[M_HOME] != home or m[CH_POS] != home*CH_SPAN { stop("Incorrect respawn") }
+            if m[CH_CROSS] or m[CH_SPIN] or m[CH_AIR] or m[CH_BRIDGE] { stop("Stale trick on respawn") }
+            if m[M_GEMS] != 4+which*6 { stop("Lost crystals on respawn") }
+            recovered = 1
+        }
+        if m[M_MODE] == 3 {
+            if not recovered or m[M_FALLS] != 1 or m[M_GEMS] != 13 or ch_medal(m) { stop("Bad recovery") }
+            return 0
+        }
+    }
+    stop("Did not recover")
+}
+fn ch_controls() {
+    m = ch_room()
+    mo_step(m,1024)
+    if m[M_ZOOM] != 1 { stop("Camera lens") }
+    mo_step(m,64)
+    for i in 0 .. 50 { mo_step(m,16388) }
+    if m[M_MODE] != 2 or m[M_TICK] != 1 { stop("Pause leak") }
+    mo_step(m,64)
+    mo_step(m,16)
+    if m[M_MODE] != 1 or m[M_FLOOR] >= 0 { stop("Jump failed") }
+    for i in 0 .. 15 { mo_step(m,512) }
+    z = m[CH_AIR]
+    mo_step(m,16)
+    if m[M_AIR] or m[CH_AIR] <= z or m[M_ORBIT] == 0 { stop("Flap or peek failed") }
+    for i in 0 .. 60 { mo_step(m,0) }
+    if m[CH_STARS] or m[CH_AIR] { stop("Spinning on flat ice awarded a star") }
+    for i in 0 .. 90 {
+        mo_step(m,2)
+        if m[CH_HIT] {
+            if m[CH_SPEED] != 30 or m[CH_DRIFT] != -15 { stop("Rail did not slow and rebound") }
+            return 0
+        }
+    }
+    stop("Never reached the rail")
+}
+# A deterministic delayed controller, using the braking line from
+# the guest harness. At each sample, extend the previous key state
+# for lag ticks, then apply the new state for one to cap ticks.
+fn ch_late(cap,lag,seed) {
+    m = ch_room()
+    mask = 0 pending = 0
+    left = 0 eta = 0
+    for i in 0 .. 2700 {
+        if left == 0 {
+            seed = (seed*48271)%2147483647
+            pending = ch_safe(m)
+            left = 1+seed%cap
+            if seed%3 == 1 { left = cap }
+            eta = lag
+        }
+        if eta == 0 { mask = pending }
+        else { eta -= 1 left += 1 }
+        left -= 1
+        mo_step(m,mask)
+        if m[M_MODE] == 3 { return m[M_GEMS] == 13 and m[M_FALLS] == 0 }
+    }
+    return 0
+}
+fn ch_jitter() {
+    for i in 0 .. 6 {
+        for j in 0 .. 3 {
+            cap = 3+3*i lag = 2*j
+            hits = 0
+            for seed in 1 .. 31 { hits += ch_late(cap,lag,seed) }
+            if cap <= 9 and hits < 30 { stop("Conservative controller regressed") }
+            put("hold 1..",decimal(cap)," delay ",decimal(lag)," collected all ",decimal(hits),"/30\n")
+        }
+    }
+}
+fn ch_unattended() {
+    m = ch_room()
+    for i in 0 .. 900 {
+        mo_step(m,0)
+        if m[M_FALLS] {
+            if m[M_HOME] or m[CH_POS] or m[M_GEMS] >= 4 { stop("Poor line unpenalized") }
+            return 0
+        }
+    }
+    stop("Unattended rider cleared the first gap")
+}
+fn ch_survey_test() {
+    m = ch_room()
+    r = ch_path(m)
+    count = 0
+    for i in 0 .. 56 {
+        a = r[i] b = r[i+1]
+        if ch_gap(i) { count += 1 }
+        if b[1] != a[1]-a[8] or b[1] >= a[1] { stop("Broken grade") }
+        if a[9] != b[6]-a[6] or a[9] != ch_limit(a[9],64) { stop("Discontinuous yaw") }
+        if a[7] < 1260 or a[12] > 3490 { stop("Unexpected width") }
+        for j in 0 .. 3 {
+            if ch_value(r,i*CH_STEP,a[7],j) != ch_at(a,j,a[7]) { stop("Bank mismatch") }
+            if ch_value(r,i*CH_STEP,-a[7],j) != ch_at(a,j,-a[7]) { stop("Bank mismatch") }
+        }
+    }
+    if count != 2 or CH_SPAN*14 != CH_LENGTH or r[56][2] < 32768 { stop("Short survey") }
+    put("PASS 56 sectors and two gaps, end XYZ ",decimal(r[56][0])," ",decimal(r[56][1])," ",decimal(r[56][2]),"\n")
+}
+
+fn ch_splits() {
+    m = ch_room()
+    gates = m[M_ROAD]
+    ch_run(m,3)
+    for i in 1 .. 14 {
+        if gates[i][15] != gates[i][16] or not gates[i][16] { stop("No initial split") }
+    }
+    first = gates[1][16]
+    mo_step(m,32)
+    for j in 0 .. 110 { mo_step(m,ch_pilot(m)) }
+    if not gates[1][15] or gates[1][15] >= first or gates[1][16] != first { stop("Fast split") }
+    mo_step(m,32)
+    if gates[1][15] or gates[1][16] != first { stop("Partial run replaced best") }
+    ch_run(m,0)
+    fast = gates[1][16]
+    if fast >= first or m[CH_BEST] != 962 { stop("Faster record refused") }
+    for i in 1 .. 14 {
+        if gates[i][15] != gates[i][16] { stop("Old splits survived") }
+    }
+    mo_step(m,32)
+    ch_run(m,1)
+    if gates[1][15] != fast or m[CH_BEST] != 962 { stop("Tied split") }
+    mo_step(m,32)
+    ch_run(m,3)
+    if gates[1][15] != first or gates[1][16] != fast { stop("Slow split") }
+    mo_step(m,32)
+    for i in 0 .. 520 {
+        keys = ch_pilot(m) & (32767 ^ 16)
+        mo_step(m,keys)
+        if m[M_FALLS] and m[CH_POS] >= CH_SPAN {
+            if gates[1][15] != fast or gates[1][16] != fast { stop("First crossing overwritten after fall") }
+            put("PASS session splits, first gate ",decimal(fast)," vs ",decimal(first)," ticks, restart, tie and fall\n")
+            return 0
+        }
+    }
+    stop("Missed split recovery test")
+}
+
+# Pure button tests of the new alternative finishes. Braking from
+# tick zero makes it possible to race either side of both time limits.
+fn ch_trial(route,wait,ticks,medal) {
+    m = ch_room()
+    peak = 0
+    for j in 0 .. 1350 {
+        keys = ch_eclipse(m)
+        if route == 1 { keys = ch_comet_line(m) }
+        if route == 2 or route == 3 { keys = ch_sunburst(m) }
+        if route == 3 and m[CH_POS] > 55000 { keys = keys & (32767 ^ 768) }
+        if route == 4 and m[CH_POS] < 12000 { keys = ch_pilot(m) }
+        if j < wait { keys = (keys & 3) | 8 }
+        mo_step(m,keys)
+        if m[CH_HIT] or m[M_FALLS] { stop("Bonus driver left its line") }
+        if m[CH_SPEED] > peak { peak = m[CH_SPEED] }
+        if m[M_MODE] == 3 {
+            if m[M_TICK] != ticks or ch_medal(m) != medal { stop("Medal limit ",decimal(route)," ",decimal(m[M_TICK])," ",decimal(ch_medal(m))) }
+            if route == 0 or route == 4 {
+                if m[M_GEMS] != 13 or m[CH_STARS] != 3 or m[CH_HALOS] != 7-(route == 4) { stop("Eclipse line incorrect") }
+            } else {
+                if m[M_GEMS] != 12-(route == 1) or m[CH_STARS] != 1 or m[CH_HALOS] { stop("Sun line incorrect") }
+                if m[CH_COMET] != (route != 3) { stop("Comet without a spin") }
+                if route == 1 and peak != 99 { stop("Comet speed cap") }
+            }
+            if not wait {
+                put("bonus ",decimal(route)," ticks ",decimal(ticks)," crystals ",decimal(m[M_GEMS])," rings ",decimal(m[CH_HALOS])," comet ",decimal(m[CH_COMET])," medal ",decimal(medal),"\n")
+            }
+            mo_step(m,32)
+            if m[CH_COMET] or m[CH_HALOS] or m[CH_FLASH] or m[CH_IGNITE] or m[CH_BEST] != ticks { stop("Bonus restart error") }
+            return 0
+        }
+    }
+    stop("No bonus finish")
+}
+fn ch_rail_test(early) {
+    m = ch_room()
+    armed = 0
+    for i in 0 .. 1000 {
+        keys = ch_comet_line(m)
+        if m[CH_COMET] or (early and m[CH_IGNITE]) { armed = 1 }
+        if armed {
+            keys = 16390
+            if early and m[M_AIR] and m[M_VY] < 0 { keys += 16 }
+        }
+        mo_step(m,keys)
+        if early and m[CH_COMET] { stop("Pilot landed before contact") }
+        if m[CH_HIT] {
+            if not armed or m[CH_COMET] or m[CH_IGNITE] { stop("Boost survived a rail hit") }
+            return 0
+        }
+    }
+    stop("No rail reached on bonus line")
+}
+fn ch_camera_axes() {
+    m = ch_room()
+    for i in 0 .. 66 { mo_step(m,262144+65536) }
+    yaw = m[M_PEEK] pitch = m[M_PITCH]
+    if (yaw > -490 and yaw < 490) or pitch >= 0 { stop("Orbit did not turn") }
+    mo_step(m,64)
+    for i in 0 .. 40 { mo_step(m,131072+32768) }
+    if m[M_PEEK] != yaw or m[M_PITCH] != pitch { stop("Tilt changed in pause") }
+    mo_step(m,64)
+    mo_step(m,128)
+    if not m[M_PEEK] or not m[M_PITCH] { stop("Instant camera snap") }
+    for i in 0 .. 68 { mo_step(m,0) }
+    if m[M_PEEK] or m[M_PITCH] { stop("Camera would not level") }
+    for i in 0 .. 12 { mo_step(m,131072+32768) }
+    if m[M_PEEK] >= 0 or m[M_PITCH] <= 0 { stop("Reverse pan failed") }
+    mo_step(m,32)
+    if m[M_PEEK] or m[M_PITCH] { stop("Orbit survived retry") }
+    put("PASS two camera axes, pause, smooth return and retry\n")
+}
+fn ch_bonus() {
+    for j in 0 .. CH_PAR {
+        if ch_kite(j) >= ch_kite(j+1) { stop("Kite reversed") }
+    }
+    if ch_kite(0) or ch_kite(CH_PAR) != CH_LENGTH or ch_kite(CH_PAR+1) != CH_LENGTH { stop("Kite outside run") }
+    ch_trial(0,0,962,5)
+    ch_trial(0,154,1049,5)
+    ch_trial(0,155,1050,4)
+    ch_trial(0,156,1051,4)
+    ch_trial(1,0,936,6)
+    ch_trial(1,62,959,6)
+    ch_trial(1,64,960,2)
+    ch_trial(1,66,961,2)
+    ch_trial(2,0,1178,2)
+    ch_trial(3,0,1194,2)
+    ch_trial(4,0,962,4)
+    ch_rail_test(0)
+    ch_rail_test(1)
+    put("PASS 1049/1050/1051 kite, 959/960/961 Solstice, restart, missing ring, spin and impact\n")
+}
+
+# Physical input controls only. Check both sides of the ten-tick
+# threshold, cancellation and the difference between snow and air.
+fn ch_charges() {
+    for n in 9 .. 11 {
+        m = ch_room()
+        for k in 0 .. n { mo_step(m,16394) }
+        if m[CH_CARVE] != n { stop("Wrong carve charge") }
+        mo_step(m,16388)
+        if m[CH_RUSH] != (n == 10)*32 or m[CH_CARVE] { stop("Wrong release threshold") }
+    }
+    m = ch_room()
+    for k in 0 .. 10 { mo_step(m,16393) }
+    mo_step(m,16394)
+    if m[CH_CARVE] != 1 { stop("Reverse carried charge") }
+    for k in 0 .. 10 { mo_step(m,16394) }
+    mo_step(m,10)
+    if m[CH_CARVE] or m[CH_RUSH] { stop("Dropped V activated rush") }
+    mo_step(m,16)
+    for k in 0 .. 12 { mo_step(m,16393) }
+    if m[M_FLOOR] >= 0 or m[CH_CARVE] { stop("Airborne charge") }
+    m = ch_room()
+    for k in 0 .. 31 { mo_step(m,16394) }
+    mo_step(m,16390)
+    if m[CH_RUSH] != 32 { stop("No rush to test") }
+    for k in 0 .. 31 {
+        mo_step(m,16390)
+        if m[CH_HIT] {
+            if m[CH_RUSH] or m[CH_CARVE] { stop("Rail preserved charge") }
+            put("PASS 9 and 10 tick carve, reversal, cancel, airborne guard and rail loss\n")
+            return 0
+        }
+    }
+    stop("Missed rush impact")
+}
+fn ch_lamps() {
+    m = ch_room()
+    n = 0 ticks = 0 bursts = 0
+    for k in 0 .. 2200 {
+        prev = m[CH_LIGHTS]
+        mo_step(m,ch_lantern(m))
+        if m[M_FALLS] or m[CH_HIT] { stop("Lantern pilot hit edge") }
+        if prev != m[CH_LIGHTS] {
+            d = ch_house_d(n)-m[CH_POS]
+            if d < 0 or d > 2*CH_STEP or m[CH_EDGE]*ch_side(n) < 430 { stop("Off copper") }
+            if m[CH_CARVE]*ch_side(n) < 10 or m[CH_LAMP] != 50 { stop("Uncharged lantern") }
+            n += 1
+            if m[CH_LIGHTS] != (1 << n)-1 { stop("Lamp sequence") }
+            put("lamp ",decimal(n)," tick ",decimal(m[M_TICK])," edge ",decimal(m[CH_EDGE])," charge ",decimal(m[CH_CARVE]),"\n")
+        }
+        if m[CH_ESCORT] != (n == 3) { stop("Early escort") }
+        if m[CH_RUSH] == 32 { bursts += 1 }
+        if m[CH_RUSH] { ticks += 1 }
+        if m[M_MODE] == 3 { break }
+    }
+    if m[M_TICK] != 1722 or n != 3 or bursts != 3 or ticks != 96 { stop("Wrong lantern timing") }
+    if m[M_GEMS] != 13 or ch_medal(m) != 1 or m[CH_STARS] { stop("Lantern score") }
+    mo_step(m,32)
+    if m[CH_LIGHTS] or m[CH_CARVE] or m[CH_RUSH] or not m[CH_ESCORT] { stop("Lantern retry error") }
+    ch_run(m,0)
+    if m[CH_LIGHTS] or m[M_TICK] != 962 or not m[CH_ESCORT] { stop("Escort changed race") }
+    mo_step(m,2048)
+    ch_start_room(m)
+    if not m[CH_ESCORT] { stop("Session reward lost") }
+    put("PASS 1722 ticks, 13 crystals, 3 lanterns, 96 rush ticks, retry, escort and return\n")
+}
+
+# Take the opposite side and then the intended side without a tuck.
+# On the third run, lose the rider after one light and recover again.
+fn ch_lamp_fail() {
+    for route in 0 .. 3 {
+        m = ch_room()
+        crossed = 0
+        for k in 0 .. 900 {
+            keys = ch_safe(m)
+            if m[CH_POS] >= ch_house_d(0)-2700 {
+                if route == 0 { keys = 16393 }
+                if route == 1 { keys = 10 }
+                if route == 2 {
+                    keys = ch_lantern(m)
+                    if m[CH_LIGHTS] { keys = keys & (32767 ^ 16) }
+                }
+            }
+            mo_step(m,keys)
+            if route < 2 {
+                if m[CH_LIGHTS] or m[CH_ESCORT] { stop("Unqualified lamp") }
+                if route == 0 and m[CH_EDGE] <= -430 and m[CH_CARVE] <= -10 { crossed = 1 }
+                if route == 1 and m[CH_EDGE] >= 430 and not m[CH_CARVE] { crossed = 1 }
+                if m[CH_POS] > ch_house_d(0) { break }
+            } else if m[M_FALLS] {
+                if m[CH_LIGHTS] != 1 or m[CH_RUSH] or m[CH_CARVE] or m[CH_LAMP] { stop("Lantern recovery") }
+                mo_step(m,32)
+                if m[CH_LIGHTS] or m[CH_ESCORT] { stop("Partial run persisted") }
+                crossed = 1
+                break
+            }
+        }
+        if not crossed { stop("Missing negative lantern case") }
+    }
+    put("PASS opposite bank and plain brake refused, lit window retained on fall and cleared on retry\n")
+}
+
+fn main() {
+    ch_lamp_fail()
+    ch_charges()
+    ch_lamps()
+    ch_camera_axes()
+    ch_bonus()
+    ch_splits()
+    ch_survey_test()
+    ch_unattended()
+    ch_races()
+    ch_retry(0)
+    ch_retry(1)
+    ch_controls()
+    ch_jitter()
+    put("PASS two recovery points, pause, lens, peek, flap, bank, rebound and session records\n")
+}

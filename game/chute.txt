@@ -1,0 +1,406 @@
+# Aurora Chute. Arclength along the surveyed horizontal centre line
+# determines a pair of banked cross sections. Each has a local normal,
+# elevation, width and yaw. Drawing and riding read the same sections.
+# Pure Humboldt, without the renderer or any imported game state.
+# motion.txt imports this file. The first 43 fields match its public ABI.
+const CH_SPIN = 57
+const CH_CROSS = 58
+const CH_STARS = 59
+const CH_POS = 60
+const CH_EDGE = 61
+const CH_DRIFT = 62
+const CH_SPEED = 63
+const CH_AIR = 64
+const CH_TURN = 65
+const CH_PEEK = 66
+const CH_BRIDGE = 67
+const CH_DROP = 68
+const CH_HIT = 69
+const CH_TWIST = 70
+const CH_BEST = 71
+const CH_HALOS = 90
+const CH_FLASH = 91
+const CH_COMET = 92
+const CH_IGNITE = 93
+const CH_CARVE = 94
+const CH_RUSH = 95
+const CH_LIGHTS = 96
+const CH_LAMP = 97
+const CH_ESCORT = 98
+const CH_PAR = 1050
+const CH_LENGTH = 78400
+const CH_SPAN = 5600
+const CH_STEP = 1400
+data CH_SINE = 00 06 0c 12 19 1f 25 2a 30 36 3b 41 46 4b 50 55 59 5d 61 65 69 6c 6f 72 74 77 79 7a 7c 7d 7d 7e 7e
+# 15 survey stations, then a horizontal runout beyond the finish.
+# Signed octant subdivisions of 16/1024 turns, biased by 128.
+data CH_HEAD = 80 80 87 8c 84 84 79 74 7c 81 89 89 7c 78 80 80
+# Drop per section, units of 36.
+data CH_GRADE = 09 0b 09 07 08 0d 0b 09 0c 07 08 0d 0b 09 03 00
+# Crystal offsets in units of 100, biased by 128.
+data CH_LINE = 80 80 79 88 80 85 78 80 88 78 84 79 88 7c 80
+fn ch_limit(x,r) {
+    if x > r { return r }
+    if x < -r { return -r }
+    return x
+}
+fn ch_gap(i) { return i == 18 or i == 42 }
+fn ch_lane(i) { return (CH_LINE[i]-128)*100 }
+fn ch_sin(y) {
+    j = (y & 1023)/8
+    t = j & 63
+    if t > 32 { t = 64-t }
+    if j > 63 { return -CH_SINE[t] }
+    return CH_SINE[t]
+}
+fn ch_bearing(i) {
+    if i >= 56 { return 0 }
+    u = i/4
+    return 16*(CH_HEAD[u]-128)+4*(i%4)*(CH_HEAD[u+1]-CH_HEAD[u])
+}
+fn ch_survey() {
+    # 0..2 centre XYZ, 3..5 side vector scaled by 126,
+    # 6 yaw, 7 half width, 8 slope, 9 signed turn rate,
+    # 10 width of the alternate lane, 11 lift, 12 outer boundary.
+    ring = list(61)
+    x = 0 y = 0 z = 0
+    for i in 0 .. 61 {
+        a = list(13)
+        a[0] = x a[1] = y a[2] = z
+        t = ch_bearing(i)
+        h = ch_bearing(i+1)
+        prev = t
+        if i { prev = ch_bearing(i-1) }
+        a[3] = ch_sin(t+260)
+        a[4] = -(h-prev)*3/8
+        a[5] = -ch_sin(t+4)
+        a[6] = t
+        a[7] = 1450
+        if i >= 23 and i <= 36 { a[7] = 1350 }
+        if i >= 44 and i < 54 { a[7] = 1260 }
+        a[8] = 36*CH_GRADE[i/4]
+        a[9] = h-t
+        a[10] = 0 a[11] = 0
+        if i > 37 and i < 47 {
+            reach = i-37
+            if i > 42 { reach = 47-i }
+            a[10] = 680*ch_limit(reach,3)
+            if i == 42 or i == 43 { a[11] = 690 }
+        }
+        a[12] = a[7]+a[10]
+        x += CH_STEP*ch_sin((t+h)/2+4)/126
+        z += CH_STEP*ch_sin((t+h)/2+260)/126
+        y -= a[8]
+        ring[i] = a
+    }
+    return ring
+}
+fn ch_at(r,j,edge) { return r[j]+r[j+3]*edge/126 }
+fn ch_value(r,dist,lateral,j) {
+    i = dist/CH_STEP
+    a = r[i] b = r[i+1]
+    # Match the mesh diagonal exactly. A bilinear cross-fade across
+    # changing banking angles previously buried the rider's feet.
+    t = dist%CH_STEP
+    w = a[7]+(b[7]-a[7])*t/CH_STEP
+    left = -a[7] right = a[7] far = -b[7] near = b[7]
+    h = (lateral+w)*CH_STEP/(2*w)
+    rise = 0
+    if lateral > w {
+        width = a[10]+(b[10]-a[10])*t/CH_STEP
+        if width > 0 {
+            left = a[7] right = a[12] far = b[7] near = b[12]
+            h = ch_limit((lateral-w)*CH_STEP/width,CH_STEP)
+            if j == 1 { rise = (CH_STEP-t)*a[11]+t*b[11] }
+        }
+    }
+    q = ch_at(a,j,left)
+    s = ch_at(b,j,near)
+    if h <= t { return (q*(CH_STEP-t)+ch_at(b,j,far)*(t-h)+s*h+rise)/CH_STEP }
+    return (q*(CH_STEP-h)+ch_at(a,j,right)*(h-t)+s*t+rise)/CH_STEP
+}
+fn ch_course() {
+    r = list(15) path = ch_survey()
+    for i in 0 .. 15 {
+        p = list(17)
+        for j in 0 .. 17 { p[j] = 0 }
+        p[12] = -2
+        for j in 0 .. 3 { p[j] = ch_at(path[4*i],j,ch_lane(i)) }
+        p[3] = path[4*i][7] p[4] = 1360
+        if i == 0 { p[5] = 1 }
+        if i == 7 { p[5] = 2 }
+        if i == 14 { p[5] = 3 p[12] = -1 }
+        p[6] = i > 0 and i < 14
+        p[7] = 3 p[8] = p[0] p[9] = p[2]
+        r[i] = p
+    }
+    r[0][13] = path
+    return r
+}
+fn ch_path(m) { return m[16][0][13] }
+# The kite sprints off the line, coasts through the steep middle
+# section and accelerates to the banner. A tie is the kite's win.
+fn ch_kite(t) {
+    if t < 300 { return 86*t }
+    if t < 750 { return 25800+68*(t-300) }
+    if t >= CH_PAR { return CH_LENGTH }
+    return 56400+22000*(t-750)/300
+}
+# Sections and steering offsets are shared by paint and pickup.
+# The fourth hoop floats over the raised branch only.
+data CH_HOOPS = 06 1a 32 2b
+data CH_OFFSETS = 82 82 7d 95
+fn ch_ring_x(i) { return (CH_OFFSETS[i]-128)*100 }
+fn ch_ring_d(i) { return CH_HOOPS[i]*CH_STEP }
+fn ch_rings(m,prev) {
+    if m[CH_FLASH] { m[CH_FLASH] -= 1 }
+    if m[CH_AIR] < 250 or m[CH_AIR] > 760 or m[CH_HIT] { return 0 }
+    for j in 0 .. 4 {
+        d = ch_ring_d(j)
+        if prev >= d or m[CH_POS] < d { continue }
+        dx = m[CH_EDGE]-ch_ring_x(j)
+        # Test the rider's centre against the elliptical opening,
+        # leaving space for the wings at either edge of the ribbon.
+        dy = m[CH_AIR]-505
+        if dx*dx*255*255+dy*dy*370*370 > 370*370*255*255 { continue }
+        if j == 3 {
+            if m[CH_BRIDGE] == 2 and m[CH_SPIN] { m[CH_IGNITE] = 1 }
+        } else {
+            m[CH_HALOS] = m[CH_HALOS] | (1 << j)
+            m[CH_FLASH] = 42
+        }
+    }
+}
+# Three settlements. The copper inlay covers the two sections before
+# each house on the same side of the road. One flag per window bank.
+data CH_HOMES = 0c 22 30
+fn ch_side(j) { return 1-2*(j == 1) }
+fn ch_house_d(j) { return CH_STEP*CH_HOMES[j] }
+fn ch_carve(m,keys) {
+    if m[CH_LAMP] { m[CH_LAMP] -= 1 }
+    if m[CH_RUSH] { m[CH_RUSH] -= 1 }
+    if m[6] < 0 or m[CH_HIT] {
+        m[CH_CARVE] = 0
+        return 0
+    }
+    # S and V together tuck the inside wing. Commit to one side for
+    # ten ground ticks. Reversing starts again. Release the brake to
+    # uncurl into a short burst, or release V first to cancel it.
+    dir = (keys & 2 != 0)-(keys & 1 != 0)
+    if (keys & 16392) == 16392 {
+        m[CH_RUSH] = 0
+        if m[CH_CARVE]*dir < 0 { m[CH_CARVE] = 0 }
+        m[CH_CARVE] = ch_limit(m[CH_CARVE]+dir,14)
+    } else {
+        if (keys & 16384) and (m[CH_CARVE] >= 10 or m[CH_CARVE] <= -10) { m[CH_RUSH] = 32 }
+        m[CH_CARVE] = 0
+    }
+}
+fn ch_light(m) {
+    if m[6] < 0 { m[CH_CARVE] = 0 return 0 }
+    if not m[CH_CARVE] { return 0 }
+    for j in 0 .. 3 {
+        if m[CH_LIGHTS] & (1 << j) { continue }
+        d = ch_house_d(j)-m[CH_POS]
+        if d < 0 or d > 2*CH_STEP { continue }
+        side = ch_side(j)
+        if m[CH_CARVE]*side >= 10 and m[CH_EDGE]*side >= 430 {
+            m[CH_LIGHTS] = m[CH_LIGHTS] | (1 << j)
+            m[CH_LAMP] = 50
+            if m[CH_LIGHTS] == 7 { m[CH_ESCORT] = 1 }
+        }
+    }
+}
+fn ch_start(m) {
+    for j in CH_HALOS .. CH_LAMP+1 { m[j] = 0 }
+    for j in CH_SPIN .. CH_TWIST+1 { m[j] = 0 }
+    # The course is cached across visits. Slots 15 and 16 on gates
+    # 1..13 hold this run's first crossing and the fastest run's split.
+    # A retry clears only the first slot. A fall clears neither.
+    for i in 1 .. 14 { m[16][i][15] = 0 }
+    m[CH_SPEED] = 24
+    m[CH_DROP] = 324
+}
+fn ch_look(m,keys,hit,path) {
+    if hit & 1024 { m[32] = (m[32]+1)%3 }
+    pan = ((keys & 512 != 0)-(keys & 256 != 0))*140
+    if m[6] < 0 { pan = pan/2 }
+    if hit & 128 { m[CH_PEEK] = 0 }
+    m[CH_PEEK] += ch_limit(pan-m[CH_PEEK],6)
+    ahead = m[CH_POS]+1050
+    r = path[ahead/CH_STEP]
+    yaw = r[6]+r[9]*(ahead%CH_STEP)/CH_STEP
+    m[CH_TURN] = yaw
+    m[31] = (yaw+m[CH_PEEK]) & 1023
+    diff = ((m[31]-m[30]+512) & 1023)-512
+    m[30] = (m[30]+ch_limit(diff,7)) & 1023
+}
+# Direct the impulse downhill. The banking pulls toward the inside of
+# the bend. Sliding faster than cruising speed pushes back outwards.
+fn ch_drive(m,keys,path) {
+    r = path[m[CH_POS]/CH_STEP]
+    edge = (keys & 2 != 0)-(keys & 1 != 0)
+    speed = 50+r[8]/60
+    if keys & 4 { speed += 10 }
+    if keys & 16384 { speed += 18 }
+    if m[CH_COMET] { speed += 14 }
+    if m[CH_RUSH] { speed = ch_limit(speed+12,99) }
+    if keys & 8 { speed = 40 }
+    if m[6] >= 0 {
+        m[CH_SPEED] += ch_limit(speed-m[CH_SPEED],1+(keys & 8 != 0)+2*(m[CH_RUSH] > 0))
+    }
+    roll = 3
+    if m[6] < 0 { roll = 2 }
+    goal = edge*33
+    if m[CH_COMET] { goal = edge*39 }
+    if keys & 8 { goal = edge*26 }
+    if m[CH_CARVE] { goal = edge*32 roll = 4 }
+    m[CH_DRIFT] += ch_limit(goal-m[CH_DRIFT],roll)
+    push = -r[9]*m[CH_SPEED]*m[CH_SPEED]/18000
+    m[CH_TWIST] = push
+    m[CH_EDGE] += m[CH_DRIFT]+push
+    m[CH_POS] += m[CH_SPEED]
+    if m[CH_POS] > CH_LENGTH { m[CH_POS] = CH_LENGTH }
+    i = m[CH_POS]/CH_STEP
+    a = path[i] b = path[i+1]
+    t = m[CH_POS]%CH_STEP
+    width = a[7]+(b[7]-a[7])*t/CH_STEP
+    left = -width+96
+    right = a[12]+(b[12]-a[12])*t/CH_STEP-96
+    # At the striped fork commit to one of the two lanes. The raised
+    # alternate deck bypasses the second jump. There is no transfer
+    # between the separated lanes until both meet at the next gate.
+    if i >= 41 and i < 44 {
+        if m[CH_BRIDGE] == 0 {
+            m[CH_BRIDGE] = 1 + (m[CH_EDGE] > width)
+        }
+        if m[CH_BRIDGE] == 2 { left = width+96 }
+        else { right = width-96 }
+    } else { m[CH_BRIDGE] = 0 }
+    if m[CH_EDGE] < left or m[CH_EDGE] > right {
+        bump = 15
+        if m[CH_EDGE] > right { m[CH_EDGE] = right bump = -15 }
+        else { m[CH_EDGE] = left }
+        if m[CH_HIT] == 0 {
+            m[CH_HIT] = 22
+            m[CH_COMET] = 0 m[CH_CARVE] = 0 m[CH_RUSH] = 0
+            m[CH_SPEED] = 30
+            m[CH_DRIFT] = bump
+        }
+    }
+}
+fn ch_place(m,r) {
+    d = m[CH_POS] e = m[CH_EDGE]
+    a = ch_value(r,d,e,0)
+    b = ch_value(r,d,e,2)
+    m[3] = a-m[0] m[5] = b-m[2]
+    m[0] = a m[1] = ch_value(r,d,e,1)+m[CH_AIR] m[2] = b
+    if m[3] != 0 { m[21] = 2*(m[3]>0)-1 }
+    m[CH_DROP] = r[d/CH_STEP][8]
+}
+fn ch_crash(m,r) {
+    m[11] += 1
+    m[57] = 0 m[58] = 0
+    m[CH_FLASH] = 0 m[CH_IGNITE] = 0 m[CH_COMET] = 0
+    m[CH_CARVE] = 0 m[CH_RUSH] = 0 m[CH_LAMP] = 0
+    m[20] = 60
+    m[CH_POS] = CH_SPAN*m[12]
+    m[CH_EDGE] = 0 m[CH_DRIFT] = 0 m[CH_SPEED] = 24
+    m[CH_HIT] = 0 m[CH_BRIDGE] = 0 m[CH_AIR] = 0 m[CH_PEEK] = 0
+    m[22] = m[12] m[6] = m[22]
+    m[4] = 0 m[7] = 1 m[18] = 0 m[24] = 0
+    m[30] = r[m[22]*4][6] & 1023
+    ch_place(m,r)
+    m[3] = 0 m[5] = 0
+}
+fn ch_flight(m,hit,r) {
+    if hit & 16 {
+        if m[6] >= 0 or m[24] {
+            m[4] = 46 m[18] = 16 m[24] = 0
+        } else if m[7] and m[CH_AIR] >= 0 {
+            m[4] = 37 m[18] = 16 m[7] = 0
+        }
+    }
+    m[4] -= 2
+    m[CH_AIR] += m[4]
+    hole = ch_gap(m[CH_POS]/CH_STEP) and m[CH_BRIDGE] != 2
+    if m[CH_AIR] < -900 { ch_crash(m,r) return 0 }
+    if m[CH_AIR] <= 0 and not hole and m[CH_AIR] >= -96 {
+        if m[6] < 0 { m[19] = 8 }
+        m[6] = m[CH_POS]/CH_SPAN
+        m[4] = 0 m[CH_AIR] = 0 m[7] = 1 m[24] = 0
+    } else {
+        if m[6] >= 0 and m[CH_AIR] < 0 { m[24] = 7 }
+        else if m[24] { m[24] -= 1 }
+        m[6] = -1
+    }
+    return 1
+}
+# A Q or E tap on the way up commits to a full 24-tick aerial.
+# Either spin direction works. Bank the star only on touching down
+# after an actual crossing, never for spinning over the safe bridge.
+fn ch_twirl(m) { return m[CH_SPIN]+m[CH_CARVE]*7 }
+fn ch_trick(m,keys) {
+    if m[6] < 0 {
+        dir = (keys & 512 != 0)-(keys & 256 != 0)
+        if m[CH_AIR] > 0 and dir and m[CH_SPIN] == 0 { m[CH_SPIN] = dir*44 }
+        else if m[CH_SPIN] > 0 { m[CH_SPIN] = ch_limit(m[CH_SPIN]+44,1024) }
+        else if m[CH_SPIN] < 0 { m[CH_SPIN] = ch_limit(m[CH_SPIN]-44,1024) }
+        if m[CH_AIR] > 0 and m[CH_BRIDGE] != 2 {
+            section = m[CH_POS]/CH_STEP
+            if section == 18 { m[CH_CROSS] = 1 }
+            if section == 42 { m[CH_CROSS] = 2 }
+        }
+    } else {
+        if m[CH_CROSS] and (m[CH_SPIN] == 1024 or m[CH_SPIN] == -1024) and not m[CH_HIT] {
+            if not (m[CH_STARS] & m[CH_CROSS]) { m[41] = 92 }
+            m[CH_STARS] = m[CH_STARS] | m[CH_CROSS]
+        }
+        if m[CH_IGNITE] {
+            if (m[CH_SPIN] == 1024 or m[CH_SPIN] == -1024) and not m[CH_HIT] {
+                m[CH_COMET] = 1 m[CH_FLASH] = 84
+            }
+            m[CH_IGNITE] = 0
+        }
+        m[CH_SPIN] = 0 m[CH_CROSS] = 0
+    }
+}
+fn ch_step(m,keys,hit) {
+    r = ch_path(m)
+    if m[CH_HIT] > 0 { m[CH_HIT] -= 1 }
+    prev = m[CH_POS]
+    ch_carve(m,keys)
+    ch_drive(m,keys,r)
+    if m[CH_HIT] { m[CH_IGNITE] = 0 }
+    if not ch_flight(m,hit,r) { return 0 }
+    ch_light(m)
+    ch_place(m,r)
+    ch_look(m,keys,hit,r)
+    ch_trick(m,keys)
+    ch_rings(m,prev)
+    d = m[CH_POS]
+    i = (d+CH_SPAN/2)/CH_SPAN
+    m[22] = d/CH_SPAN
+    if m[22] > 0 and m[22] < 14 {
+        gate = m[16][m[22]]
+        if not gate[15] { gate[15] = m[10] }
+    }
+    if m[22] >= 7 { m[12] = 7 }
+    if i > 0 and i < 14 and not (m[13] & (1 << i)) {
+        dx = m[CH_EDGE]-ch_lane(i)
+        dz = d-i*CH_SPAN
+        if m[CH_AIR] >= 0 and m[CH_AIR] <= 550 and dx*dx+dz*dz <= 540*540 {
+            m[13] = m[13] | (1 << i)
+            m[14] += 1 m[17] = 30 m[23] = i
+        }
+    }
+    if d == CH_LENGTH {
+        if not m[CH_BEST] or m[10] < m[CH_BEST] {
+            m[CH_BEST] = m[10]
+            for n in 1 .. 14 { m[16][n][16] = m[16][n][15] }
+        }
+        return 1
+    }
+    return 0
+}
+

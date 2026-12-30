@@ -1,0 +1,752 @@
+use motion,land,post
+const SK_NAVY = 0x172345
+const SK_RIM = 0x31517c
+const SK_PAPER = 0xffffee
+const SK_GOLD = 0xffda53
+const SK_AQUA = 0x69fff7
+const SK_FRUIT = 0xff6453
+
+fn sk_centre(f,at,str,ink) {
+    k = at >> 16
+    hg_caption(f,hg_type(320-(len(str)*6-1)*k/2,at & 65535,k),str,ink)
+}
+fn sk_pad(f,loc,wh,c) {
+    h = wh >> 16
+    w = wh & 65535
+    x = (loc & 4095)-1024 y = loc >> 12
+    if w >= 12 and h >= 11 and x >= 0 and x+w <= 640 and y >= 0 and y+h <= 360 {
+        # One solid line supplies the entire rounded plate.
+        at = (y*640+x+3200)*4
+        hg_line(f,at/4,w,c)
+        for i in 0 .. h {
+            if i == 5 { continue }
+            trim = sk_max(0,5-sk_min(i,h-1-i))
+            paste(f,at+(i-5)*2560+trim*4,f[at:at+4*(w-trim*2)])
+        }
+        return 0
+    }
+    for i in 0 .. h {
+        trim = sk_max(0,5-sk_min(i,h-1-i))
+        sk_run(f,loc+4096*i+trim,w-trim*2,c)
+    }
+}
+fn sk_chip(f,loc,w,h) {
+    sk_pad(f,loc+3*4096,sk_wh(w,h),SK_RIM)
+    sk_pad(f,loc,sk_wh(w,h),SK_NAVY)
+}
+fn sk_count(n,d) { return join(decimal(n),"/",decimal(d)) }
+fn sk_two(n) {
+    if n < 10 { return join("0",decimal(n)) }
+    return decimal(n)
+}
+fn sk_watch(n) {
+    n = sk_min(359999,n)
+    return join(sk_two(n/3600),".",sk_two(n/60%60),".",sk_two(n%60*100/60))
+}
+fn sk_spark(f,l,n,k) {
+    sk_run(f,l-n,n*2+1,k)
+    for j in 1 .. n+1 {
+        w = (n-j)*(n-j)/sk_max(1,n*2)
+        sk_run(f,l+j*4096-w,w*2+1,k)
+        sk_run(f,l-j*4096-w,w*2+1,k)
+    }
+}
+fn sk_diamond(f,x,y,k) {
+    for j in 0 .. 13 {
+        w = sk_min(6,sk_min(j+3,12-j))
+        sk_run(f,sk_xy(x-w,y+j),w*2+1,k)
+        if j < 5 { sk_run(f,sk_xy(x-w+1,y+j),sk_min(w,3),SK_PAPER) }
+    }
+}
+# Five-by-seven lettering with an oblique face and a two-tone extrusion.
+# Only painted into the cached course card when a course opens.
+fn sk_letter(f,origin,bits,col) {
+    for j in 0 .. 5 {
+        flag = 16 >> j
+        if bits & flag == 0 { continue }
+        p = origin+j*8
+        for h in 0 .. 9 {
+            tone = col
+            if h == 0 and bits & (flag << 8) { tone = SK_PAPER }
+            sk_run(f,p+h*4096,9,tone)
+        }
+    }
+}
+fn sk_stamp(f,at,shape,tint) {
+    k = shape[0] word = shape[1]
+    for i in 0 .. len(word) {
+        ch = find(HG_GLYPHS,word[i],0)
+        for row in 0 .. 7 {
+            bits = HG_GLYPH_ROWS[ch*7+row]
+            col = tint
+            if tint == 0 {
+                col = sk_mix(0xfffa94,0xff8b20,row,6)
+                if i >= 7 { col = sk_mix(0xa8fff1,0x21badc,row,6) }
+            }
+            origin = at+i*k*6+(7-row)+row*4096*k
+            if i >= 7 { origin += k }
+            high = 0
+            if tint == 0 {
+                high = 31
+                if row > 0 { high = 31 ^ HG_GLYPH_ROWS[ch*7+row-1] }
+            }
+            sk_letter(f,origin,bits | (high << 8),col)
+        }
+    }
+}
+fn sk_logo(f) {
+    tag = list(2)
+    tag[0] = 8 tag[1] = "SUNSKIP64"
+    l = sk_xy(101,20)
+    for j in 0 .. 3 {
+        for k in 0 .. 3 { sk_stamp(f,l+4*(k-1)+(j*8-4)*4096,tag,SK_NAVY) }
+    }
+    sk_stamp(f,l+8*4096,tag,0x653570)
+    sk_stamp(f,l+5*4096,tag,0xd84546)
+    sk_stamp(f,l+2*4096,tag,0xff7920)
+    sk_stamp(f,l,tag,0)
+    sk_spark(f,sk_xy(87,38),9,SK_PAPER)
+    sk_spark(f,sk_xy(548,59),7,SK_PAPER)
+    sk_spark(f,sk_xy(562,40),4,SK_GOLD)
+}
+fn sk_start(f,m,t) {
+    sk_logo(f)
+    sk_chip(f,sk_xy(193,98),254,24)
+    sk_centre(f,sk_wh(103,2),"AIR MAIL",SK_GOLD)
+    sk_spark(f,sk_xy(208,110),5,SK_AQUA)
+    sk_spark(f,sk_xy(431,110),5,SK_AQUA)
+    sk_chip(f,sk_xy(88,305),464,43)
+    if t/35%2 == 0 { sk_spark(f,sk_xy(196,319),5,SK_GOLD) }
+    sk_centre(f,sk_wh(312,2),"ENTER TO START",SK_PAPER)
+    sk_centre(f,sk_wh(333,1),"WASD  MOVE    SPACE  JUMP / FLAP    IJKL  LOOK    Q E  TURN",SK_AQUA)
+}
+fn sk_plate(f,x,str,k) {
+    w = 12*len(str)+19
+    sk_chip(f,sk_xy(x,11),w,27)
+    hg_caption(f,hg_type(x+10,18,2),str,k)
+}
+fn sk_dotline(f,a,b,k) {
+    x = (a & 4095)-1024 y = a >> 12
+    dx = (b & 4095)-1024-x dy = (b >> 12)-y
+    d = sk_max(sk_max(dx,-dx),sk_max(dy,-dy))
+    for j in 0 .. d { sk_run(f,sk_xy(x+j*dx/d,y+j*dy/d),2,k) }
+}
+# Camera-oriented local radar. Ground distance is independent of height.
+fn sk_dial(f) {
+    # Build each custom silhouette once. Only store the occupied spans,
+    # including the two-pixel drop shadow under the compass.
+    dial = list(2) dial[0] = list(108) dial[1] = list(108)
+    sk_oval(f,sk_xy(574,295+2),sk_wh(53,53),SK_RIM)
+    sk_oval(f,sk_xy(574,295),sk_wh(52,52),SK_NAVY)
+    for j in 0 .. 8 {
+        l = sk_xy(574+mo_speed(j*128)*47/34,295+mo_speed(j*128+256)*47/34)
+        sk_run(f,l-1,3,SK_RIM)
+    }
+    for j in 0 .. 108 {
+        y = j+243
+        d = 0
+        while d < 54 and get4(f,(y*640+521+d)*4) == 0 { d += 1 }
+        at = (y*640+521+d)*4
+        dial[0][j] = at
+        dial[1][j] = join(f[at:at+(107-d*2)*4])
+    }
+    return dial
+}
+fn sk_radar(f,m,dial) {
+    c = mo_speed(m[M_ORBIT]+256)
+    s = mo_speed(m[M_ORBIT])
+    for j in 0 .. 108 { paste(f,dial[0][j],dial[1][j]) }
+    if m[M_STAGE] != 3 {
+        sk_course_radar(f,m,c,s)
+    } else { sk_court_radar(f,m,c,s) }
+    sk_postmark(f,m,c,s)
+    sk_pointer(f)
+}
+fn sk_course_radar(f,m,c,s) {
+        for j in 0 .. len(m[M_ROAD]) {
+            p = mo_ledge(m,j)
+            if p[5] == 4 { continue }
+            u = p[0]-m[M_X] v = p[2]-m[M_Z]
+            h = (u*c-v*s)/4250 d = (u*s+v*c)/4250
+            if h*h+d*d > 1870 { continue }
+            k = SK_RIM
+            if j == mo_next(m,m[M_LAST]) { k = SK_GOLD }
+            if p[5] == 3 { k = 0xff9839 }
+            if sk_challenge(m,j) { k = SK_FRUIT }
+            if mo_roost(m,j) >= 0 { k = 0xff78c7 }
+            if p[5] == 2 { k = 0xe35665 }
+            sk_oval(f,sk_xy(574+h,295-d),sk_wh(5,5),k)
+            if p[6] and not (m[M_BITS] & (1 << j)) {
+                sk_spark(f,sk_xy(574+h,295-d),3,SK_AQUA)
+            }
+        }
+}
+fn sk_court_radar(f,m,c,s) {
+        for j in 0 .. 4 {
+            u = (j-1)*3200-m[M_X] v = 4200-m[M_Z]
+            i = j
+            if j == 3 {
+                if (m[M_CLEAR] & 7) != 7 { continue }
+                u = -m[M_X] v = -4200-m[M_Z] i = 4
+            }
+            q = sk_xy(574+(u*c-v*s)/8550,295-(u*s+v*c)/8550)
+            k = SK_RIM
+            if mo_open(m,i) { k = SK_GOLD }
+            if m[M_CLEAR] & (1 << i) { k = SK_AQUA }
+            sk_oval(f,q,sk_wh(4,4),k)
+        }
+}
+fn sk_pointer(f) {
+    sk_oval(f,sk_xy(574,295),sk_wh(4,4),SK_FRUIT)
+    sk_oval(f,sk_xy(574,295),sk_wh(2,2),SK_PAPER)
+    sk_run(f,sk_xy(574-2,295-7),5,SK_PAPER)
+    sk_run(f,sk_xy(574-1,295-8),3,SK_PAPER)
+}
+# A list stored in the scene outlives the frame that creates it.
+# Allocate each of five slots once and overwrite its opaque XRGB spans.
+# Row count is fixed per slot. A message can grow to the screen width.
+fn sk_clip_plate(f,plate,loc,wh) {
+    x = (loc & 4095)-1024 y = loc >> 12
+    w = wh & 65535 h = wh >> 16
+    if kind(plate) != 3 {
+        plate = list(4)
+        plate[0] = list(h+3) plate[1] = list(h+3)
+        plate[2] = bytes((h+3)*2560) plate[3] = bytes(64)
+    }
+    for j in 0 .. h+3 {
+        d = sk_max(0,5-sk_min(j,h+2-j))
+        a = ((y+j)*640+x+d)*4
+        n = (w-2*d)*4
+        plate[0][j] = a plate[1][j] = n
+        paste(plate[2],j*2560,f[a:a+n])
+    }
+    return plate
+}
+fn sk_print_plate(f,plate) {
+    for j in 0 .. len(plate[0]) {
+        paste(f,plate[0][j],plate[2][j*2560:j*2560+plate[1][j]])
+    }
+}
+# Some labels are assembled at run time. Keep a view into the slot
+# instead of promoting every new string into the scene's lifetime.
+fn sk_plate_tag(plate,label) {
+    paste(plate[3],0,label)
+    return plate[3][0:len(label)]
+}
+fn sk_classic(f,m,cache) {
+    key = m[M_CLEAR]*64+mo_total(m)
+    if cache[2] == key {
+        for j in 3 .. 6 { sk_print_plate(f,cache[j]) }
+        return 0
+    }
+    cache[2] = key
+    sk_plate(f,11,mo_title(m),SK_PAPER)
+    sk_chip(f,sk_xy(246,11),148,27)
+    for i in 0 .. 3 {
+        x = 267+45*i
+        colour = SK_RIM
+        if mo_open(m,i) { colour = SK_GOLD }
+        if m[M_CLEAR] & (1 << i) { colour = SK_AQUA }
+        sk_spark(f,sk_xy(x,24),7,colour)
+        hg_caption(f,hg_type(x+12,21,1),decimal(i+1),colour)
+    }
+    sk_chip(f,sk_xy(525,11),104,27)
+    sk_diamond(f,539,18,SK_AQUA)
+    hg_caption(f,hg_type(555,18,2),sk_count(mo_total(m),mo_limit()),SK_AQUA)
+    cache[3] = sk_clip_plate(f,cache[3],sk_xy(11,11),sk_wh(12*len(mo_title(m))+19,27))
+    cache[4] = sk_clip_plate(f,cache[4],sk_xy(246,11),sk_wh(148,27))
+    cache[5] = sk_clip_plate(f,cache[5],sk_xy(525,11),sk_wh(104,27))
+}
+fn sk_hud(f,m,cache) {
+    if m[M_STAGE] == 3 {
+        sk_classic(f,m,cache)
+    } else {
+        sk_plate(f,11,mo_title(m),SK_PAPER)
+        sk_chip(f,sk_xy(422,11),207,27)
+        sk_diamond(f,437,18,SK_AQUA)
+        hg_caption(f,hg_type(450,18,2),sk_count(m[M_GEMS],m[M_MAX]),SK_AQUA)
+        hg_caption(f,hg_type(522,18,2),sk_watch(m[M_TICK]),SK_PAPER)
+    }
+    if m[M_STAGE] == 2 { return 0 }
+    sk_radar(f,m,cache[1])
+    sk_postclock(f,m)
+    if m[M_STAGE] != 3 and m[M_FLOOR] >= 0 {
+        sk_chip(f,sk_xy(12,299),131,19)
+        hg_caption(f,hg_type(22,305,1),"ENTER   FACE NEXT",SK_AQUA)
+    }
+    label = "IJKL  LOOK   C ZOOM   P MAP"
+    if m[M_FLOOR] == -1 and m[M_AIR] { label = "SPACE   FLAP IN THE AIR" }
+    if m[M_FLOOR] == -1 and not m[M_AIR] { label = "FLAP USED   AIM FOR LAND" }
+    if m[M_BEAT] { label = "SPACE NOW   REBOUND" }
+    if m[M_CHAIN] == 2 and m[M_FLOOR] < 0 { label = "DOUBLE   LAND AND JUMP" }
+    if m[M_CHAIN] == 3 and m[M_FLOOR] < 0 { label = "TRIPLE   HIGH FLIGHT" }
+    if m[M_SURGE] { label = "WINGBEAT   STEER NOW" }
+    if m[M_STAGE] == 4 and m[M_LAST] == 7 and m[M_FLOOR] < 0 and m[M_VY] < 0 and m[M_AIR] and not (m[PS_SEALS] & 16) { label = "DROP RINGS   NO FLAP" }
+    if m[M_EGGS] {
+        sk_chip(f,sk_xy(202,325),82,21)
+        n = (m[M_EGGS] & 1)+((m[M_EGGS] >> 1) & 1)+(m[M_EGGS] >> 4)
+        hg_caption(f,hg_type(215,332,1),join("EGGS  ",sk_count(n,3)),SK_AQUA)
+    }
+    if cache[6] == label { sk_print_plate(f,cache[7]) }
+    else {
+        sk_chip(f,sk_xy(12,325),179,21)
+        hg_caption(f,hg_type(21,332,1),label,SK_GOLD)
+        cache[7] = sk_clip_plate(f,cache[7],sk_xy(12,325),sk_wh(179,21))
+        cache[6] = sk_plate_tag(cache[7],label)
+    }
+}
+fn sk_message(f,m,cache,flag) {
+    if m[M_STAGE] == 2 { return 0 }
+    label = ""
+    if m[M_STAGE] == 3 {
+        if (m[M_CLEAR] & 7) == 7 { label = "TURN AROUND FOR THE MOON" }
+        else if m[M_CLEAR] & 2 { label = "RIGHT FRAME   AURORA CHUTE" }
+        else if m[M_CLEAR] & 1 { label = "CENTRE FRAME   RIME CROWN" }
+        else { label = "LEFT  CLIMB    RIGHT  SLIDE" }
+        if m[M_ORBIT] >= 352 and m[M_ORBIT] <= 672 {
+            label = "Q E   TURN TO THE PAINTINGS"
+            if (m[M_CLEAR] & 7) == 7 { label = "JUMP INTO THE MOON" }
+        }
+        if m[M_LAST] >= 25 { label = "CLIMB TO THE GOLD BELL" }
+        if m[M_LAST] == 27 or m[M_LAST] == 30 { label = "LOOK INWARD   FLAP HIGH" }
+        if m[M_LAST] >= 31 { label = "FOLLOW THE LETTERS" }
+        if m[M_CHIME] > 0 {
+            label = "FIRST BELL   COMET TRAIL"
+            if m[M_BELLS] == 3 { label = "TWIN BELLS   STAR TRAIL" }
+        }
+        if m[M_PORTAL] >= 0 {
+            i = m[M_PORTAL]
+            label = join("JUMP   ",mo_name(i))
+            if not mo_open(m,i) { label = join("CLEAR ",mo_name(i-1)," FIRST") }
+        }
+        if m[M_NOTICE] { label = "LOCKED   FINISH THE EARLIER WORLD" }
+    } else {
+        if m[M_TICK] < 120 and m[M_AIM] == 0 {
+            if m[M_STAGE] == 0 { label = "V  SPRINT    SPACE  JUMP" }
+            if m[M_STAGE] == 1 { label = "GO LEFT   ICE IS SLIPPERY" }
+
+            if m[M_STAGE] == 4 { label = "WELCOME TO THE VAULT" }
+        }
+        if m[M_FLOOR] >= 0 {
+            tile = mo_ledge(m,m[M_FLOOR])
+            if tile[7] == 2 { label = "SPRING   JUMP HIGH" }
+            if tile[7] == 1 { label = "MOVING ISLAND" }
+        }
+        if m[M_STAGE] == 0 and m[M_LAST] == 1 { label = "V AND SPACE   LONG JUMP" }
+        if m[M_STAGE] == 1 and m[M_LAST] == 10 {
+            label = "ENTER TO AIM   RUN W V   JUMP"
+            if m[M_FLOOR] < 0 {
+                label = "TAP Q AND FLAP AT THE APEX"
+                if m[M_AIR] == 0 { label = "HOLD W V   AIM FOR THE ICE" }
+            }
+        }
+        if m[M_STAGE] == 0 and m[M_LAST] == 2 and m[M_FLOOR] >= 0 {
+            label = "FERRY RIGHT   CLIFF KICK LEFT"
+        }
+        if m[M_STAGE] == 0 and m[M_LAST] == 12 { label = "JUMP AT STRIPES   KICK OFF" }
+        if m[M_STAGE] == 1 and m[M_LAST] >= 13 and m[M_LAST] <= 15 {
+            label = "RESCUE   SPRING UP TO RIDGE"
+        }
+        if flag { label = "CHECKPOINT" }
+        if m[M_MEDAL_POP] {
+            label = "MEDAL   CLIFF KICK"
+            if m[M_MEDAL_ID] == 2 { label = "MEDAL   RESCUE" }
+        }
+        if m[M_WALL] > 0 { label = "SPACE   WALL KICK" }
+        if m[M_OOPS] { label = "BACK ON YOUR FEET" }
+    }
+    if mo_roost(m,m[M_LAST]) >= 0 {
+        label = join("NIGHT NEST   ",sk_count(m[M_NEST],3))
+        if not m[M_NEST] { label = "LAND ON ALL THREE IN ORDER" }
+        if m[M_HATCH] { label = "A WINGMATE HATCHED" }
+        if m[M_EGGS] == 19 and m[M_HATCH] { label = "TWIN WINGMATES" }
+        if m[M_NEST] == 2 {
+            label = "IJKL   FRAME THE STAR IN FLIGHT"
+            if m[M_GLINT] == 2 and m[M_AIR] { label = "LOCKED   FLAP AND LOOK DOWN" }
+            if not m[M_AIR] and m[M_GLINT] < 2 { label = "GLINT MISSED   EGG STILL LIVE" }
+            if m[M_GLINT] == 4 { label = "PRISM   LAND ON THE EGG" }
+        }
+        if m[M_NEST] == 3 and m[M_GLINT] == 4 { label = "PRISM   STELLAR HALO" }
+        if m[M_NEST] == 3 and m[M_HATCH] < 88 { label = "NO FLAPS UNTIL JUMP THREE" }
+        if m[M_NEST] == 4 or m[M_NEST] == 5 { label = "REBOUND   JUMP ON LANDING" }
+        if m[M_NEST] == 6 {
+            label = "NEED A TRIPLE JUMP"
+            if m[M_NOVA] & (1 << m[M_STAGE]) { label = "NOVA   COMET PLUMES" }
+            if m[M_NOVA] == 19 { label = "TRIPLE NOVA" }
+        }
+    }
+    if m[PS_NEWS] and m[M_PORTAL] < 0 and m[M_WALL] <= 0 { label = ps_note(m) }
+    if m[M_STAGE] == 3 and m[M_LAST] == 33 {
+        label = "SKY POST   ABOVE THE PALACE"
+        if m[PS_SEALS] == 59 { label = "POSTMASTER OF THE SUN" }
+    }
+    if len(label) == 0 { return 0 }
+    if cache[8] == label { sk_print_plate(f,cache[9]) return 0 }
+    w = len(label)*12+24
+    sk_chip(f,sk_xy(320-w/2,47),w,24)
+    sk_centre(f,sk_wh(52,2),label,SK_GOLD)
+    cache[9] = sk_clip_plate(f,cache[9],sk_xy(320-w/2,47),sk_wh(w,24))
+    cache[8] = sk_plate_tag(cache[9],label)
+}
+# The paper map is an orthographic camera, independent of the playable
+# perspective lens. A profile separates overlapping landings in the vault.
+fn map_coord(p,a,k) {
+    u = mo_speed(a) v = mo_speed(a+256)
+    x = (v*p[0]-u*p[2])/34
+    z = (u*p[0]+v*p[2])/34
+    y = z
+    if k == 1 { y = (3*z+4*p[1])/5 }
+    if k == 2 { y = p[1] }
+    return sk_point(x,y,z)
+}
+fn map_loc(p,b) {
+    return sk_xy(172+(p[0]-b[0])/b[2],165-(p[1]-b[1])/b[2])
+}
+fn map_bounds(points) {
+    x0 = points[0][0] x1 = x0 y0 = points[0][1] y1 = y0
+    for i in 1 .. len(points) {
+        q = points[i]
+        x0 = sk_min(x0,q[0]) x1 = sk_max(x1,q[0])
+        y0 = sk_min(y0,q[1]) y1 = sk_max(y1,q[1])
+    }
+    unit = sk_max(1+((x1-x0)/175),1+((y1-y0)/100))
+    return sk_point((x0+x1)/2,(y0+y1)/2,unit)
+}
+fn map_edges(f,m,pts,b) {
+    j = 1
+    if m[M_STAGE] == 3 { j = 25 }
+    for i in j .. len(m[M_ROAD]) {
+        if m[M_STAGE] == 3 and (i == 25 or i == 28) { continue }
+        if m[M_STAGE] == 3 and i == 35 {
+            sk_dotline(f,map_loc(pts[35],b),map_loc(pts[27],b),SK_GOLD)
+        }
+        if m[M_STAGE] != 3 and m[M_STAGE] != 2 {
+            e = mo_next(m,i-1)
+            if e >= 0 and e < len(m[M_ROAD]) and mo_ledge(m,i-1)[5] != 4 {
+                shade = 0x7093c1
+                if (m[M_STAGE] == 0 and i > 11) or (m[M_STAGE] == 1 and i > 13) { shade = SK_GOLD }
+                sk_dotline(f,map_loc(pts[i-1],b),map_loc(pts[e],b),shade)
+            }
+            continue
+        }
+        sk_dotline(f,map_loc(pts[i-1],b),map_loc(pts[i],b),0x7093c1)
+    }
+}
+fn sk_challenge(m,j) {
+    if m[M_STAGE] == 0 { return j == 12 }
+    if m[M_STAGE] == 1 { return j == 14 or j == 15 }
+    return 0
+}
+fn map_pin(f,m,j,q) {
+    p = mo_ledge(m,j)
+    if p[5] == 4 { return 0 }
+    k = 0x6981a8
+    if p[7] == 2 { k = 0xfba364 }
+    if m[M_BITS] & (1 << j) { k = SK_AQUA }
+    if p[5] == 2 { k = SK_FRUIT }
+    if p[5] == 3 { k = SK_GOLD }
+    if m[M_STAGE] == 3 {
+        if j < 25 {
+            if j == 2 and mo_open(m,4) { sk_spark(f,q,6,SK_AQUA) return 0 }
+            if j >= 20 and not (j%2) {
+                if mo_open(m,(j-20)/2) { k = SK_GOLD } else { k = SK_RIM }
+                sk_pad(f,q-8-4096*6,sk_wh(17,13),k)
+                return 0
+            }
+            sk_run(f,q-1,3,SK_RIM)
+            return 0
+        }
+        k = SK_GOLD
+        if m[M_BELLS] & (1 << ((j-25)/3)) { k = SK_AQUA }
+        if j >= 31 { k = SK_PAPER }
+        if j == 33 { k = SK_FRUIT }
+    }
+    if sk_challenge(m,j) { k = SK_GOLD }
+    sk_oval(f,q+8192,sk_wh(6,4),SK_NAVY)
+    sk_oval(f,q,sk_wh(6,4),k)
+    if j == mo_next(m,m[M_LAST]) and m[M_STAGE] != 3 { sk_spark(f,q,3,SK_GOLD) }
+}
+fn map_show(f,m,view) {
+    a = view & 1023 k = view >> 10
+    n = len(m[M_ROAD])
+    pts = list(n+1)
+    for i in 0 .. n { pts[i] = map_coord(mo_ledge(m,i),a,k) }
+    pts[n] = map_coord(sk_point(m[M_X],m[M_Y],m[M_Z]),a,k)
+    b = map_bounds(pts)
+    map_edges(f,m,pts,b)
+    for j in 0 .. n { map_pin(f,m,j,map_loc(pts[j],b)) }
+    sk_spark(f,map_loc(pts[n],b),7,SK_PAPER)
+    tag = "TOP"
+    if k == 1 { tag = "TILT" }
+    if k == 2 { tag = "SIDE" }
+    hg_caption(f,hg_type(81,232,1),join("Q E  TURN    C  VIEW   /  ",tag),SK_AQUA)
+}
+
+fn sk_atlas(f,m,view) {
+    sk_chip(f,sk_xy(48,31),544,292)
+    sk_centre(f,sk_wh(49,3),"FLIGHT ATLAS",SK_GOLD)
+    sk_centre(f,sk_wh(81,1),join("TIME  ",sk_watch(mo_time(m)),"     FALLS  ",decimal(mo_falls(m)),"     CRYSTALS  ",sk_count(mo_total(m),mo_limit())),SK_AQUA)
+    sk_pad(f,sk_xy(66,101),sk_wh(213,149),0x23345f)
+    map_show(f,m,view)
+    for j in 0 .. 4 {
+        i = j
+        if j == 3 { i = 4 }
+        y = 109+j*35
+        c = SK_PAPER name = mo_name(i)
+        if not mo_open(m,i) { c = 0x94a5c9 }
+        if i == 4 and not mo_open(m,i) { name = "HIDDEN FRAME" }
+        if m[M_STAGE] == i { c = SK_GOLD }
+        hg_caption(f,hg_type(298,y,2),name,c)
+        note = "LOCKED"
+        if mo_open(m,i) { note = "OPEN" }
+        if m[M_CLEAR] & (1 << i) { note = "CLEAR" }
+        hg_caption(f,hg_type(298,y+18,1),note,SK_AQUA)
+        if j < 2 and mo_open(m,i) {
+            word = "CLIFF KICK"
+            if j == 1 { word = "RESCUE" }
+            shade = 0x829cc8
+            if m[M_MEDALS] & (1 << j) { shade = SK_GOLD }
+            sk_spark(f,sk_xy(370,y+21),5,shade)
+            hg_caption(f,hg_type(380,y+18,1),word,shade)
+        }
+        if mo_open(m,i) {
+            n = 9+2*j
+            if j == 3 { n = 7 }
+            hg_caption(f,hg_type(493,y,2),sk_count(mo_score(m,i),n),SK_AQUA)
+        }
+    }
+    guide = "WASD   MOVE    SPACE   JUMP / FLAP    V   RUN / DIVE    Q E   ORBIT"
+    if m[M_STAGE] == 2 { guide = "A D   LEAN   S   BRAKE   V   TUCK   SPACE   JUMP   Q E   TWIST" }
+    sk_centre(f,sk_wh(265,1),guide,SK_PAPER)
+    sk_centre(f,sk_wh(284,1),"P   RESUME     R   RETRY     X   SUN COURT     ESC   QUIT",SK_GOLD)
+    tip = "CRYSTALS BANK WHEN YOU REACH THE SUN RING"
+    if m[M_STAGE] == 3 { tip = "OPTIONAL   CLIMB BOTH BALCONIES FOR THE STAR TRAIL" }
+    if m[M_STAGE] == 0 { tip = "GOLD MARK   KICK FROM THE STRIPES ABOVE THE WEST SPUR" }
+    if m[M_STAGE] == 1 { tip = "GOLD MARKS   SPRING FROM THE HOLLOW TO THE UPPER RIDGE" }
+    if m[M_STAGE] == 2 { tip = "SPIN ACROSS BOTH BREAKS FOR TWO STARS" }
+    sk_centre(f,sk_wh(301,1),tip,0xa6c9ee)
+}
+fn sk_card(f,m,t) {
+
+    head = "COURSE CLEAR"
+    next = "ENTER   SUN COURT"
+    footer = join("CRYSTALS  ",sk_count(m[M_GEMS],m[M_MAX]),"     TIME  ",sk_watch(m[M_TICK]),"     FALLS  ",decimal(m[M_FALLS]))
+    if m[M_MODE] == 4 {
+        head = "THE SUN RETURNS"
+        next = "ENTER   FIND THE MOON"
+        if m[M_STAGE] == 4 { head = "MOON KEEPER" next = "ENTER   SUN COURT" }
+        if mo_total(m) == mo_limit() { head = "CROWN OF THE SUN" }
+        footer = join("CRYSTALS  ",sk_count(mo_total(m),mo_limit()),"     TIME  ",sk_watch(mo_time(m)),"     FALLS  ",decimal(mo_falls(m)))
+    }
+    if m[M_BANK] == mo_limit() { head = "CROWN OF THE SUN" }
+    sk_chip(f,sk_xy(101,31),438,105)
+    sk_centre(f,sk_wh(47,3),head,SK_GOLD)
+    sk_centre(f,sk_wh(82,1),footer,SK_PAPER)
+    sk_centre(f,sk_wh(103,2),next,SK_AQUA)
+}
+fn sk_project(q) {
+    if q[2] < 400 { return sk_xy(-100,-100) }
+    x = 320+q[0]*610/q[2]
+    y = 180-q[1]*610/q[2]
+    return sk_xy(x,y)
+}
+fn sk_rays(f,loc,n,stamp) {
+    for i in 0 .. 6 {
+        dx = (i%3-1)*(n*2+6)
+        dy = (i/3*2-1)*(n+8)
+        if i == 1 or i == 4 { dx += n/3 dy = dy*2 }
+        tone = SK_PAPER
+        if i%2 { tone = stamp }
+        sk_spark(f,loc+dx+4096*dy,sk_max(1,5-n/5),tone)
+    }
+}
+fn sk_confetti(f,t) {
+    for i in 0 .. 62 {
+        x = ((i*207+t*(i%3+1)/2)%710)-35
+        y = (i*61+t*(1+i%2)*2)%450-64
+        k = SK_AQUA
+        if i%4 == 1 { k = SK_GOLD }
+        if i%4 == 2 { k = SK_FRUIT }
+        if i%4 == 3 { k = SK_PAPER }
+        h = 2+(t/6+i)%5
+        sk_rect(f,sk_xy(x,y),sk_wh(8-h,h),k)
+    }
+}
+fn sk_effects(f,m,c,t) {
+    if m[M_MODE] >= 3 { sk_confetti(f,t) return 0 }
+    if m[M_CHIME] > 70 or m[M_MEDAL_POP] > 124 or m[PS_NEWS] > 106 { sk_confetti(f,t) }
+    if m[M_STAGE] == 3 and m[M_PORTAL] >= 0 and mo_open(m,m[M_PORTAL]) {
+        sk_ripple(f,m,c,t)
+    }
+    sk_reticle(f,m,c)
+    if m[M_POP] > 0 {
+        p = mo_ledge(m,m[M_PRIZE])
+        n = 30-m[M_POP]
+        b = sk_project(sk_at(c,p[0],p[1]+340+n*12,p[2]))
+        sk_rays(f,b,n,SK_AQUA)
+    }
+    u = sk_project(sk_at(c,m[M_X],m[M_Y],m[M_Z]))
+    if m[M_FLAP] and m[M_FLOOR] < 0 {
+        n = 16-m[M_FLAP]
+        k = SK_PAPER
+        if not m[M_AIR] { k = SK_GOLD }
+        for j in 0 .. 4 {
+            off = (j*2-3)*(5+n/2)
+            y = j%2*8+6+n*2
+            sk_oval(f,u+off+y*4096,sk_wh(5-n/4,3-n/6),k)
+        }
+    }
+    if m[M_BEAT] {
+        for j in 0 .. 2 {
+            tone = SK_AQUA
+            if m[M_CHAIN] == 2 { tone = SK_GOLD }
+            sk_spark(f,u+4096*7+(j*2-1)*(22+m[M_BEAT]),2+m[M_BEAT]/3,tone)
+        }
+    }
+    if m[M_LAND] > 0 {
+        n = 10-m[M_LAND]
+        sk_oval(f,u-17-n*2-4096*n,sk_wh(5-n/2,4-n/3),SK_PAPER)
+        sk_oval(f,u+17+n*2-4096*n,sk_wh(5-n/2,4-n/3),SK_PAPER)
+    }
+}
+
+fn sk_ui(f,m,t,info) {
+    if m[M_MODE] == 0 { sk_start(f,m,t) return 0 }
+    if m[M_MODE] >= 2 { sk_card(f,m,t) return 0 }
+    sk_hud(f,m,info)
+    sk_message(f,m,info,info[0])
+}
+
+# Records last until the player leaves the application.
+fn sk_history(f,m,best,record) {
+    if best == 0 { return 0 }
+    if m[M_MODE] != 4 and (m[M_MODE] != 0 or m[M_STAGE] != 0) { return 0 }
+    y = 315
+    if m[M_MODE] == 0 { y = 139 }
+    sk_chip(f,sk_xy(203,y),234,21)
+    s = join("BEST  ",sk_watch(best),"     CRYSTALS  ",sk_count(record,mo_limit()))
+    sk_centre(f,sk_wh(y+7,1),s,SK_GOLD)
+}
+fn sk_notice(f,m,save,notice) {
+    if m[M_MODE] == 0 {
+        if save == 1 {
+            sk_chip(f,sk_xy(30,258),184,26)
+            hg_caption(f,hg_type(42,264,2),"L  LOAD COURT",SK_AQUA)
+        } else if save < 0 {
+            sk_chip(f,sk_xy(30,258),161,21)
+            hg_caption(f,hg_type(42,265,1),"CHECKPOINT UNAVAILABLE",SK_FRUIT)
+        }
+        return 0
+    }
+    if m[M_MODE] != 1 or m[M_STAGE] != 3 { return 0 }
+    note = "F  SAVE COURT"
+    k = SK_PAPER
+    if notice > 0 { note = "COURT SAVED" k = SK_AQUA }
+    if notice < 0 { note = "SAVE FAILED" k = SK_FRUIT }
+    sk_chip(f,sk_xy(12,299),101,19)
+    hg_caption(f,hg_type(22,305,1),note,k)
+}
+
+# Four pairs of reflected glints draw inward as the bird crosses the
+# canvas. Work in world coordinates so the effect follows a side orbit.
+fn sk_ripple(f,m,c,t) {
+    x = (m[M_PORTAL]-1)*3200 z = 3860
+    if m[M_PORTAL] == 4 { x = 0 z = -3860 }
+    if m[M_FLOOR] < 0 and m[M_VY] > 0 {
+        span_ = sk_max(211,935-m[M_Y])
+        for j in 0 .. 8 {
+            phase = (t*11+j*128)&1023
+            dx = mo_speed(phase)*span_/34 dy = mo_speed(phase+256)*span_*7/340
+            q = sk_at(c,x+dx,891+dy,z)
+            if q[2] <= 640 { continue }
+            k = SK_PAPER
+            if j%2 { k = SK_AQUA }
+            sk_spark(f,sk_project(q),4+(t+j)%5,k)
+        }
+    } else {
+        for j in 0 .. 4 {
+            v = sk_at(c,x+(j%2*2-1)*915,340+(j/2)*1300,z)
+            if v[2] > 640 { sk_spark(f,sk_project(v),5+((t/5+j*2)%5),SK_GOLD) }
+        }
+    }
+}
+
+# A pair of landmarks measured in camera angles. The dark reticle
+# stays above the action. The small star shows which way to look.
+fn sk_dawn(m,c) {
+    yaw = 896
+    if m[M_STAGE] == 1 { yaw = 128 }
+    if m[M_STAGE] == 4 { yaw = 384 }
+    if m[M_AIR] {
+        if m[M_STAGE] == 0 { yaw -= 96 }
+        else { yaw += 96 }
+    }
+    return ((yaw-c[3]+512) & 1023)-512
+}
+fn sk_dusk(m,c) {
+    if m[M_AIR] { return -43-c[4] }
+    return -108-c[4]
+}
+fn sk_reticle(f,m,c) {
+    if m[M_NEST] != 2 or m[M_GLINT] == 4 { return 0 }
+    dx = sk_dawn(m,c) dy = sk_dusk(m,c)
+    tone = SK_GOLD
+    if m[M_GLINT] >= 2 { tone = SK_AQUA }
+    if not m[M_AIR] and m[M_GLINT] < 2 { return 0 }
+    origin = sk_xy(320,114)
+    for i in 0 .. 2 {
+        q = origin+(i*2-1)*24
+        sk_rect(f,q-4096*5-2,sk_wh(5,11),SK_NAVY)
+        sk_rect(f,q-4096*4-1,sk_wh(3,9),tone)
+        q = origin+(i*2-1)*12*4096
+        sk_rect(f,q-5-8192,sk_wh(11,5),SK_NAVY)
+        sk_rect(f,q-4-4096,sk_wh(9,3),tone)
+    }
+    if m[M_GLINT] == 2 and m[M_AIR] { dx = 0 dy = 0 }
+    loc = origin+sk_max(-135,sk_min(135,dx/2))-4096*sk_max(-32,sk_min(32,dy/2))
+    sk_spark(f,loc,10,SK_NAVY)
+    sk_spark(f,loc,7,tone)
+    sk_spark(f,loc,3,SK_PAPER)
+}
+
+# Draw the next letter on the same bearing as the terrain radar. A
+# gold envelope is above us, an aqua one below, white is nearly level.
+fn sk_postmark(f,m,c,s) {
+    id = m[M_STAGE]
+    if m[PS_SEALS] & (1 << id) { return 0 }
+    p = ps_mark(id,m[PS_LEG])
+    u = p[0]-m[M_X] w = p[2]-m[M_Z]
+    d = 4250
+    if id == 3 { d = 8550 }
+    h = (u*c-w*s)/d v = (u*s+w*c)/d
+    if h*h+v*v > 1936 { return 0 }
+    pos = sk_xy(574+h,295-v)
+    k = SK_PAPER
+    if p[1]-m[M_Y] > 660 { k = SK_GOLD }
+    if p[1]-m[M_Y] < -120 { k = SK_AQUA }
+    for j in 0 .. 9 {
+        if j == 0 or j == 8 { sk_run(f,pos-7+(j-4)*4096,15,SK_NAVY) }
+        else { sk_run(f,pos-6+(j-4)*4096,13,k) }
+    }
+    for j in 0 .. 4 {
+        sk_run(f,pos-6+2*j+(j-3)*4096,2,SK_FRUIT)
+        sk_run(f,pos+5-2*j+(j-3)*4096,2,SK_FRUIT)
+    }
+}
+fn sk_postclock(f,m) {
+    if m[PS_TIME] {
+        sk_chip(f,sk_xy(246,11),148,27)
+        sk_centre(f,sk_wh(18,2),sk_watch(m[PS_TIME]),SK_GOLD)
+    }
+    if m[M_STAGE] == 3 and m[PS_SEALS] & 27 {
+        sk_chip(f,sk_xy(13,47),93,23)
+        n = 0
+        for j in 0 .. 5 {
+            if j == 2 { continue }
+            k = SK_RIM
+            if m[PS_SEALS] & (1 << j) { k = SK_GOLD }
+            sk_spark(f,sk_xy(29+n*20,58),6,k)
+            n += 1
+        }
+    }
+}

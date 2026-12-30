@@ -1,0 +1,3 @@
+PASS 16 windows 4811 frames
+PASS JavaScript and canvas 1060 px, 16 windows, first, next, previous, longest gap. DOM fixture, no browser layout.
+PASS JavaScript and canvas 322 px, 16 windows, first, next, previous, longest gap. DOM fixture, no browser layout.

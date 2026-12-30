@@ -1,0 +1,32 @@
+# A complete court circuit. No writes to game state.
+# Mode 0 emits the trace. Modes 1 to 3 emit 240 raw frames each.
+use sun,skyline
+data SKY_ORDER = 1c 1d 1e 1f 20 21 22 23 1b
+fn sample(a,b,i,mode) {
+    m = a[SK_M] c = a[SK_CAM]
+    if mode { if i/240 == mode-1 { put(sk_frame(a)) } return 0 }
+    put(decimal(i)," ",decimal(b)," ",decimal(m[M_STAGE])," ",decimal(m[M_X])," ",decimal(m[M_Y])," ",decimal(m[M_Z])," ")
+    put(decimal(c[3] & 1023)," ",decimal(c[4])," ",decimal(m[M_VX])," ",decimal(m[M_VY])," ",decimal(m[M_VZ])," ",decimal(m[M_FLOOR])," SKY\n")
+}
+fn main(pack,mode) {
+    a = sk_new(pack) m = a[SK_M]
+    draw = number(mode)
+    if not draw { put("frame buttonmask stage x y z yaw pitch vx vy vz floor label\n") }
+    n = 0 dives = 0 paired = 0
+    for i in 0 .. SKY_TICKS {
+        b = sky_keys(m,i)
+        f = m[M_FLOOR]
+        sk_step(a,b)
+        if f < 0 and m[M_FLOOR] >= 0 {
+            if n >= 9 or m[M_FLOOR] != SKY_ORDER[n] { stop("Unexpected landing at ",decimal(i)) }
+            n += 1
+        }
+        if m[M_FORM] == 4 and m[M_WIND] == 0 { dives += 1 }
+        if m[M_FLOOR] < 0 and b & 15 and b & 393216 and b & 98304 { paired += 1 }
+        if m[M_X] <= -4800 or m[M_X] >= 4800 or m[M_Z] >= 3800 { stop("Boundary assist") }
+        sample(a,b,i,draw)
+    }
+    if n != 9 or m[M_FLOOR] != 27 or m[M_BELLS] != 3 or mo_falls(m) { stop("Missing circuit") }
+    if dives != 3 or paired < 200 or not (m[PS_SEALS] & PS_ROOF) { stop("Sky Post") }
+    return 0
+}

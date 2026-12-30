@@ -1,0 +1,30 @@
+fn once(src, needle, value) {
+    where = -1
+    for i in 0 .. len(src)-len(needle)+1 {
+        if src[i] == needle[0] and src[i:i+len(needle)] == needle {
+            if where >= 0 { stop("Multiple matches in Tailorbird") }
+            where = i
+        }
+    }
+    if where < 0 { stop("Unexpected Tailorbird version at ",needle) }
+    return join(src[0:where],value,src[where+len(needle):len(src)])
+}
+fn main(screen, controls) {
+    a = "    if pointer_key(s, k, h, up_) { return 0 }\n    if up_ { return 0 }"
+    b = "    if pointer_key(s, k, h, up_) { return 0 }\n    if up_ { game_release(s,k) return 0 }"
+    t = once(screen, a, b)
+    a = "    post(s, i, E_KEY | k << 8 | typed(s, k, h) << 16 | (h & 15) << 48)"
+    t = once(t, a, join("    if game_pressed(s,i,k,h) { return 0 }\n",a))
+    a = "    if o >= 0 { post(s, o, E_FOCUS) spoil(s, body(s, o)) }"
+    t = once(t, a, join("    if o >= 0 { set8(s[S_WIN], o * WIN + W_GAME, 0) }\n",a))
+    a = "    if int(m, 2) == 1 {\n        n = num(s, N_WAITERS)"
+    b = "    if int(m, 2) == 2 and flags(s,i) & GAME_KEYS and i == num(s,N_FOCUS) and not hidden(s,i) and not num(s,N_SAVER) and not session_busy(s) and num(s,N_DAMAGED) > 0 { flush(s) return reply(m, 2) }\n"
+    t = once(t, a, join(b,a))
+    a = "    if not hidden(s, i) { spoil(s, moved(common(b, box(0, 0, bw(w), bh(w))), bx(w), by(w))) }"
+    b = "    if int(m, 2) == 2 and game_paste(s,i,b) { return reply(m,3) }\n"
+    t = once(t, a, join(b,a))
+    a = "    d[C_WIDE] = num(s, N_WIDE)"
+    t = once(t, a, "    d[C_WIDE] = game_stride(s,i)\n    if game_wide(s,i,b) { game_expand(s,d,b) }")
+    t = once(t, "    s = list(21)", "    s = list(22)")
+    put(t,"\n",controls)
+}

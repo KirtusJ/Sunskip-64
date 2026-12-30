@@ -1,0 +1,111 @@
+# 640x96 control instrument for a frame-indexed Sunskip showcase.
+# A short afterglow on the jump pad keeps one-tick presses legible.
+use hud
+const PANEL = 0x111a35
+const HONEY = 0xffd45a
+const SURF = 0x72f4e6
+const MUTED = 0xa7b8df
+fn tile(f,p,wh,k) {
+    x = p%640
+    for i in 0 .. wh/1024 {
+        trim = 0
+        if i == 0 or i == wh/1024-1 { trim = 2 }
+        else if i == 1 or i == wh/1024-2 { trim = 1 }
+        hg_line(f,p+i*640+trim,wh%1024-2*trim,k)
+    }
+}
+fn cap(f,p,title,colour) {
+    w = 23
+    if len(title) == 5 { w = 79 }
+    if colour {
+        tile(f,p+640,w+21*1024,colour)
+        hg_caption(f,hg_type(p%640+6,p/640+5,2),title,PANEL)
+    } else {
+        tile(f,p+640*3,w+21*1024,0x243151)
+        tile(f,p,w+21*1024,0x35446d)
+        hg_caption(f,hg_type(p%640+6,p/640+4,2),title,HG_PAPER)
+    }
+}
+fn key(k,b,colour) {
+    if k & b { return colour }
+    return 0
+}
+fn gauges(f,row,last,t) {
+    mask = row[1]
+    hg_line(f,0,640*96,PANEL)
+    hg_line(f,0,640,0x405588)
+    hg_line(f,0,640*(t+1)/last,HONEY)
+    hg_caption(f,hg_type(15,14,1),"SUNSKIP 64  /  AIR MAIL",SURF)
+    name = "BELL SPIRAL"
+    if row[2] == 0 { name = "AERIE PASS" }
+    if row[2] == 1 { name = "RIME CROWN" }
+    if row[2] == 4 { name = "STARFALL" }
+    if row[2] == 2 { name = row[12] }
+    if row[12] == "SKY" { name = "SKY POST" }
+    if row[12] == "MAIL" {
+        if row[2] == 3 { name = "PAPER CHASE" }
+        if row[2] == 0 { name = "WIND EXPRESS" }
+        if row[2] == 1 { name = "SNOW PATROL" }
+        if row[2] == 4 { name = "METEOR DROP" }
+    }
+    hg_caption(f,hg_type(15,33,2),name,HG_PAPER)
+    hg_caption(f,hg_type(15,65,1),"60 HZ   /   BUTTON REPLAY",MUTED)
+    hg_caption(f,hg_type(228,15,1),"MOVE",HONEY)
+    hg_caption(f,hg_type(398,15,1),"CAMERA",SURF)
+    p = 31*640+201
+    cap(f,p+27,"W",key(mask,4,HONEY))
+    cap(f,p+27*640,"A",key(mask,1,HONEY))
+    cap(f,p+27*640+27,"S",key(mask,8,HONEY))
+    cap(f,p+27*640+54,"D",key(mask,2,HONEY))
+    p += 177
+    cap(f,p+27,"I",key(mask,32768,SURF))
+    cap(f,p+27*640,"J",key(mask,131072,SURF))
+    cap(f,p+27*640+27,"K",key(mask,65536,SURF))
+    cap(f,p+27*640+54,"L",key(mask,262144,SURF))
+    hg_caption(f,hg_type(309,15,1),"ACTION",HONEY)
+    cap(f,31*640+291,"Q",key(mask,256,SURF))
+    cap(f,31*640+318,"V",key(mask,16384,HONEY))
+    cap(f,31*640+345,"E",key(mask,512,SURF))
+    glow = 0
+    if row[13] { glow = 0x775b40 }
+    if mask & 16 { glow = HONEY }
+    cap(f,58*640+290,"SPACE",glow)
+    p = 15*640+480
+    hg_caption(f,hg_type(480,15,1),"YAW",SURF)
+    hg_caption(f,hg_type(480,38,1),"PITCH",SURF)
+    hg_caption(f,hg_type(480,61,1),"LIFT",HONEY)
+    hg_caption(f,hg_type(591,15,1),decimal(row[6]*360/1024),HG_PAPER)
+    hg_caption(f,hg_type(591,38,1),decimal(row[7]*360/1024),HG_PAPER)
+    hg_caption(f,hg_type(591,61,1),decimal(row[9]),HG_PAPER)
+    for j in 0 .. 3 {
+        at = p+40+j*23*640
+        q = row[6]*60/1024
+        k = SURF
+        if j == 1 { q = (row[7]+150)*60/150 }
+        if j == 2 { q = 30+row[9]*30/90 k = HONEY }
+        if q < 0 { q = 0 }
+        if q > 60 { q = 60 }
+        tile(f,at,64+7*1024,0x344975)
+        tile(f,at+q-640,5+9*1024,k)
+    }
+}
+fn main(trace,count,offset,total) {
+    end = number(count)
+    r = list(14)
+    f = bytes(640*96*4)
+    p = find(trace,10,0)+1
+    r[13] = 0
+    for t in 0 .. end {
+        for j in 0 .. 12 {
+            q = find(trace,32,p)
+            r[j] = number(trace[p:q])
+            p = q+1
+        }
+        q = find(trace,10,p) r[12] = trace[p:q] p = q+1
+        if r[13] { r[13] -= 1 }
+        if r[1] & 16 { r[13] = 7 }
+        gauges(f,r,number(total),number(offset)+t)
+        put(f)
+    }
+    return 0
+}

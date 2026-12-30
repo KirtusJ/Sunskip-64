@@ -1,0 +1,65 @@
+# Identical held-button traces for comparison with the earlier release.
+# No reads of new fields. This file must also run against Summit Shift.
+use motion
+fn setup(trial) {
+    m = mo_new()
+    if trial >= 13 and trial <= 15 {
+        m[M_X] = -3200 m[M_Z] = 3800 m[M_Y] = 270 m[M_VY] = 4
+        mo_step(m,128)
+        if m[M_STAGE] != 0 { stop("Aerie fixture") }
+        if trial == 13 {
+            # Approach the striped wall from the direction of 12.
+            m[M_X] = -2161 m[M_Y] = 1250 m[M_Z] = 2450 m[M_VX] = 30
+            m[M_FLOOR] = -1 m[M_LAST] = 12
+        }
+    }
+    if trial == 4 { m[M_ORBIT] = 960 m[M_AIM] = 960 }
+    if trial == 9 { m[M_X] = -4600 m[M_Z] = -3700 }
+    if trial == 16 { m[M_X] = -3200 }
+    return m
+}
+fn buttons(trial,t) {
+    if trial < 2 { return (4+16384*trial)*(t<32) }
+    if trial == 9 { return 2+16*(t==8 or t==62 or t==124) }
+    if trial == 13 {
+        if t == 0 { return 18 }
+        return 1*(t<19)
+    }
+    if trial == 14 or trial == 15 {
+        return 8*(t < 64-15*(trial==15))+16*(t==9 or t==34)
+    }
+    if trial == 16 { return 16388+16*(t==95) }
+    b = 4
+    if trial == 3 { b = 6 }
+    if trial == 4 {
+        b += 262144+32768+32768*((t/20)%2)
+        if t == 30 or t == 59 { b += 1024 }
+    }
+    if trial == 5 { b = 0 }
+    if trial == 7 or (trial == 8 and t < 8) { b += 16384 }
+    if t >= 35 {
+        if trial == 10 { b = 2 }
+        if trial == 11 { b = 0 }
+        if trial == 12 { b = 8 }
+    }
+    if t == 8 or (trial == 6 and t == 35) { b += 16 }
+    return b
+}
+fn sample(m,i,t,yaw) {
+    put(decimal(i)," ",decimal(t)," ",decimal(m[M_PREV])," ",decimal(m[M_X])," ",decimal(m[M_Y])," ",decimal(m[M_Z])," ")
+    put(decimal(m[M_VX])," ",decimal(m[M_VY])," ",decimal(m[M_VZ])," ",decimal(m[M_FLOOR])," ")
+    put(decimal(m[M_STAGE])," ",decimal(m[M_ZOOM])," ",decimal(yaw)," ",decimal(mo_base(m)+m[M_PITCH]),"\n")
+}
+fn main() {
+    for i in 0 .. 17 {
+        m = setup(i)
+        yaw = m[M_ORBIT]
+        for t in 0 .. 202 {
+            b = buttons(i,t)
+            before = m[M_ORBIT]
+            mo_step(m,b)
+            yaw += ((m[M_ORBIT]-before+512) & 1023)-512
+            sample(m,i,t,yaw)
+        }
+    }
+}

@@ -1,0 +1,64 @@
+# Test 84 distinguishable inks using the production mesh builder, camera
+# and Canary rasterizer. A narrow crop keeps the full vertical resolution.
+# Select one of two perpendicular strips. Drawing both at once lets one
+# occlude the other at grazing angles, making visibility an invalid oracle.
+use mesh
+fn test_rod(side) {
+    o = sk_mesh()
+    for i in 0 .. 84 {
+        y = (i-42)*14
+        if side == 0 {
+            n = sk_face(o,i,sk_point(-40,y,0),sk_point(40,y,0))
+            sk_quad(o,n,sk_point(40,y+14,0),sk_point(-40,y+14,0))
+        } else {
+            n = sk_face(o,i,sk_point(0,y,-40),sk_point(0,y,40))
+            sk_quad(o,n,sk_point(0,y+14,40),sk_point(0,y+14,-40))
+        }
+    }
+    return sk_finish(o,600)
+}
+fn run_rod(s,o,b,p) {
+    hg_camera(s[9],8,360)
+    set4(s[9],8,610)
+    hg_rotate(s,1024,p[3],p[4])
+    sk_paint(s,b)
+    paste(s[10],0,s[11])
+    side = ((p[3]+128)/256)&1
+    sk_lay(s,o[side],p,1024)
+    found = bytes(84)
+    last = 84
+    for y in 0 .. 360 {
+        c = get4(s[10],(y*8+4)*4)
+        if c == 0 { continue }
+        i = c & 255
+        if i >= 84 or c != get4(b,4*i) { stop("Unexpected ink") }
+        if i != last and i+1 != last { stop("Inverted swatches ",decimal(last)," ",decimal(i)," yaw ",decimal(p[3])," pitch ",decimal(p[4])) }
+        last = i
+        found[i] = 1
+    }
+    for i in 0 .. 84 {
+        if found[i] == 0 {
+            put(decimal(i)," ",decimal(p[3])," ",decimal(p[4]),"\n")
+            stop("Absent swatch")
+        }
+    }
+}
+fn main(pack,step) {
+    if number(step) < 1 or number(step) > 1024 or 1024%number(step) != 0 { stop("Step must divide 1024") }
+    s = hg_open(pack)
+    s[10] = bytes(8*360*8) s[11] = bytes(8*360*8)
+    o = list(2) o[0] = test_rod(0) o[1] = test_rod(1)
+    b = bytes(512)
+    for i in 0 .. 84 { set4(b,4*i,0xaa0000+i) }
+    p = list(5)
+    p[0] = 0 p[1] = 0 p[2] = 2500
+    for j in 0 .. 129 {
+        p[4] = -j
+        for i in 0 .. 1024/number(step) {
+            p[3] = i*number(step)
+            run_rod(s,o,b,p)
+        }
+    }
+    put("PASS 84 on-screen swatches x ",decimal(1024/number(step))," headings x 129 pitches\n")
+    return 0
+}

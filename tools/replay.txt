@@ -1,0 +1,28 @@
+# Render a contiguous input-only playthrough in five-second chunks.
+# The warm-up for each chunk uses the same public button path.
+use sun,flight2
+fn write_view(a) { put(sk_frame(a)) }
+fn main(pack,part) {
+    n = number(part)
+    if n < 0 or n > 19 or part != decimal(n) { stop("Expected part 0 through 19") }
+    a = sk_new(pack)
+    m = a[SK_M]
+    hold = 120
+    for i in 0 .. (n+1)*300 {
+        previous = m[M_MODE]
+        keys = 0
+        if i >= 5100 { keys = mo_bell_demo(i-5100) }
+        else if hold > 0 { hold -= 1 }
+        else { keys = mo_encore(m) }
+        sk_step(a,keys)
+        if previous == 1 and m[M_MODE] >= 3 { hold = 120 }
+        if i >= FL_CALLS+480 and i < 5100 and (m[M_MODE] != 4 or m[M_STAGE] != 4 or mo_total(m) != 40 or mo_falls(m) != 0 or mo_time(m) != FL_CALLS-3) {
+            stop("Incomplete flight")
+        }
+        if i == 5999 and (m[M_STAGE] != 3 or m[M_BELLS] != 3 or m[M_CLEAR] != 23 or m[M_BANK] != 40 or mo_time(m) != FL_FULL-5 or mo_falls(m) != 0) {
+            stop("Both bells were required")
+        }
+        if i >= n*300 { write_view(a) }
+    }
+    return 0
+}

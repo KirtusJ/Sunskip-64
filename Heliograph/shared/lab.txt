@@ -1,0 +1,11 @@
+use probe, hud
+fn hg_present(scene,t) {
+    if t[4] == 2 {
+        p = hg_preview(scene,t[5])
+        hg_probe_hud(p,t,hg_dimensions(t[5]/12))
+        return p
+    }
+    frame = hg_render(scene,t)
+    hg_hud(frame,t,hg_counts(scene))
+    return frame[0:HG_PIXELS]
+}

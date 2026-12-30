@@ -1,0 +1,116 @@
+use chutecheckpilot
+# A scan taken at construction and a sample of five input routes.
+# Vertices are in native world order. The map presents X,Z,Y so its
+# first two axes show a plan view and the third shows altitude.
+fn ch_sample(r,section,edge,lift) {
+    put(decimal(ch_at(r,0,edge)),"\t",decimal(ch_at(r,1,edge)+lift),"\t",decimal(ch_at(r,2,edge)),"\t",decimal(r[6]),"\t",decimal(section*CH_STEP),"\n")
+}
+fn ch_trace(branch) {
+    m = mo_new()
+    ch_start_room(m)
+    for i in 1 .. 1250 {
+        keys = ch_pilot(m)
+        if branch { keys = ch_fork(m) }
+        mo_step(m,keys)
+        d = m[CH_POS]
+        log = (m[CH_AIR] > 0 and i%5 == 0)
+        if branch { log = d >= 51000 and d < 65000 and i%18 == 0 }
+        if log {
+            if branch { put("Fork\t") } else { put("Spin\t") }
+            put(decimal(i),"\t",decimal(m[CH_EDGE]),"\t",decimal(m[M_X]),"\t",decimal(m[M_Y]),"\t",decimal(m[M_Z]),"\t",decimal(m[M_ORBIT]),"\t",decimal(d),"\n")
+        }
+        if m[M_MODE] == 3 { return 0 }
+    }
+    stop("Incomplete Lattice trajectory")
+}
+# Ring centres and three poses on each bonus jump. The pilot supplies
+# digital keys. Every recorded crossing is classified by the game.
+fn ch_bonus_trace(sun) {
+    m = mo_new()
+    ch_start_room(m)
+    j = 0
+    tag = "Eclipse"
+    if sun { j = 3 tag = "Solstice" }
+    in_air = 0
+    for tick in 1 .. 1000 {
+        before = m[CH_POS]
+        keys = ch_eclipse(m)
+        if sun { keys = ch_comet_line(m) }
+        mo_step(m,keys)
+        if j < 4 and (sun or j < 3) {
+            target = ch_ring_d(j)
+            show = 0
+            if before > target-2800 and before < target and not in_air and m[CH_AIR] > 0 {
+                in_air = 1 show = 1
+            }
+            if before < target and m[CH_POS] >= target {
+                if sun and not m[CH_IGNITE] { stop("Sun ring missing") }
+                if not sun and not (m[CH_HALOS] & (1 << j)) { stop("Sky ring missing") }
+                show = 1
+            }
+            if in_air and m[M_FLOOR] >= 0 { show = 1 in_air = 0 j += 1 }
+            if show {
+                put(tag,"\t",decimal(tick),"\t",decimal(m[CH_EDGE]),"\t",decimal(m[M_X]),"\t",decimal(m[M_Y]),"\t",decimal(m[M_Z]),"\t",decimal(m[M_ORBIT]),"\t",decimal(m[CH_POS]),"\n")
+            }
+        }
+        if m[M_MODE] == 3 {
+            if j != 3+sun or m[M_FALLS] or (sun and not m[CH_COMET]) { stop("Bonus survey incomplete") }
+            return 0
+        }
+    }
+    stop("Bonus finish missing")
+}
+# The house origin sits below the unbanked axis. Record each building
+# together with the first actual pose that switches its lantern on.
+fn ch_village_trace(r) {
+    for j in 0 .. 3 {
+        k = CH_HOMES[j]
+        a = r[k]
+        edge = ch_side(j)*(a[7]+1050)
+        put("House\t",decimal(j),"\t",decimal(edge),"\t")
+        ch_sample(a,k,edge,a[1]-375-ch_at(a,1,edge))
+    }
+    m = mo_new()
+    ch_start_room(m)
+    for tick in 1 .. 1900 {
+        before = m[CH_LIGHTS]
+        mo_step(m,ch_lantern(m))
+        if before != m[CH_LIGHTS] {
+            put("Lantern\t",decimal(tick),"\t",decimal(m[CH_EDGE]),"\t",decimal(m[M_X]),"\t",decimal(m[M_Y]),"\t",decimal(m[M_Z]),"\t",decimal(m[M_ORBIT]),"\t",decimal(m[CH_POS]),"\n")
+        }
+        if m[M_MODE] == 3 {
+            if not m[CH_ESCORT] or m[M_FALLS] { stop("Lights missing") }
+            return 0
+        }
+    }
+    stop("Lantern finish missing")
+}
+fn main() {
+    r = ch_survey()
+    put("series\tindex\tedge\tx\ty\tz\tyaw\tstation\n")
+    for i in 0 .. 57 {
+        a = r[i]
+        put("Axis\t",decimal(i),"\t0\t")
+        ch_sample(a,i,0,0)
+        if i%4 == 0 and i > 0 and i < 56 {
+            put("Gem\t",decimal(i/4),"\t",decimal(ch_lane(i/4)),"\t")
+            ch_sample(a,i,ch_lane(i/4),0)
+        }
+        if a[10] {
+            edge = a[7]+a[10]/2
+            put("Deck\t",decimal(i),"\t",decimal(edge),"\t")
+            ch_sample(a,i,edge,a[11])
+        }
+    }
+    ch_trace(0)
+    ch_trace(1)
+    for j in 0 .. 4 {
+        k = CH_HOOPS[j]
+        edge = ch_ring_x(j)
+        put("Ring\t",decimal(j),"\t",decimal(edge),"\t")
+        ch_sample(r[k],k,edge,r[k][11]+720)
+    }
+    ch_bonus_trace(0)
+    ch_bonus_trace(1)
+    ch_village_trace(r)
+}

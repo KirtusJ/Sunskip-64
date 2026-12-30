@@ -1,0 +1,2 @@
+PASS 4096 prompt transitions and 4096 warm pixel comparisons
+PASS allocating a new surface on every change exhausted the same 8000000-byte budget

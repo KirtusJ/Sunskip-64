@@ -1,0 +1,37 @@
+timing diagonal-native-0 104 404 41 341 seconds 5.005717 frames/s 59.93 ticks/s 59.93
+  completed 300 over 16.667ms 148 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 140 over 25ms 1 active over budget 3
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.666 16.777 19.057 37.885
+  receipt gaps 16.667 16.65 16.963 21.466 37.36
+  active       7.489 7.147 9.535 12.266 21.611
+  hold         7.181 7.548 8.716 8.926 9.009
+  logic        0.26 0.101 0.968 1.755 4.666
+  sk_frame     5.407 5.087 7.228 8.437 12.058
+  presentation 1.822 1.735 1.996 3.386 9.795
+timing diagonal-native-1 410 710 347 647 seconds 5.006558 frames/s 59.92 ticks/s 59.92
+  completed 300 over 16.667ms 154 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 146 over 25ms 0 active over budget 1
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.678 16.669 16.768 17.838 21.413
+  receipt gaps 16.683 16.662 16.954 19.136 22.053
+  active       7.231 6.772 9.3 13.28 16.77
+  hold         7.507 7.941 8.828 8.987 9.239
+  logic        0.24 0.094 0.94 1.125 1.716
+  sk_frame     5.18 4.641 7.158 8.145 11.333
+  presentation 1.811 1.723 2.039 4.288 5.363
+timing diagonal-native-2 716 1022 653 959 seconds 5.098267 frames/s 60.02 ticks/s 60.02
+  completed 306 over 16.667ms 153 over 25ms 0 acknowledgements {2: 306}
+  receipt gaps 305 over 16.667ms 143 over 25ms 1 active over budget 1
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.667 16.753 17.698 23.623
+  receipt gaps 16.666 16.658 16.931 19.266 25.498
+  active       7.567 7.28 10.023 12.993 23.411
+  hold         7.122 7.445 8.757 9.031 9.203
+  logic        0.226 0.094 0.936 1.019 1.101
+  sk_frame     5.576 5.314 7.597 8.696 21.305
+  presentation 1.765 1.704 1.956 2.779 5.619
+pooled W+L+alternating-I/K 906 frames 906 ticks 15.110542 s 59.95814 FPS
+  active 906 7.43 7.087 9.595 13.257 23.411
+  receipt gaps 903 16.672 16.657 16.954 19.266 37.36
+  receipt gaps above 25ms 2

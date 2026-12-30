@@ -1,0 +1,98 @@
+use scene
+# Basic mesh workshop. Each swatch has a constant capture coordinate.
+# Encode it on the vertical axis so the orbit cannot rotate the swatch.
+fn sk_point(x,y,z) {
+    a = list(3) a[0] = x a[1] = y a[2] = z
+    return a
+}
+fn sk_mesh() {
+    o = list(4)
+    o[0] = bytes(9*8192)
+    o[1] = bytes(8192*9)
+    o[2] = 0 o[3] = 0
+    return o
+}
+fn sk_finish(o,radius) {
+    v = o[2]
+    t = o[3]
+    # Preserve the workshop ink convention until the last face is built.
+    for i in 0 .. v {
+        k = i*9+6
+        ink = (signed(o[0][k],8)+126)/2
+        if ink < 0 or ink >= 84 { stop("Invalid palette swatch") }
+        o[0][k] = 0 o[0][k+1] = (ink*3-126) & 255
+    }
+    h = bytes(12)
+    set4(h,0,v) set4(h,4,t) set4(h,8,radius)
+    b = join(h,o[0][0:9*v],o[1][0:6*t])
+    if host(5,"helio_validate",b) != 1 { stop("Mesh bounds or indices invalid") }
+    return b
+}
+fn sk_vertex(o,p,ink) {
+    k = o[2]*9
+    v = o[0]
+    set2(v,k,p[0]) set2(v,k+2,p[1]) set2(v,k+4,p[2])
+    v[k+6] = (ink*2-126) & 255
+    o[2] += 1
+}
+fn sk_indices(o,a,b,c) {
+    t = o[1]
+    k = o[3]*6
+    set2(t,k,a) set2(t,k+2,b) set2(t,k+4,c)
+    set2(t,k+6,a) set2(t,k+8,c) set2(t,k+10,b)
+    o[3] += 2
+}
+fn sk_face(o,ink,a,b) {
+    n = o[2]
+    sk_vertex(o,a,ink) sk_vertex(o,b,ink)
+    return n
+}
+fn sk_triangle(o,n,p,ink) {
+    sk_vertex(o,p,ink)
+    sk_indices(o,n,n+1,n+2)
+}
+fn sk_quad(o,n,p,q) {
+    ink = (signed(o[0][9*n+6],8)+126)/2
+    sk_vertex(o,p,ink) sk_vertex(o,q,ink)
+    sk_indices(o,n,n+1,n+2)
+    sk_indices(o,n,n+2,n+3)
+}
+fn sk_lay(s,b,p,size) {
+    hg_translate(s[9],p[0],p[1],p[2])
+    hg_rotate(s,size,p[3],p[4])
+    if host(5,"helio_draw",s[10],s[9],b) != 1 { stop("Heliograph could not draw mesh") }
+}
+# Camera centre, yaw, pitch, range, centre offset, then two Q14 bases.
+# Translate in world units before rotating. The renderer handles the
+# instance's local vertices with the identical yaw and pitch.
+fn sk_q14(n) { return signed(n >> 14,50) }
+fn sk_view(s,c) {
+    c[7] = hg_sin(s,c[3]) c[8] = hg_sin(s,c[3]+256)
+    c[9] = hg_sin(s,c[4]) c[10] = hg_sin(s,c[4]+256)
+}
+fn sk_at(c,x,y,z) {
+    x -= c[0] y -= c[1] z -= c[2]
+    r = sk_q14(c[8]*z+c[7]*x)
+    v = list(5)
+    v[0] = sk_q14(c[8]*x-c[7]*z)
+    v[1] = sk_q14(c[10]*y-c[9]*r) - c[6]
+    v[2] = c[5]+sk_q14(c[9]*y+c[10]*r)
+    v[3] = -c[3] v[4] = c[4]
+    return v
+}
+fn sk_paint(s,strip) {
+    # Only column 63 is sampled. Pitch must be set before painting.
+    cp = signed(get4(s[9],40),32)
+    for i in 0 .. 84 {
+        row = (127+sk_q14(cp*(i*3-126)))/2
+        set4(s[9],128+row*512+252,get4(strip,i*4))
+    }
+}
+fn sk_covers(hero,b,r,h) {
+    if b[2] >= hero[2]+80 { return 0 }
+    if b[2] < 64 { return 1 }
+    x = b[0]*hero[2]-hero[0]*b[2]
+    y = b[1]*hero[2]-hero[1]*b[2]
+    if sk_max(x,-x) > r*hero[2]+234*b[2] { return 0 }
+    return sk_max(y,-y) <= h*hero[2]+256*b[2]
+}

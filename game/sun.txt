@@ -1,0 +1,525 @@
+use motion,land,bird,display64,court,regalia,comet,chuteart,post,bearings
+
+const SK_M = 0
+const SK_SCENE = 1
+const SK_BIRD = 2
+const SK_STAGE = 3
+const SK_SKY = 4
+const SK_ISLES = 5
+const SK_INK = 6
+const SK_TICK = 7
+const SK_CAM = 8
+const SK_YAW = 9
+const SK_SHADE = 10
+const SK_SPARK = 11
+const SK_FLAG = 12
+const SK_BEST = 13
+const SK_RECORD = 14
+const SK_CACHE = 15
+
+const SK_COURT = 16
+const SK_HEADING = 17
+const SK_IRIS = 18
+const SK_FOCUS = 19
+const SK_NOTICE = 20
+const SK_SAVE = 21
+const SK_CROWN = 22
+const SK_DUST = 23
+const SK_ROOMS = 24
+const SK_ATLAS = 25
+const SK_SMALL = 26
+const SK_FULL = 27
+const SK_SPEED = 28
+const SK_GLASS = 29
+const SK_TILES = 30
+const SK_EGG = 31
+const SK_POST = 32
+const SK_REST = 33
+fn sk_new(pack) {
+    a = list(34) a[SK_REST] = 0 a[SK_EGG] = nt_egg() a[SK_ATLAS] = 0
+    a[SK_ROOMS] = list(5)
+    a[SK_CAM] = list(11)
+    a[SK_CACHE] = bytes(32)
+    a[SK_DUST] = cm_new()
+    a[SK_NOTICE] = 0 a[SK_SAVE] = 0
+    a[SK_M] = mo_new()
+    a[SK_SCENE] = hg_open(pack)
+    a[SK_POST] = ps_new(a[SK_SCENE])
+    a[SK_SMALL] = bytes(460800)
+    a[SK_FULL] = a[SK_SCENE][10]
+    a[SK_SPEED] = 1
+    a[SK_GLASS] = bytes(230400)
+    a[SK_TILES] = list(10)
+    a[SK_TILES][2] = -1 a[SK_TILES][6] = "" a[SK_TILES][8] = ""
+    a[SK_TILES][1] = sk_dial(a[SK_FULL])
+    a[SK_BIRD] = bird_open(a[SK_SCENE])
+    a[SK_CROWN] = reg_new(a[SK_SCENE])
+    a[SK_STAGE] = -1 a[SK_TICK] = 0 a[SK_BEST] = 0 a[SK_RECORD] = 0
+    a[SK_SHADE] = sk_disc(a[SK_SCENE],0)
+    a[SK_SPARK] = sk_disc(a[SK_SCENE],1)
+    a[SK_COURT] = ct_make(a[SK_SCENE])
+    a[SK_IRIS] = 0
+    a[SK_FOCUS] = bytes(HG_PIXELS*2)
+    sk_level(a)
+    return a
+}
+fn sk_level(a) {
+    m = a[SK_M]
+    id = m[M_STAGE]
+    # Build the immutable part of a room once. Platforms still get
+    # their translations from the current motion state on each frame.
+    if kind(a[SK_ROOMS][id]) != 3 {
+        room = list(3)
+        room[0] = sk_sky(id) room[1] = sk_world_ink(id)
+        room[2] = list(len(m[M_ROAD]))
+        if id == 2 { room[2] = ch_make(a[SK_SCENE],m) }
+        else if id != 3 {
+            for i in 0 .. len(m[M_ROAD]) {
+                room[2][i] = sk_island(a[SK_SCENE],m[M_ROAD],i,id)
+            }
+        }
+        a[SK_ROOMS][id] = room
+    }
+    a[SK_SKY] = a[SK_ROOMS][id][0]
+    a[SK_INK] = a[SK_ROOMS][id][1]
+    a[SK_ISLES] = a[SK_ROOMS][id][2]
+    a[SK_STAGE] = id
+    a[SK_HEADING] = 512 a[SK_YAW] = 0
+    a[SK_FLAG] = 0 set4(a[SK_CACHE],28,255)
+    sk_follow(a,m,1)
+}
+fn sk_status(a) {
+    m = a[SK_M]
+    first = join("stage=",decimal(m[M_STAGE]+1)," mode=",decimal(m[M_MODE]),
+        " x=",decimal(m[M_X])," y=",decimal(m[M_Y])," z=",decimal(m[M_Z]))
+    first = join(first," orbit=",decimal(m[M_ORBIT])," zoom=",decimal(m[M_ZOOM])," clears=",decimal(m[M_CLEAR]))
+    return join(first," floor=",decimal(m[M_FLOOR])," air=",decimal(m[M_AIR]),
+        " last=",decimal(m[M_LAST])," gems=",decimal(m[M_GEMS]),
+        " falls=",decimal(m[M_FALLS])," tick=",decimal(m[M_TICK]))
+}
+
+# The orbit belongs to the simulation. A new view never changes a
+# platform or the last safe point. Smooth translation, not input yaw.
+fn sk_follow(a,m,snap) {
+    c = a[SK_CAM] s = a[SK_SCENE]
+    pitch = -89 dist = 5620 down = 719
+    if m[M_STAGE] == 3 { pitch = -29 dist = 5100 down = 731 }
+    if m[M_ZOOM] == 1 { pitch = -115 dist = 7660 down = 700 }
+    if m[M_ZOOM] == 2 { pitch = -45 dist = 3780 down = 635 }
+    if m[M_STAGE] == 3 and m[M_ZOOM] == 1 { pitch = -62 }
+    if m[M_STAGE] == 3 and m[M_LAST] >= 25 and m[M_ZOOM] == 0 { pitch = -61 }
+    pitch = sk_min(-7,sk_max(-133,pitch+m[M_PITCH]))
+    if m[M_MODE] == 0 { pitch = -5 dist = 4890 down = 908 }
+    floor_ = mo_ledge(m,m[M_LAST])
+    # Lift the lens above the uphill lip of a ramp underfoot.
+    if m[M_FLOOR] >= 0 and floor_[5] == 4 {
+        slope = floor_[13]*mo_speed(m[M_ORBIT])+floor_[14]*mo_speed(m[M_ORBIT]+256)
+        pitch = sk_min(pitch,slope/310)
+    }
+    base = mo_height(floor_,m[M_X],m[M_Z])
+    rise = sk_max(-550,m[M_Y]-base)
+    y = base+rise*5/8
+    if m[M_STAGE] == 3 and m[M_MODE] == 1 and m[M_PORTAL] >= 0 and mo_open(m,m[M_PORTAL]) {
+        if m[M_VY] > 0 and m[M_FLOOR] < 0 {
+            pull = sk_min(1450,3*m[M_Y])
+            dist -= pull
+            down += pull/4
+        }
+    }
+    if m[M_STAGE] == 2 { ch_lens(c,m,snap) }
+    else if snap {
+        c[0] = m[M_X] c[1] = y c[2] = m[M_Z]
+        c[4] = pitch c[5] = dist c[6] = down
+    } else {
+        # Look three ticks ahead in world space. The aim tracks
+        # momentum through an orbit without forcing any camera yaw.
+        lead = 3
+        if m[M_STAGE] == 3 { lead = 0 }
+        c[0] += (m[M_X]+lead*m[M_VX]-c[0])/3
+        c[2] += (m[M_Z]+lead*m[M_VZ]-c[2])/3
+        c[1] += (y-c[1])/5
+        # Integrate stick input exactly when the base is steady.
+        # Zoom and automatic balcony transitions also obey this bound.
+        c[4] += sk_max(-4,sk_min(4,pitch-c[4]))
+        c[5] += (dist-c[5])/5 c[6] += (down-c[6])/5
+    }
+    if m[M_STAGE] != 2 { c[3] = m[M_ORBIT] }
+    if m[M_MODE] == 0 {
+        # The idle title opens the lens for a view of the gilded dome.
+        # This shot leaves the avatar and simulation clock at the start.
+        n = a[SK_TICK]%1320
+        if n > 420 {
+            u = (n-420)*1024/900
+            k = 16384-hg_sin(s,u+256)
+            c[3] = hg_sin(s,u)*k/8388608
+            c[4] = -5-k*18/32768
+            c[5] = 4890+k*7400/32768
+            c[6] = 908+k*1860/32768
+        }
+    }
+    sk_view(s,c)
+    if m[M_VX] != 0 or m[M_VZ] != 0 {
+        best = -999999999
+        for j in 0 .. 32 {
+            q = hg_sin(s,j*32)*m[M_VX]+hg_sin(s,j*32+256)*m[M_VZ]
+            if q > best { best = q a[SK_HEADING] = j*32+512 }
+        }
+    }
+    target = a[SK_HEADING]-c[3]
+    # Put the sticks down. After five seconds the canary turns to the
+    # lens and occasionally cocks its head, without turning the camera.
+    if a[SK_REST] >= 300 { target = hg_sin(s,(a[SK_REST]-300)*6)/278 }
+    if m[M_STAGE] == 2 { target += ch_twirl(m) }
+    if m[M_MODE] == 0 { target = -40 }
+    if m[M_MODE] >= 3 { target = -16 }
+    d = ((target-a[SK_YAW]+512) & 1023)-512
+    if snap or (d > -5 and d < 5) { a[SK_YAW] = target }
+    else { a[SK_YAW] += d/3 }
+}
+fn sk_step(a,mask) {
+    m = a[SK_M]
+    mode = m[M_MODE] home = m[M_HOME] falls = m[M_FALLS]
+    hit = mask & (4095 ^ m[M_PREV])
+    mo_step(m,mask)
+    if mode != 2 or m[M_TICK] == 0 { ps_tick(m,a[SK_STAGE] != m[M_STAGE] or falls != m[M_FALLS]) }
+    if m[M_MODE] == 2 {
+        if mode != 2 {
+            a[SK_ATLAS] = m[M_ORBIT]
+            if m[M_STAGE] == 4 { a[SK_ATLAS] += 1024 }
+        } else {
+            yaw = a[SK_ATLAS] & 1023
+            tilt = a[SK_ATLAS] >> 10
+            if hit & 256 { yaw -= 128 }
+            if hit & 512 { yaw += 128 }
+            if hit & 1024 { tilt = (tilt+1)%3 }
+            a[SK_ATLAS] = tilt*1024+(yaw & 1023)
+        }
+        return 0
+    }
+    if mask or m[M_MODE] != 1 or m[M_FLOOR] < 0 or m[M_VX] or m[M_VZ] or m[M_STAGE] == 2 {
+        a[SK_REST] = 0
+    } else { a[SK_REST] += 1 }
+    if a[SK_NOTICE] > 0 { a[SK_NOTICE] -= 1 }
+    if a[SK_NOTICE] < 0 { a[SK_NOTICE] += 1 }
+    cm_tick(a[SK_DUST],m,a[SK_STAGE] != m[M_STAGE] or m[M_FALLS] > falls)
+    a[SK_TICK] += 1
+    if a[SK_FLAG] > 0 { a[SK_FLAG] -= 1 }
+    if a[SK_IRIS] > 0 { a[SK_IRIS] -= 1 }
+    if a[SK_STAGE] != m[M_STAGE] or (m[M_MODE] == 0 and mode != 0) {
+        sk_level(a)
+        a[SK_IRIS] = 12
+    } else {
+        if m[M_HOME] > home and m[M_STAGE] != 3 { a[SK_FLAG] = 64 }
+        sk_follow(a,m,m[M_FALLS] > falls or m[M_TICK] < 2)
+    }
+    sk_prism(m,a[SK_CAM])
+    if mode != 4 and m[M_MODE] == 4 {
+        if a[SK_BEST] == 0 or mo_total(m) > a[SK_RECORD] or (mo_total(m) == a[SK_RECORD] and mo_time(m) < a[SK_BEST]) { a[SK_BEST] = mo_time(m) }
+        a[SK_RECORD] = sk_max(a[SK_RECORD],mo_total(m))
+    }
+}
+fn sk_disc(s,bright) {
+    o = sk_mesh()
+    for i in 0 .. 16 {
+        u = i*64
+        x = hg_sin(s,u)*183/16384
+        z = hg_sin(s,u+256)*183/16384
+        ink = 32+bright
+        n = sk_face(o,ink,sk_point(0,0,0),sk_point(x,0,z))
+        sk_triangle(o,n,sk_point(hg_sin(s,u+64)*183/16384,0,hg_sin(s,u+320)*183/16384),ink)
+    }
+    return sk_finish(o,210)
+}
+fn sk_pose(c,x,y,z) {
+    p = sk_at(c,x,y,z)
+    q = list(5)
+    for i in 0 .. 3 { q[i] = p[i] }
+    q[3] = 1024 q[4] = c[4]
+    return q
+}
+fn sk_shadow(a,m,s) {
+    i = mo_below(m)
+    if i < 0 { return 0 }
+    p = mo_ledge(m,i)
+    x = sk_min(p[0]+p[3]-110,sk_max(p[0]-p[3]+110,m[M_X]))
+    z = sk_min(p[2]+p[4]-110,sk_max(p[2]-p[4]+110,m[M_Z]))
+    ground = mo_height(p,x,z)
+    v = sk_at(a[SK_CAM],x,ground+32,z)
+    size = sk_max(520,1050-(m[M_Y]-ground)/2)
+    sk_lay(s,a[SK_SHADE],v,size)
+    sk_lay(s,a[SK_SPARK],sk_at(a[SK_CAM],x,ground+36,z),size*3/4)
+}
+fn sk_prop(s,c,item,b) {
+    p = b[0] hero = b[1]
+    if p[5] == 2 or p[5] == 3 {
+        v = sk_at(c,p[0],p[1],p[2])
+        if p[5] == 2 {
+            flag = sk_at(c,p[0]-p[3]*3/5+146,p[1]+395,p[2]+p[4]*7/10)
+            if sk_covers(hero,flag,216,394) { return 0 }
+        }
+        if p[5] == 3 {
+            if v[2] < hero[2]-660 and sk_covers(hero,sk_at(c,p[0],p[1]+570,p[2]),711,780) { return 0 }
+            v[3] = 0
+        }
+        sk_lay(s,item[1],v,1024)
+    } else {
+        x = p[0]+item[2] z = p[2]+item[3]
+        if not sk_covers(hero,sk_at(c,x,p[1]+560,z),390,625) {
+            sk_lay(s,item[1],sk_at(c,x,p[1],z),1024)
+        }
+    }
+}
+fn sk_isles(a,m,s) {
+    c = a[SK_CAM]
+    if m[M_STAGE] == 2 { ch_draw(s,c,a[SK_ISLES],m) return 0 }
+    hg_rotate(s,1024,-c[3],c[4])
+    sk_paint(s,a[SK_INK])
+    bn_draw(s,c,m,a[SK_POST])
+    b = list(2)
+    b[1] = sk_at(c,m[M_X],m[M_Y]+220,m[M_Z])
+    dir = sk_ray(m,c)
+    for i in 0 .. len(m[M_ROAD]) {
+        p = mo_ledge(m,i)
+        v = sk_at(c,p[0],p[1],p[2])
+        if v[2] < -1500 or v[2] > 21100 { continue }
+        if v[0] > 2050+v[2]*6/10 or v[0] < -2050-v[2]*6/10 { continue }
+        if i != m[M_FLOOR] and v[2] < b[1][2]+2100 {
+            if sk_cut(m,p,dir,3200) { continue }
+        }
+        item = a[SK_ISLES][i]
+        sk_lay(s,item[0],v,1024)
+        if len(item) > 4 and kind(item[4]) == 2 {
+            mast = sk_at(c,p[0],p[1]+479,p[2]+p[4]-132)
+            if not sk_covers(b[1],mast,p[3]+156,626) { sk_lay(s,item[4],v,1024) }
+        }
+        if kind(item[1]) == 2 {
+            b[0] = p
+            sk_prop(s,c,item,b)
+        }
+    }
+    if not (m[M_EGGS] & (1 << m[M_STAGE])) {
+        p = mo_ledge(m,len(m[M_ROAD])-4)
+        v = sk_at(c,p[0],p[1]+373+hg_sin(s,a[SK_TICK]*12)/302,p[2])
+        if v[2] > 480 and not sk_covers(b[1],v,190,275) {
+            v[3] += a[SK_TICK]*6
+            sk_lay(s,a[SK_EGG],v,1024)
+        }
+    }
+    sk_shadow(a,m,s)
+}
+fn sk_objects(a,m,s) {
+    ps_draw(s,a[SK_CAM],m,a[SK_POST])
+    c = a[SK_CAM]
+    clock = a[SK_TICK]
+    if m[M_STAGE] == 3 { return 0 }
+    hero = sk_at(c,m[M_X],m[M_Y]+220,m[M_Z])
+    for i in 1 .. len(m[M_ROAD])-1 {
+        p = mo_ledge(m,i)
+        if not p[6] or m[M_BITS] & (1 << i) { continue }
+        h = p[1]+351+hg_sin(s,clock*9+i*113)/488
+        b = sk_pose(c,p[0],h,p[2])
+        if b[2] < 720 or b[2] > 20400 { continue }
+        if sk_max(b[0],-b[0]) > b[2]*54/100+185 or sk_max(b[1],-b[1]) > b[2]*31/100+185 { continue }
+        if sk_covers(hero,b,166,204) { continue }
+        bird_crystal(s,a[SK_BIRD],b,clock+27*i)
+    }
+}
+fn sk_actor(a,m,s) {
+    clock = a[SK_TICK] c = a[SK_CAM]
+    v = list(5)
+    v[0] = a[SK_YAW] v[1] = clock v[2] = m[M_FLOOR] < 0
+    v[3] = (m[M_VX] != 0 or m[M_VZ] != 0) and m[M_MODE] == 1
+    pose = sk_pose(c,m[M_X],m[M_Y]+10,m[M_Z])
+    if m[M_LAND] > 0 { pose[3] -= m[M_LAND]*9 }
+    v[4] = 0
+    if m[M_MODE] == 1 and m[M_STAGE] != 2 {
+        if m[M_FORM] == 1 { v[4] = 23 }
+        if m[M_FORM] == 2 and m[M_AIR] { v[4] = 22 }
+        if m[M_FORM] == 3 and m[M_WIND] < 48 { v[4] = m[M_WIND]/2 }
+        if m[M_FORM] == 4 { v[4] = 20 }
+        if m[M_FORM] == 5 and m[M_WIND] < 24 { v[4] = (24-m[M_WIND])%24 }
+        if m[M_FLOOR] < 0 and m[M_STAGE] == 3 and m[M_PORTAL] >= 0 and m[M_VY] > 0 {
+            if mo_open(m,m[M_PORTAL]) { v[4] = 23 }
+        }
+    }
+    if a[SK_REST] >= 300 {
+        phase = (a[SK_REST]-300)%300
+        if phase >= 96 and phase < 152 {
+            v[2] = 1
+            pose[1] += hg_sin(s,(phase-96)*9)/180
+        }
+    }
+    sk_stars(a,m,s)
+    bird_draw(s,a[SK_BIRD],pose,v)
+    if m[M_EGGS] and m[M_MODE] == 1 and m[M_STAGE] != 2 {
+        # A tiny wingmate stays over the shoulder. Three eggs hatch
+        # a second one. Both use the bird mesh and independent wingbeats.
+        n = 1
+        if m[M_EGGS] == 19 { n = 2 }
+        for i in 0 .. n {
+            pose = sk_pose(c,m[M_X],m[M_Y]+382,m[M_Z])
+            pose[0] += (1-2*i)*(379+hg_sin(s,clock*8)/390)
+            pose[1] += hg_sin(s,clock*23+i*512)/245
+            pose[3] = 440 v[2] = 1 v[4] = 0 v[1] = 2*clock+13*i
+            bird_draw(s,a[SK_BIRD],pose,v)
+        }
+    }
+    if m[M_BANK] == mo_limit() {
+        reg_draw(s,a[SK_CROWN],sk_at(c,m[M_X],m[M_Y],m[M_Z]),clock)
+    }
+}
+# Keep both color and depth of the static court. The player, shadow,
+# victory effects and overlay are recomposited on every frame.
+fn sk_court(a,m,s) {
+    c = a[SK_CAM]
+    key = bytes(32)
+    for j in 0 .. 7 { set4(key,4*j,c[j]) }
+    set4(key,28,m[M_CLEAR])
+    hg_rotate(s,1024,-c[3],c[4])
+    if key == a[SK_CACHE] {
+        paste(s[10],0,a[SK_FOCUS])
+    } else {
+        sk_pan(s[10],a[SK_SKY],c)
+        sk_air(s[10],c,0,3)
+        paste(s[10],HG_PIXELS,s[11])
+        ct_draw(s,c,a[SK_COURT],m)
+        paste(a[SK_CACHE],0,key)
+        paste(a[SK_FOCUS],0,s[10])
+    }
+    if m[M_MODE] != 0 { ct_decks(s,c,a[SK_COURT],m) }
+    sk_paint(s,a[SK_INK])
+    sk_shadow(a,m,s)
+}
+fn sk_frame(a) {
+    s = a[SK_SCENE] m = a[SK_M]
+    if a[SK_SPEED] and m[M_MODE] != 0 {
+        return sk_fast(a,m,s)
+    }
+    s[10] = a[SK_FULL]
+    f = s[10]
+    hg_camera(s[9],640,360) set4(s[9],8,610)
+    if m[M_STAGE] == 3 { sk_court(a,m,s) }
+    else {
+        sk_pan(f,a[SK_SKY],a[SK_CAM])
+        sk_air(f,a[SK_CAM],a[SK_TICK],m[M_STAGE])
+        paste(f,HG_PIXELS,s[11])
+        sk_isles(a,m,s)
+    }
+    sk_objects(a,m,s)
+    cm_trace(s,a[SK_DUST],a[SK_CAM],m)
+    sk_actor(a,m,s)
+    return sk_finish_screen(f,a,m)
+}
+fn sk_fast(a,m,s) {
+    c = a[SK_CAM]
+    f = a[SK_SMALL] s[10] = f
+    hg_camera(s[9],320,180) set4(s[9],8,305)
+    ready = 0 key = 0
+    if m[M_STAGE] == 3 {
+        key = bytes(32)
+        for j in 0 .. 7 { set4(key,4*j,c[j]) }
+        set4(key,28,65536+m[M_CLEAR])
+        hg_rotate(s,1024,-c[3],c[4])
+        if key == a[SK_CACHE] {
+            paste(f,0,a[SK_FOCUS][0:460800])
+            ready = 1
+        }
+    }
+    if not ready {
+        sk_horizon(f,a[SK_SKY],c)
+        paste(f,230400,a[SK_GLASS])
+        if m[M_STAGE] == 3 {
+            ct_draw(s,c,a[SK_COURT],m)
+            paste(a[SK_CACHE],0,key)
+            paste(a[SK_FOCUS],0,f)
+        }
+    }
+    if m[M_STAGE] == 3 {
+        ct_decks(s,c,a[SK_COURT],m)
+        sk_shadow(a,m,s)
+    } else { sk_isles(a,m,s) }
+    sk_objects(a,m,s)
+    cm_trace(s,a[SK_DUST],c,m)
+    sk_actor(a,m,s)
+    out = a[SK_FULL]
+    if host(5,"helio_twice",out,f,640 | (320<<16) | (180<<32)) != 1 { stop("XRGB expansion failed") }
+    return sk_finish_screen(out,a,m)
+}
+fn sk_finish_screen(f,a,m) {
+    sk_weather(f,a[SK_CAM],a[SK_TICK],m[M_STAGE])
+    sk_effects(f,m,a[SK_CAM],a[SK_TICK])
+    if m[M_MODE] == 2 {
+        sk_atlas(f,m,a[SK_ATLAS])
+        return f[0:HG_PIXELS]
+    }
+    a[SK_TILES][0] = a[SK_FLAG]
+    sk_ui(f,m,a[SK_TICK],a[SK_TILES])
+    if m[M_STAGE] == 2 and m[M_MODE] == 1 { ch_hud(f,m) }
+    sk_notice(f,m,a[SK_SAVE],a[SK_NOTICE])
+    if m[M_STAGE] == 2 and m[M_MODE] >= 3 { ch_results(f,m) }
+    else { sk_history(f,m,a[SK_BEST],a[SK_RECORD]) }
+    cm_iris(f,a[SK_IRIS],a[SK_DUST][5])
+    if len(f) == HG_PIXELS { return f }
+    return f[0:HG_PIXELS]
+}
+# Clip a camera-to-bird segment to a bounding box in Q12. A negative
+# denominator reverses both slab limits. An empty interval means the
+# terrain can stay on screen, even when it is nearer than the player.
+fn sk_slab(span_,x,d,r) {
+    if d == 0 { return x >= -r and x <= r }
+    if d < 0 { d = -d x = -x }
+    span_[0] = sk_max(span_[0],(-r-x)*4096/d)
+    span_[1] = sk_min(span_[1],(r-x)*4096/d)
+    return span_[1] >= span_[0]
+}
+fn sk_ray(m,c) {
+    z = sk_q14(c[10]*c[5]+c[9]*c[6])
+    x = c[0]-sk_q14(z*c[7])
+    h = c[1]+sk_q14(c[10]*c[6]-c[9]*c[5])
+    return sk_point(x-m[M_X],h-m[M_Y]-219,c[2]-sk_q14(z*c[8])-m[M_Z])
+}
+fn sk_cut(m,p,dir,depth) {
+    # A shelf below the bird cannot hide it on an upward ray.
+    x = m[M_X]-p[0] y = m[M_Y]+219-p[1] z = m[M_Z]-p[2]
+    top = 0
+    if p[5] == 4 { top = (sk_max(p[13],-p[13])*p[3]+sk_max(p[14],-p[14])*p[4])/1024 }
+    if y > top+205 and dir[1] >= 0 { return 0 }
+    limits = list(2) limits[0] = 0 limits[1] = 4096
+    if not sk_slab(limits,x,dir[0],p[3]+265) { return 0 }
+    if not sk_slab(limits,z,dir[2],p[4]+265) { return 0 }
+    return sk_slab(limits,2*y+depth-top,2*dir[1],depth+top+418)
+}
+
+# Collect two glints in the same jump. Score against the actual camera
+# after sk_follow, never its requested angle or the static pause map.
+fn sk_prism(m,c) {
+    if m[M_MODE] != 1 or m[M_NEST] != 2 or m[M_FLOOR] >= 0 { return 0 }
+    k = m[M_PREV]
+    if not m[M_PAN] or not m[M_TILT] { return 0 }
+    if (k & 393216) == 393216 or (k & 98304) == 98304 { return 0 }
+    if ((k & 3) == 0 or (k & 3) == 3) and ((k & 12) == 0 or (k & 12) == 12) { return 0 }
+    if not (m[M_PREV] & 393216) or not (m[M_PREV] & 98304) { return 0 }
+    if m[M_VX]*m[M_VX]+m[M_VZ]*m[M_VZ] < 256 { return 0 }
+    if m[M_AIR] {
+        if m[M_GLINT] >= 2 or m[M_VY] <= 0 { return 0 }
+    } else {
+        if m[M_GLINT] < 2 or m[M_GLINT] >= 4 { return 0 }
+    }
+    dx = sk_dawn(m,c) dy = sk_dusk(m,c)
+    if dx*dx+4*dy*dy <= 48*48 { m[M_GLINT] += 1 }
+}
+fn sk_stars(a,m,s) {
+    if not m[M_PRISM] or m[M_MODE] != 1 or m[M_STAGE] == 2 { return 0 }
+    c = a[SK_CAM] t = a[SK_TICK]
+    hg_rotate(s,1024,0,c[4])
+    sk_paint(s,a[SK_DUST][4])
+    for i in 0 .. 5 {
+        u = t*6+i*205
+        x = m[M_X]+hg_sin(s,u)/80 z = m[M_Z]+hg_sin(s,u+256)/80
+        v = sk_at(c,x,m[M_Y]+597+hg_sin(s,u*2)/470,z)
+        v[3] = 0
+        k = 2
+        if m[M_PRISM] == 19 and i%2 { k = 3 }
+        sk_lay(s,a[SK_DUST][k],v,695)
+    }
+}

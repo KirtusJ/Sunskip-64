@@ -1,0 +1,132 @@
+use land
+# The mail fleet, the ice light and the armillary. Geometry lies outside
+# the routes. Each tier is a pair of (height, radius, material) profiles.
+fn bn_ring(s,r,j) {
+    u = 85*j+j/3
+    return sk_point(r[1]*hg_sin(s,u)/16384,r[0],r[1]*hg_sin(s,u+256)/16384)
+}
+fn bn_tier(o,s,p,q) {
+    for j in 0 .. 12 {
+        k = q[2]
+        if k < 0 {
+            k = -k
+            if j%4 < 2 { k = 21 }
+        } else if j >= 6 and j < 10 and k != 22 and k != 27 {
+            if k == 54 or k == 69 or k == 60 or k == 73 or k == 49 or k == 45 { k -= 1 }
+            if k == 21 { k = 60 }
+        }
+        v = sk_face(o,k,bn_ring(s,p,j),bn_ring(s,p,j+1))
+        sk_quad(o,v,bn_ring(s,q,j+1),bn_ring(s,q,j))
+    }
+    return q
+}
+fn bn_balloon(s) {
+    o = sk_mesh()
+    a = sk_point(-2150,20,0)
+    a = bn_tier(o,s,a,sk_point(-2050,318,44))
+    a = bn_tier(o,s,a,sk_point(-1700,399,45))
+    a = bn_tier(o,s,a,sk_point(-1630,425,22))
+    for j in 0 .. 4 {
+        b = sk_point(-905,430,0)
+        n = sk_face(o,62,bn_ring(s,a,j*3),bn_ring(s,b,j*3))
+        sk_quad(o,n,bn_ring(s,sk_point(-905,470,0),j*3),bn_ring(s,sk_point(-1630,459,0),j*3))
+    }
+    a = sk_point(-1250,100,0)
+    a = bn_tier(o,s,a,sk_point(-953,476,23))
+    a = bn_tier(o,s,a,sk_point(-820,603,52))
+    a = bn_tier(o,s,a,sk_point(-200,1040,-54))
+    a = bn_tier(o,s,a,sk_point(-122,1080,22))
+    a = bn_tier(o,s,a,sk_point(150,1120,69))
+    a = bn_tier(o,s,a,sk_point(244,1120,22))
+    a = bn_tier(o,s,a,sk_point(825,941,-54))
+    a = bn_tier(o,s,a,sk_point(1190,560,-54))
+    a = bn_tier(o,s,a,sk_point(1300,78,23))
+    a = bn_tier(o,s,a,sk_point(1310,0,22))
+    return sk_finish(o,2400)
+}
+fn bn_light(s) {
+    o = sk_mesh()
+    a = sk_point(-4970,0,0)
+    a = bn_tier(o,s,a,sk_point(-3200,1680,6))
+    a = bn_tier(o,s,a,sk_point(-2130,1830,3))
+    a = bn_tier(o,s,a,sk_point(-1990,1780,61))
+    a = bn_tier(o,s,a,sk_point(-1900,810,60))
+    for j in 0 .. 3 {
+        a = bn_tier(o,s,a,sk_point(-1290+j*1190,820-91*j,54))
+        a = bn_tier(o,s,a,sk_point(-710+j*1190,729-91*j,21))
+    }
+    a = bn_tier(o,s,a,sk_point(1760,870,11))
+    a = bn_tier(o,s,a,sk_point(1870,830,70))
+    a = bn_tier(o,s,a,sk_point(1980,500,31))
+    a = bn_tier(o,s,a,sk_point(2270,485,-23))
+    a = bn_tier(o,s,a,sk_point(2400,490,22))
+    a = bn_tier(o,s,a,sk_point(2600,500,-23))
+    a = bn_tier(o,s,a,sk_point(2670,740,31))
+    a = bn_tier(o,s,a,sk_point(3280,90,54))
+    a = bn_tier(o,s,a,sk_point(3700,22,22))
+    sk_triangle(o,sk_face(o,25,sk_point(0,3700,0),sk_point(906,3480,0)),sk_point(0,3350,0),25)
+    return sk_finish(o,5200)
+}
+fn bn_loop(s,i,r,d) {
+    h = r*hg_sin(s,i)/16384
+    x = r*hg_sin(s,i+256)/16384
+    if d == 0 { return sk_point(x,h,0) }
+    return sk_point(x,h*d/3,h*9/10)
+}
+fn bn_orrery(s) {
+    o = sk_mesh()
+    a = sk_point(-865,0,0)
+    a = bn_tier(o,s,a,sk_point(-466,664,71))
+    a = bn_tier(o,s,a,sk_point(-58,860,72))
+    a = bn_tier(o,s,a,sk_point(68,860,27))
+    a = bn_tier(o,s,a,sk_point(488,640,73))
+    a = bn_tier(o,s,a,sk_point(865,0,74))
+    for d in 0 .. 3 {
+        r = 1500+d*280
+        k = 22+d
+        if d == 2 { k = 27 }
+        for i in 0 .. 32 {
+            u = i*32
+            n = sk_face(o,k,bn_loop(s,u,r,d-1),bn_loop(s,u+32,r,d-1))
+            sk_quad(o,n,bn_loop(s,u+32,r+91,d-1),bn_loop(s,u,r+91,d-1))
+            if i%4 == 0 {
+                sk_triangle(o,sk_face(o,21,bn_loop(s,u-10,r,d-1),bn_loop(s,u+10,r,d-1)),bn_loop(s,u,r+332,d-1),21)
+            }
+        }
+    }
+    return sk_finish(o,2760)
+}
+fn bn_place(s,mesh,v,size) {
+    if v[2] < 3400 or v[2] > 23100 { return 0 }
+    if sk_max(v[0],-v[0]) > v[2]*54/100+2750 { return 0 }
+    sk_lay(s,mesh,v,size)
+}
+fn bn_draw(s,c,m,b) {
+    id = m[M_STAGE]
+    t = m[M_TICK]
+    if id == 0 {
+        v = bn_at(c,-6550,2450+hg_sin(s,t*2)/53,5740)
+        v[3] += t/2
+        bn_place(s,b[4],v,1024)
+        bn_place(s,b[4],bn_at(c,2970,2250+hg_sin(s,t*3)/68,10240),725)
+        bn_place(s,b[4],bn_at(c,5730,3750+hg_sin(s,t*3+384)/95,11920),486)
+        bn_place(s,b[4],bn_at(c,7450,1120+hg_sin(s,t*2)/48,-2280),605)
+    } else if id == 1 {
+        bn_place(s,b[5],bn_at(c,-8160,1550,4400),1024)
+        bn_place(s,b[5],bn_at(c,2810,2420,10630),670)
+    } else if id == 4 {
+        v = bn_at(c,9170,3700,3360)
+        v[3] += t*2
+        bn_place(s,b[6],v,1160)
+        v = bn_at(c,-3100,4390,9060)
+        v[3] -= t
+        bn_place(s,b[6],v,584)
+    }
+}
+# A distant landmark can be behind the camera on a wide orbit.
+# Clip the whole prop if its near side enters the central sight line.
+fn bn_at(c,x,y,z) {
+    v = sk_at(c,x,y,z)
+    if v[2] < c[5]+2400 and sk_max(v[0],-v[0]) < 2950 { v[2] = -1 }
+    return v
+}

@@ -1,0 +1,10 @@
+program heliograph programs/heliograph.txt
+file heliograph.icon assets/icons/heliograph.icon
+file heliograph.pack assets/heliograph.pack
+file programs/heliograph.txt programs/heliograph.txt
+file hall/heliograph.txt hall/heliograph.txt
+file lib/lab.txt lib/lab.txt
+file lib/scene.txt lib/scene.txt
+file lib/probe.txt lib/probe.txt
+file lib/hud.txt lib/hud.txt
+file lib/results.txt lib/results.txt

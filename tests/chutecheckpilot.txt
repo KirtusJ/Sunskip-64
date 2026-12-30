@@ -1,0 +1,108 @@
+# Test drivers only. Observe gameplay state, press digital keys.
+use chutepilot,motion
+fn ch_fork(m) {
+    d = m[CH_POS]
+    if d < 47900 or d >= 65900 { return ch_pilot(m) }
+    # Brake before the fork to earn the ninth and tenth crystals.
+    # The tenth is well right of centre. Follow the upper sunlit deck
+    # and turn left before the second pair of lanes meet again.
+    t = d+330
+    aim = -800+(t-50400)*1200/5600
+    if t > 55100 { aim = 220+(t-55100)*1980/3000 }
+    if t > 58100 { aim = 2200 }
+    if t > 60700 { aim = 2200-(t-60700)*1400/6500 }
+    e = aim-m[CH_EDGE]-m[CH_DRIFT]*6-m[CH_TWIST]*3
+    keys = 8
+    if e > 55 { keys += 2 }
+    if e < -55 { keys += 1 }
+    return keys
+}
+fn ch_safe(m) {
+    d = m[CH_POS]
+    t = d+580
+    if t >= CH_LENGTH { t = CH_LENGTH-1 }
+    n = t/CH_SPAN
+    a = ch_lane(n)
+    b = ch_lane(n+1)
+    aim = a+(b-a)*(t%CH_SPAN)/CH_SPAN
+    e = aim-m[CH_EDGE]-m[CH_DRIFT]*7-m[CH_TWIST]*4
+    keys = 8
+    g = 25200-d
+    if g < -1400 { g = 58800-d }
+    if g > -1400 and g < 2900 {
+        keys = 4
+        if g <= 1240 and g >= -280 { keys += 16 }
+    }
+    if e > 110 { keys += 2 }
+    if e < -110 { keys += 1 }
+    return keys
+}
+# Intentionally hold the worst steering line into one rail, look
+# back across the course and flap over the gaps at rebound speed.
+fn ch_outside(m,side) {
+    d = m[CH_POS]
+    keys = 16388+side
+    edge = 25200-d
+    if edge < -1400 { edge = 58800-d }
+    if m[M_FLOOR] >= 0 and edge > 0 and edge < 360 { keys += 16 }
+    if m[M_FLOOR] < 0 and m[M_VY] < 0 and m[M_AIR] { keys += 16 }
+    return keys
+}
+# Bonus drivers steer onto a new line between gates and jump once
+# about 21 ticks before the hoop. They cannot change game state.
+fn ch_eclipse(m) {
+    d = m[CH_POS]
+    for i in 0 .. 3 {
+        diff = ch_ring_d(i)-d
+        if diff > 3200 or diff < -2300 { continue }
+        n = ch_ring_d(i)/CH_SPAN
+        aim = ch_ring_x(i)
+        t = 490-diff
+        if t < 0 { aim += (aim-ch_lane(n))*t/2800 }
+        else { aim += (ch_lane(n+1)-aim)*t/2800 }
+        e = aim-m[CH_EDGE]-m[CH_DRIFT]*5-m[CH_TWIST]*4
+        keys = 16388
+        if e > 42 { keys += 2 }
+        if e < -42 { keys += 1 }
+        if diff < 1750 and diff > 0 and m[6] >= 0 { keys += 16 }
+        return keys
+    }
+    return ch_pilot(m)
+}
+fn ch_sunburst(m) {
+    keys = ch_fork(m)
+    if m[CH_POS] >= 59300 and m[CH_POS] < 59600 { keys = keys | 528 }
+    return keys
+}
+# Sacrifice the tenth and eleventh crystals for the time trial.
+fn ch_comet_line(m) {
+    d = m[CH_POS]
+    if d < 45900 or d >= 66900 { return ch_pilot(m) }
+    t = d+460
+    aim = 800-(t-44800)*1450/3880
+    if t > 48680 { aim = -650+(t-48680)*330/1720 }
+    if t > 50400 { aim = -320+(t-50400)*2150/7000 }
+    if t > 57400 { aim = 1830+(t-57400)*220/1700 }
+    if t > 59100 { aim = 2050-(t-59100)*1250/5600 }
+    e = aim-m[CH_EDGE]-m[CH_DRIFT]*5-m[CH_TWIST]*4
+    keys = 16388
+    if e > 55 { keys += 2 }
+    if e < -55 { keys += 1 }
+    if d >= 58400 and d < 58600 { keys = keys | 272 }
+    return keys
+}
+# A sightseeing driver. Follow the familiar crystal line, then take
+# one long tuck into each copper strip. Release the brake as soon as
+# the windows light. The same approach works without either spin.
+fn ch_lantern(m) {
+    d = m[CH_POS]
+    for j in 0 .. 3 {
+        ahead = ch_house_d(j)-d
+        if ahead <= 2700 and ahead > 0 and not (m[CH_LIGHTS] & (1 << j)) {
+            return 16392+1+(ch_side(j) == 1)
+        }
+    }
+    keys = ch_safe(m)
+    if m[CH_RUSH] or m[CH_CARVE] { keys = (keys & 3) | 16388 }
+    return keys
+}

@@ -1,0 +1,114 @@
+# An opt-in game window receives a matching release for each physical
+# control it received while focused. No focus change carries input over.
+data SS_SCAN = 1e 20 11 1f cb cd c8 d0 39 2c 13 19 1c 9c 10 12 2e 2d 21 26 2f 17 25 24
+const W_GAME = 72
+const GAME_KEYS = 128
+fn game_release(s, k) {
+    i = num(s, N_FOCUS)
+    if i < 0 or flags(s, i) & GAME_KEYS == 0 { return 0 }
+    n = find(SS_SCAN, k, 0)
+    if n == len(SS_SCAN) { return 0 }
+    at = i * WIN + W_GAME
+    held = get8(s[S_WIN], at)
+    if (held >> n) & 1 {
+        set8(s[S_WIN], at, held ^ (1 << n))
+        post(s, i, E_KEY | k << 8 | 0xffffffff << 16)
+    }
+}
+fn game_pressed(s, i, k, h) {
+    if flags(s, i) & GAME_KEYS == 0 { return 0 }
+    n = find(SS_SCAN, k, 0)
+    if n == len(SS_SCAN) { return 0 }
+    if h & (CTRL | ALT | SUPER) { return 1 }
+    at = i * WIN + W_GAME
+    held = get8(s[S_WIN], at)
+    if (held >> n) & 1 { return 1 }
+    set8(s[S_WIN], at, held | (1 << n))
+    return 0
+}
+
+# Optimize only a fully visible opaque client inside the straight
+# part of the frame. Keep the ordinary compositor for damage, occlusion,
+# rounded edges, swapped colours and inactive sessions. This code is
+# reached only after the normal screen service window-owner checks.
+fn game_paste(s,i,b) {
+    if not (flags(s,i) & GAME_KEYS) or i != num(s,N_FOCUS) or hidden(s,i) { return 0 }
+    if flags(s,i) & (BARE | GHOST | ROUND_ | POPUP | ABOVE | BELOW) { return 0 }
+    if num(s,N_DAMAGED) or num(s,N_SWAP) or num(s,N_SAVER) or session_busy(s) { return 0 }
+    if b == 0 or bw(b) < 1 or bh(b) < 1 { return 0 }
+    w = wbox(s,i)
+    if common(b,box(0,0,bw(w),bh(w)-curve(s)+1)) != b { return 0 }
+    rect = moved(b,bx(w),by(w))
+    c = s[S_CANVAS]
+    if common(rect,c[C_SIZE]) != rect { return 0 }
+    order = s[S_ORDER]
+    found = 0
+    for j in 0 .. order[32] {
+        a = order[j]
+        if found and not hidden(s,a) and common(outer(s,a),rect) != 0 { return 0 }
+        if a == i { found = 1 }
+    }
+    if not found { return 0 }
+    return game_commit(s,i,b,rect)
+}
+fn game_commit(s,i,b,rect) {
+    c = s[S_CANVAS]
+    w = wbox(s,i)
+    if game_wide(s,i,w) and b != box(0, game_top(bh(w)), 1280, 720) { return 0 }
+    pitch = game_stride(s,i)
+    src = s[S_SHEETS][i]
+    offset = (by(b)*pitch+bx(b))*4
+    back = c[C_BUF] front = s[S_FRONT][C_BUF]
+    loc = (by(rect)*c[C_WIDE]+bx(rect))*4
+    dst = (by(rect)*s[S_FRONT][C_WIDE]+bx(rect))*4
+    dims = bw(b) << 32 | bh(b) << 48
+    if game_wide(s,i,w) {
+        k = c[C_WIDE] | 640 << 16 | 360 << 32
+        if host(5,"helio_twice",back[loc:len(back)],src[20480:942080],k) != 1 { return 0 }
+    } else {
+        k = c[C_WIDE] | pitch << 16 | dims
+        if host(5,"sun_copy",back[loc:len(back)],src[offset:len(src)],k) != 1 { return 0 }
+    }
+    k = s[S_FRONT][C_WIDE] | c[C_WIDE] << 16 | dims
+    if host(5,"sun_copy",front[dst:len(front)],back[loc:len(back)],k) != 1 { return 0 }
+    ptr = pointer_box(s)
+    if common(ptr,rect) != 0 { draw_pointer(s,rect,ptr) }
+    return 1
+}
+
+# Unscaled Sunskip client only. Screen storage is still allocated for
+# the entire display so every supported resize retains the original cap.
+fn game_stride(s,i) {
+    b = wbox(s,i)
+    if flags(s,i) & GAME_KEYS and bw(b) == 640 and bh(b) == 376 { return 640 }
+    return num(s,N_WIDE)
+}
+
+# The doubled client keeps its 640x360 sheet. For an ordinary composite
+# use a private scratch image so the usual clipping, corners, overlays,
+# capture and pointer code continue to work without any special cases.
+const S_GAME_SCRATCH = 21
+fn game_wide(s,i,b) {
+    return flags(s,i) & GAME_KEYS and bw(b) == 1280 and bh(b) >= 720
+}
+fn game_top(h) {
+    if h >= 728 { return smaller((h-720)/2,h-728) }
+    return (h-720)/2
+}
+fn game_expand(s,d,b) {
+    if kind(s[S_GAME_SCRATCH]) != 2 {
+        s[S_GAME_SCRATCH] = bytes(1280*4*num(s,N_HIGH))
+    }
+    out = s[S_GAME_SCRATCH]
+    top = game_top(bh(b))
+    src = d[C_BUF]
+    buf = canvas(out,1280,1280,bh(b))
+    if top { fill(buf,box(0,0,1280,top),0x0d1418) }
+    if top+720 < bh(b) { fill(buf,box(0,top+720,1280,bh(b)-top-720),0x0d1418) }
+    k = 1280 | 640 << 16 | 360 << 32
+    if host(5,"helio_twice",out[top*5120:len(out)],src[20480:942080],k) != 1 {
+        fill(buf,buf[C_SIZE],0x0d1418)
+    }
+    d[C_BUF] = out
+    d[C_WIDE] = 1280
+}

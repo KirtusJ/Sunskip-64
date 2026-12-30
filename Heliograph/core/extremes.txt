@@ -1,0 +1,159 @@
+# Run with a Humboldt command containing the checked Canary renderer.
+# Integer fixtures exercise the limits that the demonstration meshes
+# never reach. Each draw uses the public interface.
+const HEADER = 65664
+
+fn check(label,got,want) {
+    if got != want { stop(label, " expected ", decimal(want), " got ", decimal(got)) }
+}
+fn base(w,h,f) {
+    c = bytes(HEADER + 4*40)
+    set4(c,0,w) set4(c,4,h) set4(c,8,f)
+    set4(c,24,1024)
+    set4(c,32,16384)
+    set4(c,40,16384)
+    for i in 0 .. 16384 { set4(c,128+i*4,i+1) }
+    return c
+}
+fn position(v,x,y,z) {
+    set2(v,0,x & 65535)
+    set2(v,2,y & 65535)
+    set2(v,4,z & 65535)
+}
+fn huge() {
+    # Screen corners relative to the center are (-L,-L), (L,-L)
+    # and (0,L), L = 63*4096*16. The center weights are 1/4, 1/4,
+    # 1/2. Interpolating depth from A produces a signed numerator
+    # of -9831119169188265984, outside the signed 64-bit range.
+    m = bytes(45)
+    set4(m,0,3) set4(m,4,1) set4(m,8,32767)
+    position(m[12:21],-12096,12096,192)
+    position(m[21:30],20160,20160,320)
+    position(m[30:39],0,-32256,512)
+    m[18] = 130
+    m[27] = 126
+    m[37] = 130
+    set2(m,41,1) set2(m,43,2)
+    check("giant mesh",host(5,"helio_validate",m),1)
+    c = base(3,3,4096)
+    f = bytes(72)
+    check("giant draw",host(5,"helio_draw",f,c,m),1)
+    for i in 0 .. 9 {
+        check("material cell (63,32)",get4(f,i*4),4160)
+        check("reciprocal depth",get4(f,36+i*4),205346+(i < 4))
+    }
+    check("writes",get4(c,96),9)
+    # Cyclic permutation reverses the sign of the interpolation delta.
+    set2(m,39,2) set2(m,41,0) set2(m,43,1)
+    f = bytes(72)
+    check("rotated giant draw",host(5,"helio_draw",f,c,m),1)
+    check("exact center",get4(f,52),205346)
+    check("second writes",get4(c,96),18)
+    put("PASS  wide interpolation at focal 4096 and area 68186900791296\n")
+}
+
+# Independent direct division checks for positive and negative coordinates.
+# Leave no triangles so that only the projection stage affects the cache.
+fn projection() {
+    m = bytes(21)
+    set4(m,0,1) set4(m,8,32767)
+    c = base(1,1,4096)
+    set4(c,24,2048)
+    f = bytes(8)
+    for i in 0 .. 4096 {
+        x = (i*7919)%42001-21000
+        y = (i*4567)%42001-21000
+        z = (i*15373)%65344+192
+        position(m[12:21],x,y,0)
+        set4(c,20,z)
+        check("point draw",host(5,"helio_draw",f,c,m),1)
+        check("screen x",signed(get4(c,HEADER+20),32),8+x*2*65536/z)
+        check("screen y",signed(get4(c,HEADER+24),32),8-y*2*65536/z)
+        check("depth",get4(c,HEADER+28),67108864/z)
+    }
+    check("vertex visits",get4(c,76),4096)
+    check("no fragments",get4(c,92),0)
+    put("PASS  4096 projections against direct integer division\n")
+}
+# Clip a sloping quadrilateral at z=192. It projects to a trapezoid
+# with near half-height 426 and far half-height 365 in subpixel units.
+# The two triangulations cross the near plane in opposite directions.
+data DIAGONAL_A = 00 00 01 00 02 00 00 00 02 00 03 00
+data DIAGONAL_B = 00 00 01 00 03 00 01 00 02 00 03 00
+fn trapezoid(indices) {
+    m = bytes(60)
+    set4(m,0,4) set4(m,4,2) set4(m,8,256)
+    position(m[12:21],-80,80,160)
+    position(m[21:30],80,80,224)
+    position(m[30:39],80,-80,224)
+    position(m[39:48],-80,-80,160)
+    paste(m,48,indices)
+    check("trapezoid admission",host(5,"helio_validate",m),1)
+    c = base(64,64,64)
+    f = bytes(32768)
+    check("trapezoid draw",host(5,"helio_draw",f,c,m),1)
+    check("two clipped triangles become three",get4(c,80),3)
+    check("clipped coverage",get4(c,92),1138)
+    check("clipped writes",get4(c,96),1138)
+    for i in 0 .. 4096 {
+        x = (i%64-32)*16+8
+        y = (i/64-32)*16+8
+        b = 426*365-61*x
+        inside = x >= 0 and x < 365 and y*365 >= -b and y*365 < b
+        check("trapezoid silhouette",get4(f,i*4),inside*8128)
+    }
+}
+
+# Cover the full supported extent along each axis using a thin strip.
+# Sentinel words surround the writable target view.
+fn strip(w,h) {
+    m = bytes(45)
+    set4(m,0,3) set4(m,4,1) set4(m,8,4096)
+    position(m[12:21],-2048,2048,512)
+    position(m[21:30],2048,2048,512)
+    position(m[30:39],0,-2048,512)
+    set2(m,41,1) set2(m,43,2)
+    check("strip admission",host(5,"helio_validate",m),1)
+    c = base(w,h,4096)
+    f = bytes(32776)
+    set4(f,0,0x76543210) set4(f,32772,0x01234567)
+    check("strip draw",host(5,"helio_draw",f[4:32772],c,m),1)
+    check("strip writes",get4(c,96),4096)
+    check("lower sentinel",get4(f,0),0x76543210)
+    check("upper sentinel",get4(f,32772),0x01234567)
+    for i in 0 .. 4096 {
+        check("strip color",get4(f,4+4*i),8128)
+        check("strip depth",get4(f,16388+4*i),131072)
+    }
+}
+
+# Verify the highest addressable index and an exactly sized cache.
+fn last_vertex() {
+    m = bytes(12+65536*9+6)
+    set4(m,0,65536) set4(m,4,1) set4(m,8,1024)
+    end = len(m)-6
+    position(m[end-27:end-18],-128,128,512)
+    position(m[end-18:end-9],128,128,512)
+    position(m[end-9:end],0,-128,512)
+    for i in 0 .. 3 { set2(m,end+2*i,65533+i) }
+    check("max index admission",host(5,"helio_validate",m),1)
+    c = join(base(64,64,64),bytes(40*(65536-4)))
+    f = bytes(32768)
+    check("max index draw",host(5,"helio_draw",f,c,m),1)
+    check("distinct vertices",get4(c,76),65536)
+    check("max index writes",get4(c,96),512)
+}
+
+fn main() {
+    huge()
+    projection()
+    trapezoid(DIAGONAL_A)
+    trapezoid(DIAGONAL_B)
+    put("PASS  both clipped diagonals match the exact 1138-pixel trapezoid\n")
+    strip(4096,1)
+    strip(1,4096)
+    put("PASS  4096-pixel extents on each axis with adjacent sentinel words\n")
+    last_vertex()
+    put("PASS  largest u16 index and 65536 transformed vertices\n")
+    return 0
+}

@@ -1,0 +1,47 @@
+# Instrument the actual frame. hg_camera zeros the counters once at
+# frame start. Anything below the second loop is synthetic load only.
+use sun,flight2,spiral
+fn flock(a,n,t) {
+    s = a[SK_SCENE] c = a[SK_CAM]
+    pose = list(5)
+    pose[1] = t pose[2] = 1 pose[3] = 0 pose[4] = 0
+    for j in 0 .. n {
+        # Start in distant rows to stress depth replacement. Stable,
+        # bounded transforms and the exact same animated model per draw.
+        z = 6200-(j/16%16)*239-j/256*110
+        q = sk_point((j%16*2-15)*z/32,(j/16%16*2-15)*z/55+hg_sin(s,t*19+j*67)/129,z)
+        pose[0] = (t*13+j*27) & 1023
+        v = list(5)
+        v[0] = q[0] v[1] = q[1] v[2] = q[2] v[3] = 575 v[4] = c[4]
+        bird_draw(s,a[SK_BIRD],v,pose)
+    }
+}
+fn row(a,t,k) {
+    m = a[SK_M] c = a[SK_CAM] h = hg_counts(a[SK_SCENE])
+    put(decimal(t)," ",decimal(k)," ",decimal(m[M_STAGE])," ",decimal(c[3])," ",decimal(c[4])," ")
+    put(decimal(m[M_FLOOR])," ",decimal(m[M_VX])," ",decimal(m[M_VY])," ",decimal(m[M_VZ]))
+    for j in 0 .. 9 { put(" ",decimal(get4(h,j*4))) }
+    put("\n")
+}
+fn main(pack,mode,quality) {
+    k = number(mode) a = sk_new(pack) m = a[SK_M]
+    a[SK_SPEED] = number(quality)
+    if k == 1 or k >= 4 { sk_step(a,128) }
+    n = 384
+    if k == 2 { n = 300 }
+    if k == 3 { n = FL_CALLS }
+    if k >= 4 { n = 60 }
+    for t in 0 .. n {
+        b = 0
+        if k == 0 and t == 0 { b = 128 }
+        if k == 1 or k >= 4 { b = 262144 }
+        if k == 2 { b = stick_keys(t) }
+        if k == 3 { b = mo_encore(m) }
+        sk_step(a,b)
+        sk_frame(a)
+        if k >= 4 { flock(a,k,t) }
+        row(a,t,b)
+    }
+    if k == 3 and (mo_total(m) != 40 or mo_falls(m)) { stop("Pilot failed") }
+    return 0
+}

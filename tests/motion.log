@@ -1,0 +1,33 @@
+PASS title, pause, movement, braking, opposing keys, retry and clock
+PASS octant taps, continuous orbit, zoom edges and camera-relative controls at 128 yaws
+PASS exact 54-tick jump, 729-unit apex, 1405-unit double apex and no third impulse
+PASS coyote boundary at ticks 8 and 9, pre-landing jump buffer and expiry
+PASS rounded contact, fast descent, stacked one-way tops, depth miss and crystal deduplication
+PASS ice traction, 2357-unit boosted apex and all moving decks through a 240-tick cycle
+PASS sprint, camera-linked sailing, somersault, dive and flap precedence
+PASS gated canvases, aerial thresholds, locked feedback, moon prerequisites and hub return
+PASS chute first, bank 13, summit withheld until Aerie, moon after all three and full alternate clear
+PASS checkpoint, death plane, retained gems, retry and carried falls
+PASS both court climbs, one-shot chimes, fresh session, headroom and upper frame limit
+PASS 30 jumping landings plus Aurora Chute, 40 crystals in 4201 game ticks with no falls
+PASS 303 airborne updates with simultaneous movement input and changing camera, excluding slide
+PASS 3 of those updates held movement and an orbit key simultaneously
+PASS completed paintings remain open, replay cannot farm extra points
+PASS west shortcut, wall contact, one kick, flap after kick and higher replay score
+PASS vault ending to both bells in 900 further calls. 40 crystals and no falls retained
+PASS 26 flap timings, 1193 earliest and 1405 at crest, twelve steering updates and no third lift
+PASS touchdown jumps on ticks 1 to 12, tick 13 expiry, 729 / 961 / 1296 heights, third plus wing 1972
+PASS 256 double jumps with continuous Q or E, two steering changes, 128 starting yaws and tick 91 contact
+PASS independent 22.5 degree banks on both sides and active braking during a soaring leap
+PASS in-place chain up to four updates early, five uses reserve, drift restores the flap response
+PASS spiral from new session to west bell, 195 updates of movement plus E through all three jumps
+PASS 70 third-jump flap delays, 50 reach Aerie height, 34 reach Rime, only 31 to 41 ticks reach Vault
+PASS nine-update quarter turn and coast, 156 units of drift, reverse brakes through zero, no neutral boost
+PASS hold through the landing window, smooth expiry, a wingbeat carries pace but clears the height chain
+PASS standing wingbeat stays vertical, sprint 57, soar 67, no carry on soar or dive
+PASS nine jumps during continuous free yaw, ceiling after five, pause retention, release clears
+PASS 21504 target vectors from 38 to 58, mirror and opposite axes, magnitude error within two units
+PASS 1024 headings with reflection, rotation, and 33 to 35 heading basis
+PASS 4 rooms x 3 lenses, both-axis acceleration, reversals, opposing keys, stops, cruise orbit, recentre, octant override and retry
+PASS 96 double jumps paired with level controls, 8 directions x 4 camera diagonals x 3 lenses, repeated cuts and reversals
+PASS west bell spiral, 195 updates with movement and both look axes held, 173 airborne with simultaneous yaw and pitch offset changes

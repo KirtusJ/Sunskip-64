@@ -1,0 +1,243 @@
+use motion,spiral
+fn assert_eq(label,got,want) {
+    if got != want { stop(label," expected ",decimal(want)," observed ",decimal(got)) }
+}
+fn advance(m,keys,n) {
+    for i in 0 .. n { mo_step(m,keys) }
+}
+# Vary the second press from the first possible edge to the crest.
+# The earliest tap used to peak at 780, barely above the single jump.
+fn check_wing() {
+    for delay in 2 .. 28 {
+        m = mo_new()
+        mo_step(m,16)
+        advance(m,0,delay-1)
+        mo_step(m,16)
+        assert_eq("reserve spent",m[M_AIR],0)
+        assert_eq("surge window",m[M_SURGE],12*(delay <= 17))
+        peak = m[M_Y]
+        for i in 0 .. 100 {
+            mo_step(m,16*(i==7))
+            if m[M_Y] > peak { peak = m[M_Y] }
+            if m[M_FLOOR] >= 0 { break }
+        }
+        if m[M_FLOOR] < 0 or peak < 1193 or peak > 1405 { stop("Wing envelope") }
+        if delay == 2 { assert_eq("earliest wing rise",peak,1193) }
+        if delay == 27 { assert_eq("best wing rise",peak,1405) }
+        assert_eq("spent beat cannot chain",m[M_BEAT],0)
+        assert_eq("surge ended",m[M_SURGE],0)
+    }
+    m = mo_new()
+    mo_step(m,16) mo_step(m,0) mo_step(m,16)
+    mo_step(m,2)
+    assert_eq("wing cut accelerates",m[M_VX],7)
+    advance(m,2,5)
+    assert_eq("cut to full speed",m[M_VX],38)
+    advance(m,1,6)
+    assert_eq("rapid reversal",m[M_VX],-4)
+    mo_step(m,1)
+    assert_eq("normal acceleration resumes",m[M_VX],-9)
+    put("PASS 26 flap timings, 1193 earliest and 1405 at crest, twelve steering updates and no third lift\n")
+}
+fn check_chain() {
+    for wait in 0 .. 13 {
+        m = mo_new()
+        mo_step(m,16)
+        advance(m,0,53)
+        assert_eq("first contact chain",m[M_CHAIN],1)
+        assert_eq("first contact beat",m[M_BEAT],12)
+        advance(m,0,wait)
+        mo_step(m,16)
+        assert_eq("chain window spent",m[M_BEAT],0)
+        if wait == 12 {
+            assert_eq("thirteenth update",m[M_CHAIN],1)
+            assert_eq("normal velocity",m[M_VY],53)
+            continue
+        }
+        assert_eq("second link",m[M_CHAIN],2)
+        advance(m,0,30)
+        assert_eq("second apex",m[M_Y],961)
+        advance(m,0,31)
+        assert_eq("second contact",m[M_BEAT],12)
+        advance(m,0,11-wait)
+        mo_step(m,16)
+        assert_eq("third link",m[M_CHAIN],3)
+        advance(m,0,35)
+        assert_eq("third apex",m[M_Y],1296)
+        assert_eq("reserve after chaining",m[M_AIR],1)
+        if wait == 0 {
+            mo_step(m,16)
+            assert_eq("wing preserves launch tier",m[M_TAKEOFF],3)
+            advance(m,0,25)
+            assert_eq("third plus wing",m[M_Y],1972)
+            advance(m,0,50)
+        } else { advance(m,0,36) }
+        assert_eq("no fourth link",m[M_BEAT],0)
+        mo_step(m,16)
+        assert_eq("new sequence",m[M_CHAIN],1)
+    }
+    m = mo_new()
+    mo_step(m,16) advance(m,0,53)
+    advance(m,64,25)
+    assert_eq("pause preserves window",m[M_BEAT],12)
+    mo_step(m,0) mo_step(m,64)
+    mo_step(m,16400)
+    assert_eq("special overrides chain",m[M_FORM],3)
+    assert_eq("no charge after special",m[M_CHAIN],0)
+    mo_step(m,32)
+    assert_eq("retry clears window",m[M_BEAT],0)
+    assert_eq("retry clears launch tier",m[M_TAKEOFF],0)
+    put("PASS touchdown jumps on ticks 1 to 12, tick 13 expiry, 729 / 961 / 1296 heights, third plus wing 1972\n")
+}
+fn verify_move(m,keys) {
+    old_x = m[M_X] old_z = m[M_Z]
+    mo_step(m,keys)
+    assert_eq("horizontal motion",m[M_X]-old_x,m[M_VX])
+    assert_eq("depth motion",m[M_Z]-old_z,m[M_VZ])
+}
+fn verify_air(m,t,angle) {
+    assert_eq("same tick heading",m[M_HEADING],angle & 1023)
+    if (t >= 12 and t < 28) or (t >= 50 and t < 54) or t >= 76 {
+        assert_eq("tracked x",m[M_VX],mo_axis(angle,38+m[M_CARRY]))
+        assert_eq("tracked z",m[M_VZ],mo_axis(angle+256,38+m[M_CARRY]))
+    }
+    if t <= 27 { assert_eq("orbit launch",m[M_Y],t*(54-t)) }
+    else if t <= 90 {
+        # Terminal speed clips the 73-unit drop on tick 90 to 72.
+        assert_eq("orbit wing",m[M_Y],729+(t-27)*(79-t)+(t==90))
+        assert_eq("orbit reserve",m[M_AIR],0)
+    }
+    if t <= 90 { assert_eq("full arc",m[M_FLOOR],-1) }
+}
+# Start centered in the court. Both camera and movement remain held
+# for the full flight. Switch to a strafe on the wingbeat, then reverse
+# to camera-back at the crest. Verify world velocities after each cut.
+fn check_orbit_flight() {
+    for sign in 0 .. 2 {
+        dir = 2*sign-1
+        turn = 256+sign*256
+        for j in 0 .. 128 {
+            m = mo_new()
+            m[M_Z] = 0 m[M_ORBIT] = j*8 m[M_AIM] = j*8
+            for t in 1 .. 92 {
+                yaw = (j*8+t*8*dir) & 1023
+                angle = yaw keys = 4
+                if t >= 54 { angle += 512 keys = 8 }
+                else if t >= 28 { angle += dir*256 keys = sign+1 }
+                if t == 1 or t == 28 or t == 54 { keys += 16 }
+                verify_move(m,keys+turn)
+                assert_eq("live yaw",m[M_ORBIT],yaw)
+                verify_air(m,t,angle)
+            }
+            if m[M_FLOOR] < 0 { stop("No touchdown after pan") }
+        }
+    }
+    put("PASS 256 double jumps with continuous Q or E, two steering changes, 128 starting yaws and tick 91 contact\n")
+}
+fn check_banks() {
+    for side in 1 .. 3 {
+        m = mo_new()
+        advance(m,16388,8)
+        mo_step(m,16404)
+        advance(m,16388+side,8)
+        assert_eq("bank x",m[M_VX],(2*side-3)*25)
+        assert_eq("bank z",m[M_VZ],61)
+        advance(m,8,9)
+        assert_eq("brake and reverse",m[M_VZ],-2)
+    }
+    put("PASS independent 22.5 degree banks on both sides and active braking during a soaring leap\n")
+}
+fn check_anticipation() {
+    for lead in 1 .. 6 {
+        m = mo_new()
+        mo_step(m,16) advance(m,0,53-lead)
+        mo_step(m,16)
+        if lead == 5 {
+            assert_eq("five updates early flaps",m[M_AIR],0)
+            assert_eq("late rescue",m[M_VY],51)
+            continue
+        }
+        advance(m,16,lead-1)
+        assert_eq("must touch ground",m[M_FLOOR],7)
+        mo_step(m,16)
+        assert_eq("near contact link",m[M_CHAIN],2)
+        assert_eq("reserve kept",m[M_AIR],1)
+        advance(m,16,70)
+        assert_eq("no auto triple",m[M_FLOOR],7)
+    }
+    # Lose support after a queued jump and spend the reserve instead.
+    m = mo_new()
+    mo_step(m,16) advance(m,0,49)
+    mo_step(m,16)
+    m[M_Z] = -5100
+    mo_step(m,0)
+    assert_eq("lost contact rescue",m[M_AIR],0)
+    assert_eq("lost contact rise",m[M_VY],51)
+    put("PASS in-place chain up to four updates early, five uses reserve, drift restores the flap response\n")
+}
+fn check_spiral() {
+    m = mo_new()
+    for t in 0 .. 300 {
+        keys = spiral_keys(t)
+        yaw = m[M_ORBIT]
+        mo_step(m,keys)
+        if t >= 66 and t <= 260 {
+            if not (keys & 15) or not (keys & 512) { stop("Dropped an input") }
+            assert_eq("uninterrupted turn",m[M_ORBIT],(yaw+8) & 1023)
+            if m[M_X] <= -4800 or m[M_Z] >= 3800 { stop("Boundary assist") }
+            assert_eq("momentum tier",m[M_CARRY],4+4*(t>=112)+4*(t>=166)+4*(t>=202))
+        }
+        if t == 108 { assert_eq("first balcony",m[M_FLOOR],25) }
+        if t == 112 { assert_eq("rebound",m[M_CHAIN],2) }
+        if t == 161 { assert_eq("second balcony",m[M_FLOOR],26) }
+        if t == 166 { assert_eq("third jump",m[M_CHAIN],3) }
+        if t == 202 { assert_eq("flap while turning",m[M_AIR],0) }
+        if t == 227 { assert_eq("peak over balcony",m[M_Y],3072) }
+        if t == 260 { assert_eq("chime",m[M_CHIME],120) }
+    }
+    assert_eq("finish on bell ledge",m[M_FLOOR],27)
+    assert_eq("one bell",m[M_BELLS],1)
+    assert_eq("final x",m[M_X],-4301)
+    assert_eq("final z",m[M_Z],1798)
+    assert_eq("high approach",m[M_TAKEOFF],3)
+    advance(m,1,22)
+    assert_eq("left balcony",m[M_FLOOR],-1)
+    assert_eq("walk off clears tier",m[M_TAKEOFF],0)
+    mo_step(m,16)
+    assert_eq("grace starts fresh",m[M_TAKEOFF],1)
+    mo_step(m,32)
+    assert_eq("fresh room",m[M_TAKEOFF],0)
+    put("PASS spiral from new session to west bell, 195 updates of movement plus E through all three jumps\n")
+}
+fn hop(m,ticks) {
+    mo_step(m,16)
+    advance(m,0,ticks-1)
+}
+# Vertical reach in isolation. Actual contact also depends on steering.
+fn check_nova_rise() {
+    aerie = 0 rime = 0 vault = 0
+    for delay in 2 .. 72 {
+        m = mo_new()
+        hop(m,54) hop(m,62) hop(m,delay)
+        mo_step(m,16)
+        assert_eq("third launch",m[M_TAKEOFF],3)
+        peak = m[M_Y]
+        while m[M_VY] > 0 {
+            mo_step(m,0)
+            if m[M_Y] > peak { peak = m[M_Y] }
+        }
+        if peak >= 1690 { aerie += 1 }
+        if peak >= 1810 { rime += 1 }
+        if peak >= 1944 { vault += 1 }
+        assert_eq("Vault timing",peak >= 1944,delay >= 31 and delay <= 41)
+        assert_eq("Rime timing",peak >= 1810,delay >= 15 and delay <= 48)
+    }
+    assert_eq("Aerie height",aerie,50)
+    assert_eq("Rime height",rime,34)
+    assert_eq("Vault height",vault,11)
+    put("PASS 70 third-jump flap delays, 50 reach Aerie height, 34 reach Rime, only 31 to 41 ticks reach Vault\n")
+}
+fn main() {
+    check_wing() check_chain() check_orbit_flight() check_banks()
+    check_anticipation() check_spiral() check_nova_rise()
+}

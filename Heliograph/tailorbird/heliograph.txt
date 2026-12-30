@@ -1,0 +1,247 @@
+# Tailorbird OS 2.0 window for Heliograph. The native Hall supplies the same
+# checked Canary module functions that the desktop Humboldt commands call.
+use os, gui, words, lab, results
+const TB_PLANE = 0
+const TB_DUE = 1
+const TB_RECT = 2
+const TB_DRAWN = 3
+const TB_REPORT = 4
+const TB_CARD = 5
+const TB_SHOWING = 6
+const TB_FRAME_NS = 25000000
+
+fn main() {
+    g = ui("Heliograph", 640, 360, 0)
+    t = hg_state()
+    a = list(7)
+    a[TB_PLANE] = canvas(nil, 640, 640, 360)
+    a[TB_DUE] = 0
+    a[TB_RECT] = 0
+    a[TB_DRAWN] = 0
+    a[TB_REPORT] = hg_stats()
+    a[TB_CARD] = canvas(bytes(HG_PIXELS), 640, 640, 360)
+    a[TB_SHOWING] = 0
+    log(join("HELIOGRAPH open free_pages=", decimal(host(5, 20, 5)), "\n"))
+    scene = hg_open(host(5, 12, "heliograph.pack", 0))
+    while step(g, a[TB_DUE]) {
+        if not tb_event(g, scene, t, a) { break }
+    }
+    log("HELIOGRAPH exit\n")
+}
+
+# Eight footer hints, the three material swatches and the T hint. Hover and click
+# share one transform, including fractional desktop scaling and letterboxing.
+fn tb_target(i) {
+    if i == 0 { return box(15, 343, 72, 16) }
+    if i == 1 { return box(101, 343, 72, 16) }
+    if i == 2 { return box(187, 343, 72, 16) }
+    if i == 3 { return box(273, 343, 44, 16) }
+    if i == 4 { return box(317, 343, 44, 16) }
+    if i == 5 { return box(376, 343, 54, 16) }
+    if i == 6 { return box(445, 343, 84, 16) }
+    if i == 7 { return box(568, 344, 58, 15) }
+    if i == 11 { return box(495, 328, 79, 16) }
+    if i == 12 { return box(550, 325, 90, 35) }
+    if i == 13 { return box(15, 69, 197, 34) }
+    if i == 14 { return box(15, 139, 197, 34) }
+    if i == 15 { return box(18, 329, 108, 21) }
+    return box(20 + (i-8)*20, 117, 20, 20)
+}
+fn tb_screen(g, rect, b) {
+    x = bx(rect) + bx(b) * bw(rect) / 640
+    y = by(rect) + by(b) * bh(rect) / 360
+    w = bx(rect) + (bx(b) + bw(b)) * bw(rect) / 640 - x
+    h = by(rect) + (by(b) + bh(b)) * bh(rect) / 360 - y
+    return coarser_box(box(x, y, w, h), g[G_C][C_SCALE])
+}
+fn tb_enabled(t, i) {
+    if t[4] != 0 { return i == 0 or i >= 5 and i < 8 }
+    return i < 8 or i == 11 or t[0] == 1 or t[0] == 5
+}
+fn tb_hover(g, t, rect) {
+    set8(g[G_HOTS], 0, 0)
+    for i in 0 .. 12 {
+        if not tb_enabled(t, i) { continue }
+        tb_mark(g, tb_screen(g, rect, tb_target(i)), hg_colour(t[2]))
+    }
+}
+fn tb_mark(g,b,colour) {
+    if hot(g,b) {
+        w = larger(1, bw(b) - 6)
+        y = by(b) + bh(b) - 2
+        fill(g[G_C], box(bx(b) + 3, y, w, 1), colour)
+    }
+}
+fn tb_panel_hover(g,a) {
+    set8(g[G_HOTS], 0, 0)
+    for i in 12 .. 16 {
+        if a[TB_REPORT][0] != 0 and (i == 13 or i == 14) { continue }
+        tb_mark(g,tb_screen(g, a[TB_RECT], tb_target(i)), HG_AMBER)
+    }
+}
+fn tb_panel_click(g,a) {
+    if clicked(g,tb_screen(g, a[TB_RECT], tb_target(12))) { return 27 }
+    if a[TB_REPORT][0] == 0 {
+        if clicked(g,tb_screen(g, a[TB_RECT], tb_target(13))) { return 'b' }
+        if clicked(g,tb_screen(g, a[TB_RECT], tb_target(14))) { return 'r' }
+    }
+    return 't'
+}
+fn tb_command(g, t, rect) {
+    if g[G_EVENT] == E_KEY {
+        if key(g, K_ESC) { return 27 }
+        if g[G_KEYS] & (CTRL | ALT | SUPER) { return 0 }
+        if key(g, K_LEFT) { return '<' }
+        if key(g, K_RIGHT) { return '>' }
+        v = g[G_CHAR]
+        if v >= '1' and v <= '6' { return v }
+        if v == ' ' { return v }
+        v = v | 32
+        if v == 't' and t[4] == 0 { return 't' }
+        if v == 'm' or v == 'b' or v == 'r' { return v }
+    }
+    if g[G_EVENT] != E_UP or rect == 0 { return 0 }
+    for i in 0 .. 12 {
+        if not tb_enabled(t, i) { continue }
+        if clicked(g, tb_screen(g, rect, tb_target(i))) {
+            if i == 0 { return '1' + t[0] % 6 }
+            if i == 11 { return 't' }
+            if i >= 8 { t[2] = i - 8 return 1 }
+            return " m <>br\x1b"[i]
+        }
+    }
+    if t[4] == 0 and clicked(g, tb_screen(g, rect, box(0,0,640,325))) { return ' ' }
+    return 0
+}
+
+# Pausing the lab or switching windows stops the timer. Window updates then
+# reuse the cached frame instead of advancing rotation or benchmark progress.
+fn tb_event(g, scene, t, a) {
+    k = 0
+    if a[TB_SHOWING] {
+        if g[G_EVENT] == E_KEY { k = tb_command(g, t, a[TB_RECT]) }
+        if g[G_EVENT] == E_UP { k = tb_panel_click(g, a) }
+        if k == 27 { return 0 }
+        if k != 't' and k != 'b' and k != 'r' and (k < '1' or k > '6') {
+            if g[G_EVENT] == E_SIZE or g[G_EVENT] == E_THEME or g[G_EVENT] == E_FOCUS or g[G_EVENT] == E_MOVE or g[G_EVENT] == E_LEAVE { tb_show(g, a, t) }
+            return 1
+        }
+        a[TB_SHOWING] = 0
+        log("HELIOGRAPH panel closed\n")
+        if k == 't' {
+            if not t[3] and g[G_FOCUS] { a[TB_DUE] = now() + TB_FRAME_NS }
+            tb_show(g, a, t)
+            return 1
+        }
+    } else { k = tb_command(g, t, a[TB_RECT]) }
+    if g[G_EVENT] == E_UP { g[G_ACTIVE] = 0 }
+    if k == 27 { return 0 }
+    if k == 't' and a[TB_DRAWN] {
+        hg_panel(a[TB_REPORT], a[TB_CARD][C_BUF])
+        a[TB_SHOWING] = 1
+        a[TB_DUE] = EVER
+        tb_show(g, a, t)
+        log("HELIOGRAPH panel open\n")
+        return 1
+    }
+    if k > 1 { hg_key(t, k) }
+    if not g[G_FOCUS] { a[TB_DUE] = EVER return 1 }
+    ev = g[G_EVENT]
+    if a[TB_DRAWN] == 0 or k != 0 or ev == 0 {
+        tb_frame(g, scene, t, a)
+        if k != 0 { tb_changed(t) }
+        if a[TB_DRAWN] == 0 { log("HELIOGRAPH ready\n") }
+        a[TB_DRAWN] = 1
+        test = t[4]
+        hg_next(t)
+        if test != 0 and t[4] == 0 {
+            log(join("HELIOGRAPH finished test=", decimal(test), "\n"))
+            again(g)
+        }
+    } else if ev == E_SIZE or ev == E_THEME or ev == E_FOCUS {
+        tb_show(g, a, t)
+        a[TB_DUE] = now() + TB_FRAME_NS
+    } else if ev == E_MOVE or ev == E_LEAVE {
+        tb_show(g, a, t)
+    }
+    if t[4] == 0 and t[3] { a[TB_DUE] = EVER }
+    return 1
+}
+fn tb_changed(t) {
+    log(join("HELIOGRAPH scene=", decimal(t[0]), " angle=", decimal(t[1]),
+        " material=", decimal(t[2]), " paused=", decimal(t[3]), " test=", decimal(t[4]), "\n"))
+}
+
+fn tb_frame(g, scene, t, a) {
+    first = now()
+    a[TB_PLANE][C_BUF] = hg_present(scene, t)
+    if t[4] == 0 { hg_guide(a[TB_REPORT], t, a[TB_PLANE][C_BUF]) }
+    rendered = now()
+    tb_show(g, a, t)
+    last = now()
+    t[6] = (last - first + 500000) / 1000000
+    a[TB_DUE] = first + TB_FRAME_NS
+    if t[4] != 0 {
+        hg_record(a[TB_REPORT], t, (rendered - first) / 1000, (last - rendered) / 1000)
+        tb_measure(t, hg_counts(scene), (rendered - first) / 1000, (last - rendered) / 1000)
+        a[TB_DUE] = 0
+    }
+}
+fn tb_measure(t, c, draw, present) {
+    prefix = join("HFRAME tier=", decimal(t[0] - 1), " frame=", decimal(t[5] % 42))
+    if t[4] == 2 {
+        dim = hg_dimensions(t[5] / 12)
+        prefix = join("HRES width=", decimal(dim & 65535), " height=", decimal(dim >> 16),
+            " frame=", decimal(t[5] % 12))
+    }
+    geom = join(prefix, " source=", decimal(get4(c, 0)), " tris=", decimal(get4(c, 4)),
+        " culled=", decimal(get4(c, 8)), " transformed=", decimal(get4(c, 12)))
+    stats = join(" raster=", decimal(get4(c, 16)), " sampled=", decimal(get4(c, 20)),
+        " zpass_tris=", decimal(get4(c, 24)), " covered=", decimal(get4(c, 28)), " zpass_px=", decimal(get4(c, 32)))
+    log(join(geom, stats, " render_us=", decimal(draw), " present_us=", decimal(present),
+        " total_us=", decimal(draw + present), " free_pages=", decimal(host(5, 20, 5)), "\n"))
+}
+
+# Preserve individual pixels at whole-number zooms. Scale each source row
+# once with Canary, then copy it to the other rows of that same pixel.
+fn tb_integer_zoom(c, p, r, zoom) {
+    src = p[C_BUF]
+    dst = c[C_BUF]
+    out = (by(r) * c[C_WIDE] + bx(r)) * 4
+    n = bw(r) * 4
+    pitch = c[C_WIDE] * 4
+    delta = 65536 / zoom
+    k = delta / 2 | delta << 32
+    for row in 0 .. 360 {
+        i = row * 2560
+        line = dst[out:out+n]
+        host(5, "scale_near", line, src[i:i+2560], k)
+        out += pitch
+        for copy_ in 1 .. zoom { paste(dst, out, line) out += pitch }
+    }
+}
+# Letterbox without stretching the model. A 640 x 360 client gets an exact
+# copy. Fractional scales use the OS's interpolating scaler in the Hall.
+fn tb_show(g, a, t) {
+    c = plain(g[G_C])
+    w = bw(c[C_SIZE])
+    h = bh(c[C_SIZE])
+    if w < 1 or h < 1 { return 0 }
+    x = smaller(w, h * 16 / 9)
+    y = smaller(h, w * 9 / 16)
+    if x < 1 or y < 1 { return 0 }
+    r = box((w - x) / 2, (h - y) / 2, x, y)
+    if a[TB_RECT] != r or g[G_EVENT] == E_SIZE { blank(g, 0x0d1418) }
+    a[TB_RECT] = r
+    p = a[TB_PLANE]
+    if a[TB_SHOWING] { p = a[TB_CARD] }
+    if x == 640 and y == 360 {
+        copy(c, p, p[C_SIZE], r)
+    } else if x % 640 == 0 and y == x / 640 * 360 {
+        tb_integer_zoom(c, p, r, x / 640)
+    } else {
+        stretch(c, p, r, list_of4(0, 0, (640 << 16) / x, (360 << 16) / y))
+    }
+    if a[TB_SHOWING] { tb_panel_hover(g, a) } else { tb_hover(g, t, r) }
+    show(g)
+}

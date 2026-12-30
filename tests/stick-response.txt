@@ -1,0 +1,70 @@
+# Independent of the spiral. Drive the view at rest after snapping an
+# isolated fixture to the launch pad. Render once per camera update.
+use sun
+fn require_value(label,actual,want) {
+    if actual != want { stop(label," at ",decimal(actual)," wanted ",decimal(want)) }
+}
+fn control_at(t) {
+    if t < 4 { return 327680 }
+    if t < 6 { return 0 }
+    if t < 10 { return 163840 }
+    if t < 18 { return 327680 }
+    if t < 20 { return 0 }
+    if t < 60 { return 294912 }
+    if t < 188 { return 327680 }
+    if t == 192 { return 128 }
+    return 0
+}
+fn response_frame(a,t,turn) {
+    c = a[SK_CAM] m = a[SK_M]
+    yaw = c[3] pitch = c[4]
+    sk_step(a,control_at(t))
+    if len(sk_frame(a)) != 921600 { stop("Missing rendered frame") }
+    dx = ((c[3]-yaw+512) & 1023)-512
+    dy = c[4]-pitch
+    if dx < -8 or dx > 8 or dy < -4 or dy > 4 { stop("Camera step") }
+    require_value("rendered yaw",c[3],m[M_ORBIT])
+    require_value("rendered pitch",c[4],mo_base(m)+m[M_PITCH])
+    require_value("yaw basis",c[7],hg_sin(a[SK_SCENE],c[3]))
+    require_value("pitch basis",c[9],hg_sin(a[SK_SCENE],c[4]))
+    if t < 4 {
+        require_value("start pan",dx,2*(t+1))
+        require_value("start tilt",dy,-t-1)
+    }
+    if t == 4 or t == 5 {
+        require_value("release pan",dx,4*(5-t))
+        require_value("release tilt",dy,-2*(5-t))
+    }
+    if t >= 10 and t < 18 {
+        require_value("reverse pan",dx,-8+2*(t-9))
+        require_value("reverse tilt",dy,4-(t-9))
+    }
+    if t == 59 {
+        require_value("upper stop",c[4],-7)
+        turn[0] = c[3]
+    }
+    if t >= 60 and t < 188 { require_value("cruise",dx,8) }
+    if t == 187 {
+        require_value("360 degrees",c[3],turn[0])
+        require_value("lower stop",c[4],-133)
+    }
+    if t == 223 { require_value("level after Enter",m[M_PITCH],0) }
+}
+fn run_response(a,stage,lens) {
+    m = a[SK_M]
+    test_only_stage(m,stage)
+    m[M_ZOOM] = lens
+    m[M_PREV] = 0
+    sk_level(a)
+    turn = list(1)
+    for t in 0 .. 224 { response_frame(a,t,turn) }
+}
+fn main(pack) {
+    a = sk_new(pack)
+    for stage in 0 .. 5 {
+        if stage == 2 { continue }
+        for lens in 0 .. 3 { run_response(a,stage,lens) }
+    }
+    put("PASS 2688 rendered updates in 12 trials. Pan and tilt move on the first input update, coast for one on release, reverse sign on update five, then complete a 128-update cruise revolution.\n")
+    return 0
+}

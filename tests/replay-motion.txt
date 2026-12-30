@@ -1,0 +1,54 @@
+# Replay the recorded controls without the pilot. Validate every state
+# checkpoint before applying a changed mask and the final state at EOF.
+use motion
+fn _field(c,sep) {
+    b = c[0] k = c[1]
+    j = find(b,sep,k)
+    if j == k or j == len(b) { stop("Missing field or delimiter") }
+    s = b[k:j]
+    c[1] = j+1
+    n = number(s)
+    if decimal(n) != s { stop("Non-canonical number") }
+    return n
+}
+fn _want(c,val,split) {
+    got = _field(c,split)
+    if got != val { stop("Trace mismatch at byte ",decimal(c[1])," logged ",decimal(got)," simulated ",decimal(val)) }
+}
+fn main(trace) {
+    header = "call\tmask\tstage\ttick\tx\ty\tz\tisland\tcrystals\tfalls\tyaw\tmode\tclears\tactive\n"
+    if len(trace) < len(header) or trace[0:len(header)] != header { stop("Expected route.tsv") }
+    c = list(2) c[0] = trace c[1] = len(header)
+    m = mo_new()
+    next_ = 1 keys = -1 changes = 0
+    while c[1] < len(trace) {
+        step_ = _field(c,9)
+        if step_ < next_ or step_ > 4205 or (step_ == next_ and changes > 0) { stop("Invalid tick") }
+        if changes == 0 and step_ != 1 { stop("Trace must begin at 1") }
+        while next_ < step_ { mo_step(m,keys) next_ += 1 }
+        old = keys
+        keys = _field(c,9)
+        if keys < -1 or keys > 20479 or (keys >= 0 and keys & 12288) or keys == old { stop("Invalid mask change") }
+        _want(c,m[M_STAGE],9)
+        _want(c,m[M_TICK],9)
+        _want(c,m[M_X],9)
+        _want(c,m[M_Y],9)
+        _want(c,m[M_Z],9)
+        _want(c,m[M_FLOOR],9)
+        _want(c,mo_total(m),9)
+        _want(c,mo_falls(m),9)
+        _want(c,m[M_ORBIT],9)
+        _want(c,m[M_MODE],9)
+        _want(c,m[M_CLEAR],9)
+        _want(c,mo_time(m),10)
+        if keys == -1 {
+            if c[1] != len(trace) or m[M_MODE] != 4 or m[M_STAGE] != 4 or mo_total(m) != 40 or mo_falls(m) != 0 or mo_time(m) != 4201 {
+                stop("Incomplete or extra trace")
+            }
+            put("PASS ",decimal(changes)," input changes, ",decimal(next_-1)," updates, all 40 crystals, no falls\n")
+            return 0
+        }
+        changes += 1
+    }
+    stop("Missing end marker")
+}

@@ -1,0 +1,154 @@
+# Replay pilot for the Sun Court. Reads the same state the HUD sees.
+# Returns held buttons only. There are no warps or physics overrides.
+use motion,chutepilot
+const FL_MAIN = 3470
+const FL_CALLS = 4204
+const FL_CODA = 900
+const FL_FULL = 5104
+fn _flight_turn(m,want) {
+    if m[M_AIM] & 127 {
+        if m[M_FLOOR] >= 0 and not (m[M_PREV] & 128) { return 128 }
+        return 0
+    }
+    d = (want-m[M_AIM]+512) & 1023
+    if d == 512 or m[M_PREV] & 768 { return 0 }
+    if d > 512 { return 512 }
+    return 256
+}
+fn _flight_abs(u) {
+    if u < 0 { return -u }
+    return u
+}
+fn _flight_steer(m,x,z) {
+    c = mo_speed(m[M_ORBIT]+256)
+    s = mo_speed(m[M_ORBIT])
+    a = x*c-z*s
+    b = x*s+z*c
+    u = _flight_abs(a)
+    v = _flight_abs(b)
+    keys = 0
+    if u > 3400 and u*5 > v*2 {
+        if a < 0 { keys += 1 } else { keys += 2 }
+    }
+    if v > 3400 and v*5 > u*2 {
+        if b > 0 { keys += 4 } else { keys += 8 }
+    }
+    return keys
+}
+fn _flight_court(m) {
+    target = -3200
+    if m[M_CLEAR] & 1 { target = 0 }
+    if m[M_CLEAR] & 2 { target = 3200 }
+    keys = _flight_steer(m,target-m[M_X],4500-m[M_Z])
+    if m[M_Z] >= 3100 and m[M_FLOOR] >= 0 { keys += 16 }
+    return keys
+}
+fn _flight_view(stage,i) {
+    if stage == 0 {
+        if i == 2 { return 128 }
+        if i == 3 { return 256 }
+        if i == 4 or i == 5 { return 512 }
+        if i == 6 or i == 7 { return 768 }
+        if i == 8 { return 896 }
+        if i == 9 { return 128 }
+    } else if stage == 1 {
+        if i < 2 { return -128 }
+        if i < 4 { return 0 }
+        if i == 4 { return 128 }
+        if i < 7 { return 256 }
+        if i == 7 { return 384 }
+        if i == 8 { return 512 }
+        if i == 9 { return 768 }
+        if i == 10 { return 128 }
+        if i == 11 { return -128 }
+    } else if stage == 4 {
+        if i < 2 { return 128 }
+        if i == 2 { return 0 }
+        if i < 5 { return -128 }
+        if i == 5 { return -384 }
+        if i == 6 { return 256 }
+    }
+    return 0
+}
+# Reset at the lip, turn towards the far deck and sprint.
+fn _flight_soar(m,dx,dz) {
+    if m[M_FLOOR] >= 0 {
+        if m[M_AIM] != 128 or m[M_ORBIT] != 128 {
+            return _flight_turn(m,128)
+        }
+        if m[M_PREV] & 16384 {
+            if m[M_X]+m[M_Z] >= -210 { return 16404 }
+            return 16388
+        }
+        a = mo_ledge(m,10)
+        aim = _flight_steer(m,a[0]-m[M_X],a[2]-m[M_Z])
+        if aim or _flight_abs(m[M_VX])+_flight_abs(m[M_VZ]) > 8 { return aim }
+        return 16388
+    }
+    if m[M_AIR] and m[M_VY] <= -1 { return 16660 }
+    return 16388
+}
+fn mo_pilot(m) {
+    if m[M_MODE] == 4 { return 0 }
+    if m[M_MODE] == 3 or m[M_MODE] == 2 { return 128 }
+    if m[M_STAGE] == 3 { return _flight_court(m) }
+    if m[M_STAGE] == 2 { return ch_pilot(m) }
+    i = m[M_LAST]
+    a = mo_ledge(m,i)
+    b = mo_ledge(m,mo_next(m,i))
+    x = m[M_X]-a[0] z = m[M_Z]-a[2]
+    if a[6] and not (m[M_BITS] & (1 << i)) and m[M_FLOOR] >= 0 {
+        return _flight_steer(m,-x,-z)
+    }
+    aim = _flight_view(m[M_STAGE],i)
+    keys = _flight_turn(m,aim)
+    dx = b[0]-m[M_X] dz = b[2]-m[M_Z]
+    if m[M_STAGE] == 1 and i == 10 { return _flight_soar(m,dx,dz) }
+    keys += _flight_steer(m,dx,dz)
+    if m[M_FLOOR] >= 0 {
+        # Launch after stepping a short way toward the target.
+        if x*dx+z*dz >= 410000 { keys += 16 }
+    } else if m[M_AIR] and m[M_VY] <= 5 {
+        if dx*dx+dz*dz > 810000 or b[1]-m[M_Y] > -100 { keys += 16 }
+    }
+    return keys
+}
+
+# Continue a three-canvas completion by turning toward the moon mural.
+# This function also accepts the initial state for a full four-world tour.
+fn mo_encore(m) {
+    if m[M_MODE] == 4 and m[M_STAGE] < 3 { return 128 }
+    if m[M_STAGE] == 3 and mo_open(m,4) {
+        if m[M_TICK] < 66 or m[M_ORBIT] != 512 or m[M_AIM] != 512 { return _flight_turn(m,512) }
+        if m[M_Z] <= -3000 and m[M_FLOOR] >= 0 { return 20 }
+        return 4
+    }
+    return mo_pilot(m)
+}
+
+# Optional 15-second coda. Begin on the final Starfall Vault card.
+# Pass zero-based calls 0 .. 899. Each climb takes 450 updates.
+# Enter returns to the court, X recenters before the second climb.
+fn mo_bell_demo(i) {
+    if i < 0 or i >= 900 { return 0 }
+    t = i%450
+    if i == 0 { return 128 }
+    if t == 0 { return 2048 }
+    if t < 13 { return 0 }
+    if t < 126 { return 1+i/450 }
+    if t < 151 { return 0 }
+    if t < 167 { return 20 }
+    if t < 206 { return 0 }
+    if t < 219 { return 4 }
+    if t < 247 { return 20 }
+    if t < 277 { return 0 }
+    if t < 304 { return 20 }
+    if t == 304 { return 4 }
+    if t < 317 { return 20 }
+    # Look back across the plaza after the bell changes color.
+    if t == 370 or t == 401 {
+        if i < 450 { return 512 }
+        return 256
+    }
+    return 0
+}

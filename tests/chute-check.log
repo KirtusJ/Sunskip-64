@@ -1,0 +1,40 @@
+PASS opposite bank and plain brake refused, lit window retained on fall and cleared on retry
+PASS 9 and 10 tick carve, reversal, cancel, airborne guard and rail loss
+lamp 1 tick 368 edge 450 charge 14
+lamp 2 tick 1068 edge -451 charge -14
+lamp 3 tick 1439 edge 446 charge 12
+PASS 1722 ticks, 13 crystals, 3 lanterns, 96 rush ticks, retry, escort and return
+PASS two camera axes, pause, smooth return and retry
+bonus 0 ticks 962 crystals 13 rings 7 comet 0 medal 5
+bonus 1 ticks 936 crystals 11 rings 0 comet 1 medal 6
+bonus 2 ticks 1178 crystals 12 rings 0 comet 1 medal 2
+bonus 3 ticks 1194 crystals 12 rings 0 comet 0 medal 2
+bonus 4 ticks 962 crystals 13 rings 6 comet 0 medal 4
+PASS 1049/1050/1051 kite, 959/960/961 Solstice, restart, missing ring, spin and impact
+PASS session splits, first gate 89 vs 142 ticks, restart, tie and fall
+PASS 56 sectors and two gaps, end XYZ 5350 -19728 64113
+run 0 ticks 962 crystals 13 stars 3 medal 4
+run 1 ticks 962 crystals 13 stars 0 medal 3
+run 2 ticks 1194 crystals 12 stars 1 medal 2
+run 3 ticks 1878 crystals 13 stars 0 medal 0
+run 4 ticks 1213 crystals 13 stars 0 medal 2
+run 5 ticks 1513 crystals 13 stars 0 medal 1
+hold 1..3 delay 0 collected all 30/30
+hold 1..3 delay 2 collected all 30/30
+hold 1..3 delay 4 collected all 30/30
+hold 1..6 delay 0 collected all 30/30
+hold 1..6 delay 2 collected all 30/30
+hold 1..6 delay 4 collected all 30/30
+hold 1..9 delay 0 collected all 30/30
+hold 1..9 delay 2 collected all 30/30
+hold 1..9 delay 4 collected all 30/30
+hold 1..12 delay 0 collected all 30/30
+hold 1..12 delay 2 collected all 30/30
+hold 1..12 delay 4 collected all 30/30
+hold 1..15 delay 0 collected all 30/30
+hold 1..15 delay 2 collected all 29/30
+hold 1..15 delay 4 collected all 27/30
+hold 1..18 delay 0 collected all 30/30
+hold 1..18 delay 2 collected all 26/30
+hold 1..18 delay 4 collected all 25/30
+PASS two recovery points, pause, lens, peek, flap, bank, rebound and session records

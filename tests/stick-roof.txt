@@ -1,0 +1,12 @@
+# Append to the same probe as stick-view.txt. Start with the ordinary
+# lens, change it on the return pan, and include all three dives.
+fn main(pack) {
+    a = sk_new(pack)
+    m = a[SK_M]
+    for i in 0 .. SKY_TICKS {
+        sk_step(a,sky_keys(m,i))
+        sample_view(a,i)
+    }
+    if m[M_BELLS] != 3 or not (m[PS_SEALS] & PS_ROOF) { stop("Missing rooftop") }
+    return 0
+}

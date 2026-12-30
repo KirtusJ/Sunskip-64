@@ -1,0 +1,97 @@
+# Reference pose at the original focal length and tilt. Tests the
+# animated game meshes and the same Canary calls used by Palace.
+use bird
+
+fn test_pose(y) {
+    p = list(5)
+    p[0] = 0 p[1] = y p[2] = 8400 p[3] = 1024 p[4] = -85
+    return p
+}
+fn test_clear(s) {
+    hg_camera(s[9],640,360)
+    set4(s[9],8,890)
+    paste(s[10],0,s[11])
+    paste(s[10],HG_PIXELS,s[11])
+}
+fn model_count(s,mesh) {
+    if host(5,"helio_validate",mesh) != 1 { stop("Invalid model") }
+    count_ = hg_counts(s)
+    if get4(count_,4) != get4(mesh,4) { stop("Missing faces") }
+    if get4(count_,12) != get4(mesh,0) { stop("Missing vertex transforms") }
+    return get4(count_,32)
+}
+fn model_reject(mesh) {
+    b = join(mesh)
+    idx = 12+get4(b,0)*9
+    set2(b,idx,get4(b,0))
+    if host(5,"helio_validate",b) != 0 { stop("Accepted bad model index") }
+    b = join(mesh)
+    set4(b,8,8)
+    if host(5,"helio_validate",b) != 0 { stop("Accepted bad model radius") }
+}
+fn test_state(t) {
+    st = list(4)
+    st[0] = (t*117) & 1023
+    st[1] = t st[2] = t/37%2 st[3] = t/15%2
+    return st
+}
+fn test_bird(s,a,t) {
+    test_clear(s)
+    bird_draw(s,a,test_pose(-192),test_state(t))
+    n = model_count(s,a[0])
+    if n < 1500 { stop("Missing canary") }
+    return n
+}
+fn test_gem(s,a,t) {
+    test_clear(s)
+    bird_crystal(s,a,test_pose(0),t)
+    n = model_count(s,a[9])
+    if n < 480 { stop("Missing crystal") }
+    return n
+}
+fn check_articulation(s,a) {
+    # Hold yaw fixed so that a changed silhouette cannot come from turning.
+    state = test_state(0)
+    test_clear(s)
+    bird_draw(s,a,test_pose(-192),state)
+    first = join(s[10])
+    for i in 0 .. 3 {
+        state = test_state(0)
+        state[1] = 4
+        if i == 0 { state[2] = 1 }
+        if i == 1 { state[3] = 1 }
+        if i == 2 { state[1] = 196 }
+        test_clear(s)
+        bird_draw(s,a,test_pose(-192),state)
+        if first == s[10] { stop("Static pose ",decimal(i)) }
+    }
+    test_gem(s,a,0)
+    gem = join(s[10])
+    test_gem(s,a,512)
+    if gem == s[10] { stop("Static sparkle at equal crystal yaw") }
+    put("PASS independent flap, stride, blink and glint at fixed facing
+")
+}
+fn main(pack) {
+    s = hg_open(pack)
+    a = bird_open(s)
+    model_reject(a[0]) model_reject(a[9])
+    put("PASS both meshes rejected bad indices and radii\n")
+    put("Bird vertices ",decimal(get4(a[0],0))," triangles ",decimal(get4(a[0],4)),
+        ". Crystal vertices ",decimal(get4(a[9],0))," triangles ",decimal(get4(a[9],4)),"\n")
+    check_articulation(s,a)
+    test_bird(s,a,121)
+    first = join(s[10])
+    birds = 0 gems = 0
+    for i in 0 .. 1024 {
+        birds += test_bird(s,a,i)
+        gems += test_gem(s,a,i)
+    }
+    test_bird(s,a,121)
+    if s[10] != first { stop("Rendering depended on previous draws") }
+    put("PASS 1024 bird yaws and 1024 crystal ticks. Replayed both bird image planes\n")
+    
+    if birds != 2934721 or gems != 638426 { stop("Unexpected depth writes") }
+    put("Depth writes ",decimal(birds)," bird, ",decimal(gems)," crystal\n")
+    return 0
+}

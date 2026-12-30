@@ -1,0 +1,216 @@
+# Heliograph core regression checks. Run with the Canary-bound Humboldt and --allow functions.
+# No asset file or scene client is involved. Coordinates and expected counts come from PCP-OS.
+const PIXELS = 4096
+const PLANE = 16384
+const BASE = 65664
+const COPPER = 0x916d30
+const GREEN = 0x1b7672
+data ABC = 00 00 01 00 02 00
+data ABC_ACD = 00 00 01 00 02 00 00 00 02 00 03 00
+data ABD_BCD = 00 00 01 00 03 00 01 00 02 00 03 00
+data ACB = 00 00 02 00 01 00
+data AAB = 00 00 00 00 01 00
+
+fn expect(name, got, want) {
+    if kind(got) != 1 { stop(name, " did not return an integer. Check the bound functions.") }
+    if got != want { stop(name, " expected ", decimal(want), " got ", decimal(got)) }
+}
+
+fn mesh(n, indices) {
+    m = bytes(12 + 9*n + len(indices))
+    set4(m, 0, n)
+    set4(m, 4, len(indices)/6)
+    set4(m, 8, 1400)
+    paste(m, 12 + 9*n, indices)
+    return m
+}
+fn point(v, x, y, z) {
+    set2(v, 0, x & 65535)
+    set2(v, 2, y & 65535)
+    set2(v, 4, z & 65535)
+    v[8] = 130
+}
+fn triangle(indices) {
+    m = mesh(3, indices)
+    point(m[12:21], -128, 128, 512)
+    point(m[21:30], 128, 128, 512)
+    point(m[30:39], 0, -128, 512)
+    return m
+}
+fn admit(name, m, want) {
+    expect(name, host(5, "helio_validate", m), want)
+}
+fn admission() {
+    m = triangle(ABC)
+    admit("valid", m, 1)
+    admit("short header", m[0:11], 0)
+    admit("short index", m[0:len(m)-1], 0)
+    admit("extra byte", join(m, "\0"), 0)
+    admit("zero vertices", mesh(0, ""), 0)
+    admit("zero triangles", mesh(1, ""), 1)
+    admit("maximum vertex count", mesh(65536, ABC), 1)
+    admit("too many vertices", mesh(65537, ABC), 0)
+    set2(m, 43, 3)
+    admit("off-by-one index", m, 0)
+    set2(m, 43, 65535)
+    admit("last index out of range", m, 0)
+    set2(m, 43, 2)
+    set4(m, 8, 0)
+    admit("zero radius", m, 0)
+    set4(m, 8, 32768)
+    admit("radius limit", m, 0)
+    set4(m, 8, 543)
+    admit("short radius", m, 0)
+    set4(m, 8, 544)
+    admit("rounded radius", m, 1)
+    point(m[12:21], -32768, 0, 0)
+    set4(m, 8, 32767)
+    admit("most negative coordinate", m, 0)
+    point(m[12:21], -32767, 0, 0)
+    admit("on sphere", m, 1)
+    put("PASS  mesh size, index and radius checks\n")
+}
+fn setup() {
+    k = bytes(BASE + 40*4)
+    set4(k, 0, 64)
+    set4(k, 4, 64)
+    set4(k, 8, 64)
+    set4(k, 24, 1024)
+    set4(k, 32, 16384)
+    set4(k, 40, 16384)
+    paint(k, COPPER)
+    return k
+}
+fn paint(k, rgb) {
+    for i in 0 .. 16384 { set4(k, 128 + 4*i, rgb) }
+}
+fn draw(p, k, m) {
+    admit("geometry fixture", m, 1)
+    expect("draw", host(5, "helio_draw", p, k, m), 1)
+}
+fn invalid(k, at, value) {
+    old = get4(k, at)
+    set4(k, at, value & 0xffffffff)
+    p = bytes(PLANE*2)
+    expect("invalid draw argument", host(5, "helio_draw", p, k, triangle(ABC)), 0)
+    expect("invalid draw must leave frame alone", p == bytes(PLANE*2), 1)
+    set4(k, at, old)
+}
+fn bounds() {
+    m = triangle(ABC)
+    k = setup()
+    p = bytes(PLANE*2)
+    expect("frame too short", host(5, "helio_draw", p[0:PLANE], k, m), 0)
+    expect("cache too short", host(5, "helio_draw", p, k[0:BASE+80], m), 0)
+    invalid(k, 0, 0)
+    invalid(k, 4, 0)
+    invalid(k, 8, 0)
+    invalid(k, 12, -65536)
+    invalid(k, 16, 65536)
+    invalid(k, 20, -65536)
+    invalid(k, 24, 0)
+    invalid(k, 24, 2049)
+    invalid(k, 28, -16385)
+    invalid(k, 40, 16385)
+    put("PASS  invalid target and transform inputs\n")
+}
+fn split(indices) {
+    m = mesh(4, indices)
+    point(m[12:21], -128, 128, 512)
+    point(m[21:30], 128, 128, 512)
+    point(m[30:39], 128, -128, 512)
+    point(m[39:48], -128, -128, 512)
+    p = bytes(PLANE*2)
+    k = setup()
+    draw(p, k, m)
+    expect("vertices transformed once", get4(k, 76), 4)
+    expect("sampled", get4(k, 84), 2)
+    expect("covered", get4(k, 92), 1024)
+    expect("written", get4(k, 96), 1024)
+    for i in 0 .. PIXELS {
+        inside = i%64 >= 16 and i%64 < 48 and i/64 >= 16 and i/64 < 48
+        expect("split color", get4(p, i*4), inside * COPPER)
+        expect("split depth", get4(p, PLANE + i*4), inside * 131072)
+    }
+}
+fn ordered(first, second, hits, writes) {
+    k = setup()
+    p = bytes(PLANE*2)
+    m = triangle(ABC)
+    set4(k, 20, first)
+    if first != 0 { paint(k, GREEN) }
+    draw(p, k, m)
+    set4(k, 20, second)
+    if first == 0 { paint(k, GREEN) } else { paint(k, COPPER) }
+    draw(p, k, m)
+    expect("center color", get4(p, 4*2080), COPPER)
+    expect("center depth", get4(p, PLANE+4*2080), 131072)
+    expect("transformed", get4(k, 76), 6)
+    expect("sampled triangles", get4(k, 84), 2)
+    expect("visible triangles", get4(k, 88), 1 + (first != 0))
+    expect("depth candidates", get4(k, 92), hits)
+    expect("depth writes", get4(k, 96), writes)
+    return p
+}
+fn no_draw(indices, offset, translation, cull) {
+    k = setup()
+    p = bytes(PLANE*2)
+    set4(k, offset, translation & 0xffffffff)
+    draw(p, k, triangle(indices))
+    expect("source", get4(k, 64), 1)
+    expect("submitted", get4(k, 68), 1)
+    expect("frustum cull", get4(k, 72), cull)
+    expect("vertex work", get4(k, 76), (1-cull)*3)
+    expect("empty raster", k[80:100] == bytes(20), 1)
+    expect("empty target", p == bytes(PLANE*2), 1)
+}
+fn cut(a, b, c) {
+    m = mesh(3, ABC)
+    point(m[12:21], -60, 55, a)
+    point(m[21:30], 60, 55, b)
+    point(m[30:39], 0, -55, c)
+    return m
+}
+fn check_cut(m, fragments, writes, depth_sum) {
+    p = bytes(PLANE*2)
+    k = setup()
+    draw(p, k, m)
+    title = join("z ", decimal(get2(m, 16)), "/", decimal(get2(m, 25)), "/", decimal(get2(m, 34)))
+    expect(join(title, " raster"), get4(k, 80), fragments)
+    expect(join(title, " sampled"), get4(k, 84), fragments)
+    expect(join(title, " coverage"), get4(k, 92), writes)
+    expect(join(title, " writes"), get4(k, 96), writes)
+    sum = 0
+    for i in 0 .. PIXELS { sum += get4(p, PLANE+4*i) }
+    expect(join(title, " sum of reciprocal depths"), sum, depth_sum)
+}
+fn main() {
+    admission()
+    bounds()
+    split(ABC_ACD)
+    split(ABD_BCD)
+    put("PASS  both shared diagonals, 1,024 pixels each, no gaps or overlaps\n")
+    near = ordered(0,120,850,512)
+    far = ordered(120,0,850,850)
+    tie = ordered(0,0,1024,512)
+    expect("near wins in both orders", near == far, 1)
+    expect("tie keeps first fragment", near == tie, 1)
+    put("PASS  two depth orders and equal-depth tie\n")
+    no_draw(ABC, 12, 6000, 1)
+    no_draw(ABC, 16, -6000, 1)
+    no_draw(ABC, 20, -2000, 1)
+    no_draw(ACB, 12, 0, 0)
+    no_draw(AAB, 12, 0, 0)
+    put("PASS  three offscreen instances, back face and degenerate triangle\n")
+    check_cut(cut(191,191,191), 0, 0, 0)
+    check_cut(cut(192,192,192), 1, 720, 251658000)
+    check_cut(cut(160,210,220), 2, 426, 140329133)
+    check_cut(cut(240,160,160), 1, 197, 64222234)
+    check_cut(cut(192,160,160), 0, 0, 0)
+    check_cut(cut(160,192,200), 1, 137, 47243963)
+    check_cut(cut(190,192,194), 1, 364, 126791945)
+    check_cut(cut(195,195,190), 2, 604, 209281932)
+    check_cut(cut(500,375,625), 1, 121, 16985816)
+    put("PASS  nine near-plane and depth interpolation fixtures\n")
+    return 0
+}

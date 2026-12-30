@@ -1,0 +1,387 @@
+# Native Tailorbird window. The game supplies its own scene and simulation.
+use os, gui, words, desk, sun, keepsake
+const SK_WINDOW_KEYS = 128
+const SK_UP_EVENT = 0xffffffff
+const APP_PLANE = 0
+const APP_DUE = 1
+const APP_RECT = 2
+const APP_PREVIOUS = 3
+const APP_FRACTION = 4
+const APP_DOWN = 5
+const APP_TAP = 6
+const APP_REPORTED = 7
+const APP_LOG = 8
+const APP_COUNT = 9
+const APP_DIRTY = 10
+const APP_SLOT = 11
+const APP_LAST = 12
+const APP_TIMES = 13
+const APP_PITCH = 14
+const APP_DIRECT = 15
+const APP_SURFACE = 16
+const APP_SENT = 17
+const APP_DEBT = 18
+const APP_LOADING = 19
+const APP_PLAY = 511999  # Exclude only F and title L from the 19-bit mask.
+data APP_SCANS = 1e 20 11 1f cb cd c8 d0 39 2c 13 19 1c 9c 10 12 2e 2d 21 26 2f 17 25 24
+fn main() {
+    g = ui("Sunskip 64", 640, 376, SK_WINDOW_KEYS)
+    a = list(20)
+    a[APP_LOADING] = 0
+    a[APP_DEBT] = 0
+    a[APP_SENT] = 0 a[APP_LAST] = 0 a[APP_TIMES] = bytes(12*28) a[APP_PITCH] = g[G_ROW]
+    a[APP_DIRECT] = 0
+    a[APP_SURFACE] = g[G_PICTURE][20480:942080]
+    a[APP_PLANE] = canvas(nil, 640, 640, 360)
+    for i in 1 .. 11 { a[i] = 0 }
+    log(join("SUNSKIP open pages=", decimal(host(5,20,5)), "\n"))
+    s = sk_new(host(5,12,"heliograph.pack",0))
+    app_read_slot(a,s)
+    while step(g, a[APP_DUE]) {
+        ev = g[G_EVENT]
+        if not app_event(g,a) { break }
+        # Coalesce already queued chord members before the next display.
+        # Bound the batch so continuous input cannot starve rendering.
+        if ev == E_KEY {
+            for i in 0 .. 23 {
+                more = next_event(g)
+                if more < 0 { break }
+                if more == 0 or not app_event(g,a) { log("SUNSKIP exit\n") return 0 }
+            }
+        }
+        if not g[G_FOCUS] {
+            if a[APP_DIRTY] and a[APP_COUNT] { app_present(g,a) }
+            continue
+        }
+        if now() >= a[APP_DUE] or a[APP_DIRTY] { app_frame(g,s,a) }
+    }
+    log("SUNSKIP exit\n")
+}
+
+fn app_event(g,a) {
+    ev = g[G_EVENT]
+    if ev == E_KEY {
+        if key(g,K_ESC) { return 0 }
+        if g[G_FOCUS] { app_button(a, g[G_KEY], g[G_CHAR] == SK_UP_EVENT) }
+    }
+    if ev == E_FOCUS {
+        a[APP_DOWN] = 0 a[APP_TAP] = 0 a[APP_LOADING] = 0
+        a[APP_PREVIOUS] = 0 a[APP_FRACTION] = 0 a[APP_DEBT] = 0
+        a[APP_DUE] = EVER
+        if g[G_FOCUS] { a[APP_DUE] = 0 }
+        log(join("SUNSKIP focus=",decimal(g[G_FOCUS]),"\n"))
+    }
+    if ev == E_SIZE or ev == E_THEME { a[APP_DIRTY] = 1 }
+    if ev == E_UP { g[G_ACTIVE] = 0 }
+    return 1
+}
+
+# A quick press and release between frames lasts one update. A and Left,
+# for example, remain independent when either physical key is released.
+fn app_button(a, key_, release) {
+    i = find(APP_SCANS, key_, 0)
+    if i == len(APP_SCANS) { return 0 }
+    code = 1 << i
+    if release {
+        a[APP_DOWN] = a[APP_DOWN] & (-1 - code)
+        if key_ == 38 { a[APP_LOADING] = 0 }
+    } else if (a[APP_DOWN] & code) == 0 {
+        a[APP_DOWN] = a[APP_DOWN] | code
+        a[APP_TAP] = a[APP_TAP] | code
+    }
+}
+# The first four arrows alias WASD. Space and Z share bit 4. R, P
+# and the two Enter keys occupy bits 5..7. Q E C X F L V I K J
+# occupy bits 8..17, in scan-table order. L is context sensitive.
+fn app_keys(value) {
+    bits = (value | (value >> 4)) & 15
+    if value & 768 { bits = bits | 16 }
+    if value & 12288 { bits = bits | 128 }
+    return bits | ((value >> 5) & 96) | ((value >> 6) & 261888)
+}
+# A held title L must never start yawing on the first loaded frame.
+# Only a fresh gameplay press maps to the rightward camera control.
+fn app_context(a,mask,title) {
+    if mask & 8192 {
+        if title {
+            if a[APP_DOWN] & (1 << 19) { a[APP_LOADING] = 1 }
+            return mask
+        }
+        if a[APP_LOADING] { return mask ^ 8192 }
+        return (mask ^ 8192) | 262144
+    }
+    return mask
+}
+
+# Tailorbird's desktop chooses the slot name from its child registry.
+# Sunskip receives no file path, no filesystem permission and no global
+# settings authority. Save only on F in the active court. Enter never
+# overwrites an existing record. L is a title-only request.
+fn app_read_slot(a,s) {
+    b = ask(DESK | KEPT_ << 8, nil, nil, nil)
+    a[APP_SLOT] = b
+    s[SK_SAVE] = -1
+    if kind(b) == 0 { s[SK_SAVE] = 0 }
+    if ks_valid(b) { s[SK_SAVE] = 1 }
+    log(join("SUNSKIP slot=",decimal(s[SK_SAVE]),"\n"))
+}
+fn app_slot(a,s,tapped) {
+    m = s[SK_M]
+    if tapped & 8192 and m[M_MODE] == 0 {
+        if s[SK_SAVE] != 1 { log("SUNSKIP no checkpoint\n") return 0 }
+        restored = ks_open(a[APP_SLOT])
+        if kind(restored) != 3 { s[SK_SAVE] = -1 return 0 }
+        s[SK_M] = restored
+        restored[M_PREV] = app_keys(a[APP_DOWN]) & APP_PLAY
+        sk_level(s)
+        log(join("SUNSKIP loaded clears=",decimal(restored[M_CLEAR])," gems=",decimal(mo_total(restored)),
+            " ticks=",decimal(mo_time(restored))," falls=",decimal(mo_falls(restored)),"\n"))
+        return 0
+    }
+    if not (tapped & 4096) or m[M_STAGE] != 3 or m[M_MODE] != 1 { return 0 }
+    s[SK_NOTICE] = -180
+    if s[SK_SAVE] < 0 { log("SUNSKIP checkpoint unavailable\n") return 0 }
+    b = ks_pack(m)
+    if kind(b) != 2 { log("SUNSKIP invalid checkpoint\n") return 0 }
+    old = ask(DESK | KEPT_ << 8, nil, nil, nil)
+    if not ks_matches(a[APP_SLOT],old) { log("SUNSKIP checkpoint changed\n") return 0 }
+    ok = ask(DESK | KEEP << 8, b, nil, nil)
+    if kind(ok) != 1 { log("SUNSKIP checkpoint write failed\n") return 0 }
+    stored = ask(DESK | KEPT_ << 8, nil, nil, nil)
+    if not ks_matches(b,stored) { log("SUNSKIP checkpoint differs\n") return 0 }
+    s[SK_NOTICE] = 180 s[SK_SAVE] = 1 a[APP_SLOT] = b
+    log(join("SUNSKIP saved clears=",decimal(m[M_CLEAR])," gems=",decimal(mo_total(m)),
+        " ticks=",decimal(mo_time(m))," falls=",decimal(mo_falls(m)),"\n"))
+}
+# HB03 has a limited literal table. Keep the telemetry labels together.
+data APP_TARGET = " atlas= bells= tx= tz= gx= gz="
+data APP_VECTOR = " vx= vz= home= vy= chain= beat= surge= eggs= nest= hatch= nova= takeoff= pitch= pan= tilt= peek= yaw= angle= glint= prism= carry= seals= leg= timer= news="
+data APP_CHUTE = " halos= comet= stars= lift= chdist= edge= drift= speed= push= bridge= spin="
+fn app_motion(m,c) {
+    v = list(25)
+    v[0] = m[M_VX] v[1] = m[M_VZ] v[2] = m[M_HOME] v[3] = m[M_VY]
+    v[4] = m[M_CHAIN] v[5] = m[M_BEAT] v[6] = m[M_SURGE]
+    v[7] = m[M_EGGS] v[8] = m[M_NEST] v[9] = m[M_HATCH]
+    v[10] = m[M_NOVA] v[11] = m[M_TAKEOFF]
+    v[12] = m[M_PITCH] v[13] = m[M_PAN] v[14] = m[M_TILT] v[15] = m[M_PEEK]
+    v[16] = c[3] v[17] = c[4]
+    v[18] = m[M_GLINT] v[19] = m[M_PRISM]
+    v[20] = m[M_CARRY]
+    v[21] = m[PS_SEALS] v[22] = m[PS_LEG] v[23] = m[PS_TIME] v[24] = m[PS_NEWS]
+    motion = app_fields(APP_VECTOR,v,25)
+    if m[M_STAGE] == 2 {
+        v[0] = m[CH_HALOS] v[1] = m[CH_COMET] v[2] = m[CH_STARS] v[3] = m[CH_AIR]
+        v[4] = m[CH_POS] v[5] = m[CH_EDGE] v[6] = m[CH_DRIFT] v[7] = m[CH_SPEED]
+        v[8] = m[CH_TWIST] v[9] = m[CH_BRIDGE] v[10] = m[CH_SPIN]
+        motion = join(motion,app_fields(APP_CHUTE,v,11))
+    }
+    return motion
+}
+fn app_fields(labels,v,n) {
+    start = 0
+    out = bytes(0)
+    for i in 0 .. n {
+        end = find(labels,61,start)+1
+        out = join(out,labels[start:end],decimal(v[i]))
+        start = end
+    }
+    return out
+}
+fn app_note(s,a,mask) {
+    m = s[SK_M]
+    current = mo_ledge(m, m[M_LAST])
+    goal = mo_ledge(m, smaller(m[M_LAST]+1, len(m[M_ROAD])-1))
+    motion = app_motion(m,s[SK_CAM])
+    way = join(APP_TARGET[0:7],decimal(s[SK_ATLAS]),APP_TARGET[7:14],decimal(m[M_BELLS]),
+        APP_TARGET[14:18],decimal(current[0]),APP_TARGET[18:22],decimal(current[2]),
+        APP_TARGET[22:26],decimal(goal[0]),APP_TARGET[26:30],decimal(goal[2]))
+    log(join("SUNSKIP mask=",decimal(mask)," frame=",decimal(a[APP_COUNT])," ",sk_status(s),motion,way,"\n"))
+    a[APP_LOG] = 0
+    a[APP_REPORTED] = mask
+}
+fn app_frame(g,s,a) {
+    start = now()
+    delta = 0
+    if a[APP_PREVIOUS] { delta = start - a[APP_PREVIOUS] }
+    a[APP_PREVIOUS] = start
+    # Fixed 60 Hz. Limit catch-up to ten steps after a long host stall.
+    delta = smaller(larger(delta,0),166666667)
+    fraction = a[APP_FRACTION]+smaller(delta*60,10*SECOND)
+    # Preserve distinct poses when a short host stall can be recovered
+    # with spare draw time. Bound both the backlog (three ticks) and
+    # its lifetime (six draws). Never fake a pose or reset real time.
+    steps = 1
+    if fraction >= 2*SECOND {
+        if a[APP_DEBT] < 6 and bw(g[G_REAL]) == 640 {
+            steps = larger(1, fraction/SECOND - 3)
+            a[APP_DEBT] += 1
+        } else {
+            steps = smaller(10,fraction/SECOND)
+            a[APP_DEBT] = 0
+        }
+    } else { a[APP_DEBT] = 0 }
+    while fraction >= SECOND and steps {
+        steps -= 1
+        mask = app_keys(a[APP_DOWN] | a[APP_TAP])
+        mask = app_context(a,mask,s[SK_M][M_MODE] == 0)
+        if a[APP_TAP] { app_slot(a,s,app_keys(a[APP_TAP])) }
+        a[APP_TAP] = 0
+        sk_step(s, mask & APP_PLAY)
+        a[APP_LOG] += 1
+        if (s[SK_M][M_NEST] == 2 and s[SK_M][M_FLOOR] < 0 and a[APP_LOG] >= 2) or s[SK_M][M_BEAT] == 12 or (s[SK_M][M_STAGE] == 2 and a[APP_LOG] >= 3) or mask != a[APP_REPORTED] or a[APP_LOG] >= 30 or (mask != 0 and a[APP_LOG] >= 6) { app_note(s,a,mask) }
+        fraction -= SECOND
+    }
+    a[APP_FRACTION] = fraction
+    a[APP_DUE] = start + larger(0,SECOND - fraction + 59)/60
+    r0 = now()
+    # Native mode reserves two eight-row gutters outside the image.
+    # One packed XRGB sheet is shared with the ordinary compositor.
+    # Title rendering needs the full private colour and depth allocation.
+    a[APP_DIRECT] = 0
+    full = s[SK_FULL]
+    if s[SK_SPEED] and s[SK_M][M_MODE] != 0 and (g[G_REAL] == box(0,0,640,376) or (bw(g[G_REAL]) == 1280 and bh(g[G_REAL]) >= 720)) and a[APP_RECT] and not a[APP_DIRTY] {
+        a[APP_DIRECT] = 1
+        s[SK_FULL] = a[APP_SURFACE]
+    }
+    a[APP_PLANE][C_BUF] = sk_frame(s)
+    s[SK_FULL] = full
+    r1 = now()
+    app_record(a,start,r0,r1)
+    # The native compositor normally needs about 2.5 ms. Hold early
+    # frames until 3.7 ms before the next tick. Present late ones now.
+    if a[APP_DIRECT] and bw(g[G_REAL]) == 640 {
+        until = a[APP_DUE] - 3700000
+        if r1+100000 < until { host(5,23,until) }
+    }
+    before = now()
+    completed = app_present(g,a)
+    app_commit(a,r1,before,completed)
+    if a[APP_COUNT] == 0 {
+        log(join("SUNSKIP ready ",sk_status(s),"\n"))
+        start = now()
+        a[APP_PREVIOUS] = start
+        a[APP_DUE] = start + (SECOND+59)/60
+    }
+    # System-wide telemetry, sampled sparingly. This is not a per-app
+    # memory reading. Sunskip does not request process-list permission.
+    if a[APP_COUNT]%60 == 0 {
+        m = s[SK_M]
+        log(join("SUNSKIP sample=",decimal(a[APP_COUNT])," freepages=",decimal(host(5,20,5)),
+            " clock=",decimal(mo_time(m))," total=",decimal(mo_total(m))," lost=",decimal(mo_falls(m)),"\n"))
+    }
+    a[APP_COUNT] += 1
+}
+# The kth entry describes work on frame k and the interval since frame
+# k-1. Record actual compositor return times separately from start times.
+fn app_record(a,start,r0,r1) {
+    frame_ = a[APP_COUNT]
+    if frame_ {
+        at = (frame_-1)%12*28
+        t = a[APP_TIMES]
+        set4(t,at,(start-a[APP_LAST])/1000)
+        set4(t,at+4,(r0-start)/1000)
+        set4(t,at+8,(r1-r0)/1000)
+    }
+    a[APP_LAST] = start
+}
+fn app_commit(a,ready,before,ack) {
+    end = now()
+    frame_ = a[APP_COUNT]
+    if frame_ {
+        at = (frame_-1)%12*28
+        t = a[APP_TIMES]
+        set4(t,at+12,(end-before)/1000)
+        set4(t,at+16,ack)
+        set4(t,at+20,(end-a[APP_SENT])/1000)
+        set4(t,at+24,(before-ready)/1000)
+        if frame_ % 12 == 0 {
+            row = join("SKTIME ",decimal(frame_))
+            for j in 0 .. 12 {
+                i = j*28
+                part = join(" ",decimal(get4(t,i)),",",decimal(get4(t,i+4)),",",decimal(get4(t,i+8)),",",decimal(get4(t,i+12)))
+                row = join(row,part,",",decimal(get4(t,i+16)),",",decimal(get4(t,i+20)),",",decimal(get4(t,i+24)))
+            }
+            log(join(row,"\n"))
+        }
+    }
+    a[APP_SENT] = end
+}
+# Preserve individual pixels at whole-number zooms. Scale each source row
+# once with Canary, then copy it to the other rows of that same pixel.
+fn app_integer_zoom(c, p, r, zoom) {
+    src = p[C_BUF]
+    dst = c[C_BUF]
+    out = (by(r) * c[C_WIDE] + bx(r)) * 4
+    n = bw(r) * 4
+    pitch = c[C_WIDE] * 4
+    delta = 65536 / zoom
+    k = delta / 2 | delta << 32
+    for row in 0 .. 360 {
+        i = row * 2560
+        line = dst[out:out+n]
+        host(5, "scale_near", line, src[i:i+2560], k)
+        out += pitch
+        for copy_ in 1 .. zoom { paste(dst, out, line) out += pitch }
+    }
+}
+# Letterbox without stretching the model. A 640 x 360 client gets an exact
+# copy. Fractional scales use the OS's interpolating scaler in the Hall.
+fn app_present(g, a) {
+    c = plain(g[G_C])
+    w = bw(c[C_SIZE])
+    h = bh(c[C_SIZE])
+    if w < 1 or h < 1 { return 0 }
+    x = smaller(w, h * 16 / 9)
+    y = smaller(h, w * 9 / 16)
+    if x < 1 or y < 1 { return 0 }
+    top = (h - y) / 2
+    if h - y >= 8 { top = smaller(top,h-y-8) }
+    r = box((w - x) / 2, top, x, y)
+    # Paint the borders once after a resize, then present directly into
+    # this window's existing screen picture. A native window uses
+    # packed rows. Other sizes use the screen pitch.
+    g[G_ROW] = a[APP_PITCH]
+    if w == 640 and h == 376 { g[G_ROW] = 640 }
+    fresh = a[APP_RECT] != r or a[APP_DIRTY]
+    wide = w == 1280 and h >= 720
+    if not wide {
+        if fresh { blank(g, 0x0d1418) }
+        else if not a[APP_DIRECT] { c = canvas(g[G_PICTURE], g[G_ROW], w, h) }
+    }
+    a[APP_RECT] = r
+    p = a[APP_PLANE]
+    if wide {
+        # The display service consumes the same 640×360 packed surface
+        # and expands into the backing store, saving one 3.52 MiB copy.
+        if not a[APP_DIRECT] {
+            if host(5,"sun_copy",a[APP_SURFACE],p[C_BUF],640 | 640 << 16 | 640 << 32 | 360 << 48) != 1 { stop("Window size") }
+        }
+    } else if x == 640 and y == 360 and a[APP_DIRECT] and not fresh {
+        # Renderer already wrote the packed surface. No copy required.
+    } else if x == 640 and y == 360 {
+        dst = c[C_BUF]
+        k = c[C_WIDE] | 640 << 16 | 640 << 32 | 360 << 48
+        at = (by(r)*c[C_WIDE] + bx(r))*4
+        if host(5,"sun_copy",dst[at:len(dst)],p[C_BUF],k) != 1 { stop("Window pitch") }
+    } else if x == 1280 and y == 720 {
+        dst = c[C_BUF]
+        k = c[C_WIDE] | 640 << 16 | 360 << 32
+        at = (by(r)*c[C_WIDE] + bx(r))*4
+        if host(5, "helio_twice", dst[at:len(dst)], p[C_BUF], k) != 1 { stop("Display size") }
+    } else if x % 640 == 0 and y == x / 640 * 360 {
+        app_integer_zoom(c, p, r, x / 640)
+    } else {
+        stretch(c, p, r, list_of4(0, 0, (640 << 16) / x, (360 << 16) / y))
+    }
+    a[APP_DIRTY] = 0
+    if fresh {
+        if wide { ask(SCREEN | SHOW << 8, g[G_WINDOW], nil, 0) }
+        else { show(g) }
+        return 0
+    }
+    # Mode 2 commits pending content and acknowledges the compositor
+    # before the game can reuse its sheet. An ordinary show replies 1.
+    ack = ask(SCREEN | SHOW << 8, g[G_WINDOW], r, 2)
+    if kind(ack) == 1 and (ack == 2 or ack == 3) { return ack-1 }
+    return 0
+}

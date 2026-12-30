@@ -1,0 +1,18 @@
+image 26dc2c8cbc5cf65bfb3ce7f1d8786b708352d30bd7f683f060db1bc0b6889464 desktop 1280x800
+capture launcher
+capture start
+capture title
+ok ret {'mask': 128, 'frame': 64, 'stage': 4, 'mode': 1, 'x': 0, 'y': 0, 'z': -2500, 'orbit': 0, 'zoom': 0, 'clears': 0, 'floor': 7, 'air': 1, 'last': 7, 'gems': 0, 'falls': 0, 'tick': 1, 'vx': 0, 'vz': 0, 'home': 7, 'vy': 0, 'chain': 0, 'beat': 0, 'surge': 0, 'eggs': 0, 'nest': 0, 'hatch': 0, 'nova': 0, 'takeoff': 0, 'pitch': 0, 'pan': 0, 'tilt': 0, 'peek': 0, 'yaw': 0, 'angle': -29, 'glint': 0, 'prism': 0, 'carry': 0, 'seals': 0, 'leg': 0, 'timer': 0, 'news': 0, 'atlas': 0, 'bells': 0, 'tx': 0, 'tz': -2000, 'gx': 2000, 'gz': -2000}
+ok start {'mask': 0, 'frame': 67, 'stage': 4, 'mode': 1, 'x': 0, 'y': 0, 'z': -2500, 'orbit': 0, 'zoom': 0, 'clears': 0, 'floor': 7, 'air': 1, 'last': 7, 'gems': 0, 'falls': 0, 'tick': 4, 'vx': 0, 'vz': 0, 'home': 7, 'vy': 0, 'chain': 0, 'beat': 0, 'surge': 0, 'eggs': 0, 'nest': 0, 'hatch': 0, 'nova': 0, 'takeoff': 0, 'pitch': 0, 'pan': 0, 'tilt': 0, 'peek': 0, 'yaw': 0, 'angle': -29, 'glint': 0, 'prism': 0, 'carry': 0, 'seals': 0, 'leg': 0, 'timer': 0, 'news': 0, 'atlas': 0, 'bells': 0, 'tx': 0, 'tz': -2000, 'gx': 2000, 'gz': -2000}
+capture hub
+ok start diagonals {'mask': 327684, 'frame': 98, 'stage': 4, 'mode': 1, 'x': 36, 'y': 0, 'z': -2308, 'orbit': 44, 'zoom': 0, 'clears': 0, 'floor': 7, 'air': 1, 'last': 7, 'gems': 0, 'falls': 0, 'tick': 35, 'vx': 10, 'vz': 37, 'home': 7, 'vy': 0, 'chain': 0, 'beat': 0, 'surge': 0, 'eggs': 0, 'nest': 0, 'hatch': 0, 'nova': 0, 'takeoff': 0, 'pitch': -22, 'pan': 8, 'tilt': -4, 'peek': 0, 'yaw': 44, 'angle': -51, 'glint': 0, 'prism': 0, 'carry': 0, 'seals': 0, 'leg': 0, 'timer': 0, 'news': 0, 'atlas': 0, 'bells': 0, 'tx': 0, 'tz': -2000, 'gx': 2000, 'gz': -2000}
+takeoffs 4 flaps 3 airborne intervals with position and both angles changing 65
+timing airtime-native-0 104 406 41 343 seconds 5.049272 frames/s 59.81 ticks/s 59.81
+angle range -110 -16 both changed in 72 of 72 successive observation intervals, pitch transitions 0
+takeoffs 3 flaps 4 airborne intervals with position and both angles changing 63
+timing airtime-native-1 412 716 349 653 seconds 5.081401 frames/s 59.83 ticks/s 59.83
+angle range -110 -18 both changed in 69 of 69 successive observation intervals, pitch transitions 0
+takeoffs 4 flaps 3 airborne intervals with position and both angles changing 62
+timing airtime-native-2 722 1027 659 964 seconds 5.100674 frames/s 59.80 ticks/s 59.80
+angle range -110 -16 both changed in 70 of 70 successive observation intervals, pitch transitions 0
+PASS airtime

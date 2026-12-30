@@ -1,0 +1,24 @@
+fn dims(dp,sp,w,h) { return dp | sp << 16 | w << 32 | h << 48 }
+fn main() {
+    for w in 1 .. 99 {
+        d = w+5
+        s = w+7
+        out = bytes(4*(d*2+w+2))
+        src = bytes(4*(s*2+w+2))
+        for i in 0 .. len(src)/4 { set4(src,i*4,100+i) }
+        for i in 0 .. len(out)/4 { set4(out,i*4,0x7ffeffff) }
+        a = out[4:len(out)-4]
+        b = src[4:len(src)-4]
+        if host(5,"sun_copy",a,b,dims(d,s,w,0)) or host(5,"sun_copy",a,b,dims(d,s,0,3)) or host(5,"sun_copy",a,b,dims(d,w-1,w,3)) or host(5,"sun_copy",a,b,dims(w-1,s,w,3)) { stop("bad geometry") }
+        if host(5,"sun_copy",a,b,dims(d,s,w,4)) or host(5,"sun_copy",a[0:len(a)-4],b,dims(d,s,w,3)) or host(5,"sun_copy",a,b[0:len(b)-4],dims(d,s,w,3)) { stop("short buffer") }
+        for i in 0 .. len(out)/4 { if get4(out,i*4) != 0x7ffeffff { stop("partial write") } }
+        if host(5,"sun_copy",a,b,dims(d,s,w,3)) != 1 { stop("good geometry") }
+        for i in 0 .. len(out)/4 {
+            v = 0x7ffeffff
+            if i and (i-1)%d < w { v = 101+(i-1)/d*s+(i-1)%d }
+            if get4(out,i*4) != v { stop("bad pixel") }
+        }
+        for i in 0 .. len(src)/4 { if get4(src,i*4) != 100+i { stop("changed source") } }
+    }
+    return "PASS sun_copy widths 1-98, unaligned vectors, separate row strides, tails, outer guards and invalid extents\n"
+}

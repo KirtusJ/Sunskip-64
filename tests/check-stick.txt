@@ -1,0 +1,146 @@
+# Control-response tests on the game model. See check-stick-view.sh
+# for projected position and camera increments in the actual renderer.
+use motion,spiral
+const LOOK_UP = 32768
+const LOOK_DOWN = 65536
+const LOOK_LEFT = 131072
+const LOOK_RIGHT = 262144
+fn expect(label,v,w) {
+    if v != w { stop(label," observed ",decimal(v)," expected ",decimal(w)) }
+}
+fn hold(m,b,t) { for i in 0 .. t { mo_step(m,b) } }
+fn start_room(stage,lens) {
+    m = mo_new()
+    if stage != 3 {
+        m[M_CLEAR] = 7
+        m[M_X] = (stage-1)*3200 m[M_Z] = 3800
+        if stage == 4 { m[M_X] = 0 m[M_Z] = -3800 }
+        m[M_Y] = 270 m[M_VY] = 4
+    }
+    mo_step(m,128)
+    mo_step(m,0)
+    hold(m,0,1)
+    for i in 0 .. lens { mo_step(m,1024) mo_step(m,0) }
+    expect("entered room",m[M_STAGE],stage)
+    expect("lens",m[M_ZOOM],lens)
+    return m
+}
+fn headings() {
+    for i in 0 .. 1024 {
+        x = mo_speed(i)
+        z = mo_speed(i+256)
+        expect("yaw reflection",mo_speed(-i),-x)
+        expect("reverse",mo_speed(i+512),-x)
+        expect("quarter turn",mo_speed(256-i),z)
+        q = x*x+z*z
+        if q < 1100 or q > 1225 { stop("Direction norm") }
+    }
+    put("PASS 1024 headings with reflection, rotation, and 33 to 35 heading basis\n")
+}
+fn response(m) {
+    for t in 1 .. 5 {
+        mo_step(m,LOOK_RIGHT+LOOK_DOWN)
+        expect("yaw ramp",m[M_PAN],2*t)
+        expect("pitch ramp",m[M_TILT],-t)
+        expect("yaw integral",m[M_ORBIT],t*(t+1))
+        expect("pitch integral",m[M_PITCH],-t*(t+1)/2)
+    }
+    for t in 1 .. 9 {
+        mo_step(m,LOOK_LEFT+LOOK_UP)
+        expect("yaw reversal",m[M_PAN],8-2*t)
+        expect("pitch reversal",m[M_TILT],t-4)
+    }
+    expect("yaw after reversal",m[M_ORBIT],12)
+    expect("pitch after reversal",m[M_PITCH],-6)
+    mo_step(m,491520)
+    expect("both directions brake yaw",m[M_PAN],-4)
+    expect("both directions brake pitch",m[M_TILT],2)
+    hold(m,0,12)
+    expect("released yaw",m[M_ORBIT],8)
+    expect("released pitch",m[M_PITCH],-4)
+    hold(m,LOOK_UP+LOOK_RIGHT,40)
+    expect("upper stop",mo_base(m)+m[M_PITCH],-7)
+    yaw = m[M_ORBIT]
+    hold(m,LOOK_DOWN+LOOK_RIGHT,128)
+    expect("one revolution",m[M_ORBIT],yaw)
+    expect("lower stop",mo_base(m)+m[M_PITCH],-133)
+    mo_step(m,0)
+    expect("coast once",m[M_ORBIT],(yaw+4) & 1023)
+    mo_step(m,0)
+    expect("coast ends",m[M_PAN],0)
+    mo_step(m,128) hold(m,0,40)
+    expect("reset pitch",m[M_PITCH],0)
+    expect("reset complete",m[M_LEVEL],0)
+    hold(m,LOOK_LEFT+LOOK_UP,7)
+    yaw = m[M_ORBIT]
+    mo_step(m,512+LOOK_LEFT)
+    expect("octant overrides pan",m[M_PAN],0)
+    hold(m,0,15)
+    expect("octant finishes",m[M_ORBIT],(yaw+128) & 1023)
+    mo_step(m,32)
+    expect("retry pitch",m[M_PITCH],0)
+    expect("retry yaw",m[M_ORBIT],0)
+    expect("retry tilt",m[M_TILT],0)
+}
+fn check_look() {
+    for stage in 0 .. 5 {
+        if stage == 2 { continue }
+        for lens in 0 .. 3 { response(start_room(stage,lens)) }
+    }
+    put("PASS 4 rooms x 3 lenses, both-axis acceleration, reversals, opposing keys, stops, cruise orbit, recentre, octant override and retry\n")
+}
+# Exercise all eight movement directions and four diagonals on the
+# camera. Reverse both camera axes and cut across the bird's trajectory.
+# A matched control uses identical horizontal inputs with zero pitch.
+fn coupled(dir,pair,lens) {
+    a = start_room(3,lens)
+    b = start_room(3,lens)
+    a[M_Z] = 0 b[M_Z] = 0
+    for t in 0 .. 91 {
+        h = SP_COMPASS[(dir+2*(t/18)) & 7]
+        if t == 0 or t == 27 { h += 16 }
+        if ((pair+t/23) & 1) { h += LOOK_LEFT }
+        else { h += LOOK_RIGHT }
+        p = LOOK_UP
+        if ((pair/2+t/17) & 1) { p = LOOK_DOWN }
+        mo_step(a,h+p)
+        mo_step(b,h)
+        for j in 0 .. 7 { expect("pitch independence",a[j],b[j]) }
+        expect("yaw independence",a[M_ORBIT],b[M_ORBIT])
+        if t == 52 { expect("coupled peak",a[M_Y],1405) }
+        if t < 90 { expect("air",a[M_FLOOR],-1) }
+    }
+    if a[M_FLOOR] < 0 { stop("No landing") }
+}
+fn stick_flight() {
+    for lens in 0 .. 3 {
+        for dir in 0 .. 8 {
+            for pair in 0 .. 4 { coupled(dir,pair,lens) }
+        }
+    }
+    put("PASS 96 double jumps paired with level controls, 8 directions x 4 camera diagonals x 3 lenses, repeated cuts and reversals\n")
+}
+fn stick_climb() {
+    m = mo_new()
+    n = 0
+    for t in 0 .. 300 {
+        k = stick_keys(t)
+        yaw = m[M_ORBIT] pitch = m[M_PITCH]
+        mo_step(m,k)
+        if t >= 66 and t <= 260 {
+            if not (k & 15) or not (k & 393216) or not (k & 98304) { stop("Missing an axis") }
+            if m[M_X] <= -4800 or m[M_Z] >= 3800 { stop("Boundary assist") }
+            expect("spiral carry",m[M_CARRY],4+4*(t>=112)+4*(t>=166)+4*(t>=202))
+            if m[M_FLOOR] < 0 and m[M_ORBIT] != yaw and m[M_PITCH] != pitch { n += 1 }
+        }
+        if t == 108 { expect("west low",m[M_FLOOR],25) }
+        if t == 161 { expect("west mid",m[M_FLOOR],26) }
+        if t == 166 { expect("triple",m[M_CHAIN],3) }
+        if t == 202 { expect("wing",m[M_AIR],0) }
+        if t == 260 { expect("bell",m[M_CHIME],120) }
+    }
+    expect("west high",m[M_FLOOR],27)
+    if n < 160 { stop("Insufficient paired motion") }
+    put("PASS west bell spiral, 195 updates with movement and both look axes held, ",decimal(n)," airborne with simultaneous yaw and pitch offset changes\n")
+}
+fn main() { headings() check_look() stick_flight() stick_climb() }

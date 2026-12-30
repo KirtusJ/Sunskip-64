@@ -1,0 +1,90 @@
+# At each actual chase pose, draw the track, pickups and avatar, then
+# render the same avatar into a cleared depth buffer. Count successful
+# depth writes for both. This metric includes overdraw within the rider.
+# It does not measure final visible pixels or real guest frame timing.
+use sun,chutecheckpilot
+fn ch_actor_writes(a,s,m) {
+    before = get4(hg_counts(s),32)
+    sk_actor(a,m,s)
+    return get4(hg_counts(s),32)-before
+}
+fn ch_view(a,m,s,stats) {
+    s[10] = a[SK_SMALL]
+    hg_camera(s[9],320,180)
+    set4(s[9],8,305)
+    paste(s[10],230400,a[SK_GLASS])
+    ch_draw(s,a[SK_CAM],a[SK_ISLES],m)
+    c = hg_counts(s)
+    tris = get4(c,0)
+    stats[0] += 1
+    stats[1] += tris
+    if tris > stats[2] { stats[2] = tris }
+    stats[3] += get4(c,28)
+    stats[4] += get4(c,32)
+    sk_objects(a,m,s)
+    seen = ch_actor_writes(a,s,m)
+    paste(s[10],230400,a[SK_GLASS])
+    full = ch_actor_writes(a,s,m)
+    if full == 0 { stop("Rider entirely outside camera") }
+    ratio = 1000*seen/full
+    if ratio < stats[5] { stats[5] = ratio stats[6] = m[M_TICK] }
+    if ratio < 700 { stop("Severe rider occlusion") }
+    if tris >= 400 { stop("Tile budget exceeded") }
+}
+fn ch_summary(q) {
+    n = q[0]
+    put(decimal(n)," ",decimal(q[1]/n)," ",decimal(q[2])," ",decimal(q[3]/n)," ",decimal(q[4]/n)," ",decimal(q[5])," ",decimal(q[6]),"\n")
+}
+fn main(pack,branch,lens,pan) {
+    a = sk_new(pack)
+    m = a[SK_M]
+    ch_start_room(m)
+    # Routes 8–10 start with a genuine three-lantern finish and retry.
+    # Only the following descent contributes to the measured statistics.
+    route = number(branch)
+    if route >= 8 {
+        for i in 0 .. 1722 { mo_step(m,ch_lantern(m)) }
+        if m[M_MODE] != 3 or not m[CH_ESCORT] { stop("Kites not earned") }
+        mo_step(m,32)
+        if not m[CH_ESCORT] or m[CH_LIGHTS] { stop("Escort reset") }
+        if route == 8 { route = 4 }
+        else { route -= 3 }
+    }
+    m[M_ZOOM] = number(lens)
+    sk_level(a)
+    q = list(7)
+    for k in 0 .. 7 { q[k] = 0 }
+    q[5] = 1000
+    rear = 0
+    for i in 0 .. 2400 {
+        if i {
+            keys = ch_pilot(m)
+            if route == 1 { keys = ch_fork(m) }
+            if route == 2 or route == 3 { keys = ch_outside(m,route-1) }
+            if route == 4 { keys = ch_eclipse(m) }
+            if route == 5 { keys = ch_sunburst(m) }
+            if route == 6 { keys = ch_comet_line(m) }
+            if route == 7 { keys = ch_lantern(m) }
+            sk_step(a,keys | number(pan))
+        }
+        c = a[SK_CAM]
+        if c[3] != ((m[M_ORBIT]+m[M_PEEK]) & 1023) { stop("Orbit ignored") }
+        if c[4] < -133 or c[4] > -7 { stop("Pitch out of bounds") }
+        if m[M_PEEK] >= 488 or m[M_PEEK] <= -488 { rear = 1 }
+        ch_view(a,m,a[SK_SCENE],q)
+        if m[M_MODE] == 3 {
+            if m[M_FALLS] or (route < 2 and m[M_GEMS] != 13-route) { stop("View pilot lost the race") }
+            if route == 4 and ch_medal(m) != 5 { stop("No eclipse") }
+            if (route == 5 or route == 6) and not m[CH_COMET] { stop("No comet") }
+            if route == 6 and ch_medal(m) != 6 { stop("No solstice") }
+            if route == 7 and (m[CH_LIGHTS] != 7 or not m[CH_ESCORT]) { stop("No lanterns") }
+            if number(pan) & 393216 and not rear { stop("Rear view missing") }
+            if number(pan) & 32768 and m[M_PITCH] <= 0 { stop("Tilt up missing") }
+            if number(pan) & 65536 and m[M_PITCH] >= 0 { stop("Tilt down missing") }
+            put(branch," ",lens," ",pan," ")
+            ch_summary(q)
+            return 0
+        }
+    }
+    stop("No finish")
+}

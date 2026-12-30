@@ -1,0 +1,62 @@
+# Rime Crown wind crossing. Compare one-tap, sustained orbit and straight lines.
+use motion
+fn _start() {
+    m = mo_new()
+    m[M_CLEAR] = 1 m[M_Z] = 3800 m[M_Y] = 270 m[M_VY] = 4
+    mo_step(m,128)
+    if m[M_STAGE] != 1 { stop("Fixture setup") }
+    return m
+}
+fn _gust(m,tap,run,flap) {
+    x = run[1] z = run[2]
+    p = mo_ledge(m,10)
+    m[M_X] = p[0]+x m[M_Y] = p[1] m[M_Z] = p[2]+z
+    m[M_FLOOR] = 10 m[M_LAST] = 10 m[M_AIR] = 1
+    m[M_VX] = 0 m[M_VY] = 0 m[M_VZ] = 0 m[M_PREV] = 0
+    m[M_STAGE] = 1 m[M_MODE] = 1 m[M_COYOTE] = 0
+    m[M_FORM] = 0 m[M_WIND] = 0 m[M_BUFFER] = 0
+    m[M_AIM] = 0 m[M_ORBIT] = 0 m[M_TURN] = 0
+    mo_step(m,128)
+    for t in 0 .. 15 { mo_step(m,0) }
+    if m[M_ORBIT] != 128 { stop("Wrong map direction") }
+    for t in 0 .. run[0] { mo_step(m,16388) }
+    mo_step(m,16404)
+    if m[M_FORM] != 2 { stop("Not soaring") }
+    for t in 1 .. 120 {
+        mask = 16388
+        if t == flap { mask += 16 }
+        if tap > 0 and t >= tap and t < tap+run[3] { mask += 256 }
+        mo_step(m,mask)
+        if m[M_FLOOR] >= 0 {
+            if m[M_FLOOR] == 11 { return 1 }
+            return 0
+        }
+    }
+    return 0
+}
+fn main() {
+    m = _start()
+    put("run\tflap\taim_none\taim_early\taim_same\taim_late\thold18\thold22\thold26\n")
+    for run in 6 .. 15 {
+        for flap in 18 .. 37 {
+            wins = list(7)
+            for i in 0 .. 7 { wins[i] = 0 }
+            for dx in 0 .. 3 {
+                for dz in 0 .. 3 {
+                    grid = list(4) grid[0] = run grid[1] = (dx-1)*180 grid[2] = (dz-1)*180
+                    grid[3] = 1
+                    wins[0] = wins[0]+_gust(m,0,grid,flap)
+                    wins[1] = wins[1]+_gust(m,flap-5,grid,flap)
+                    wins[2] = wins[2]+_gust(m,flap,grid,flap)
+                    wins[3] = wins[3]+_gust(m,flap+5,grid,flap)
+                    grid[3] = 18 wins[4] = wins[4]+_gust(m,flap,grid,flap)
+                    grid[3] = 22 wins[5] = wins[5]+_gust(m,flap,grid,flap)
+                    grid[3] = 26 wins[6] = wins[6]+_gust(m,flap,grid,flap)
+                }
+            }
+            put(decimal(run),"\t",decimal(flap))
+            for k in 0 .. 7 { put("\t",decimal(wins[k])) }
+            put("\n")
+        }
+    }
+}

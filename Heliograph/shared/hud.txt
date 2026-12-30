@@ -1,0 +1,157 @@
+# The native PCP OS lab's 5 x 7 type, from src/ink.rs. Each row has bit 4 at the left.
+# XRGB words are little-endian. Draw into the first page only, never into depth.
+data HG_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/-.+"
+data HG_GLYPH_ROWS =
+    0e 11 11 1f 11 11 11 1e 11 11 1e 11 11 1e 0e 11 10 10 10 11 0e 1e 11 11 11 11 11 1e
+    1f 10 10 1e 10 10 1f 1f 10 10 1e 10 10 10 0e 11 10 17 11 11 0f 11 11 11 1f 11 11 11
+    1f 04 04 04 04 04 1f 07 02 02 02 12 12 0c 11 12 14 18 14 12 11 10 10 10 10 10 10 1f
+    11 1b 15 15 11 11 11 11 19 19 15 13 13 11 0e 11 11 11 11 11 0e 1e 11 11 1e 10 10 10
+    0e 11 11 11 15 12 0d 1e 11 11 1e 14 12 11 0f 10 10 0e 01 01 1e 1f 04 04 04 04 04 04
+    11 11 11 11 11 11 0e 11 11 11 11 11 0a 04 11 11 11 15 15 15 0a 11 11 0a 04 0a 11 11
+    11 11 0a 04 04 04 04 1f 01 02 04 08 10 1f 0e 11 13 15 19 11 0e 04 0c 04 04 04 04 0e
+    0e 11 01 02 04 08 1f 1e 01 01 0e 01 01 1e 02 06 0a 12 1f 02 02 1f 10 10 1e 01 01 1e
+    0e 10 10 1e 11 11 0e 1f 01 02 04 08 08 08 0e 11 11 0e 11 11 0e 0e 11 11 0f 01 01 0e
+    01 01 02 04 08 10 10 00 00 00 1f 00 00 00 00 00 00 00 00 0c 0c 00 04 04 1f 04 04 00
+
+const HG_PAPER = 0xf3f0e6
+const HG_MIST = 0xabc2c3
+const HG_AMBER = 0xf1aa57
+const HG_INK = 0x10181c
+
+# Packed origin and scale keep text calls within Humboldt's four-argument limit.
+fn hg_type(x, y, scale) { return x | y << 16 | scale << 32 }
+fn hg_caption(frame, at, value, colour) {
+    x = at & 65535
+    y = at >> 16 & 65535
+    z = at >> 32
+    if z < 1 or z > 3 or y + 7 * z > 360 { return 0 }
+    for i in 0 .. len(value) {
+        if x + 5 * z > 640 { return 0 }
+        glyph = find(HG_GLYPHS, value[i], 0)
+        if glyph < len(HG_GLYPHS) {
+            for j in 0 .. 7 {
+                row = HG_GLYPH_ROWS[glyph * 7 + j]
+                p = ((y + j * z) * 640 + x) * 4
+                for col in 0 .. 5 {
+                    if row & (16 >> col) != 0 {
+                        if z == 1 { set4(frame,p,colour) }
+                        else { hg_block(frame,p,z,colour) }
+                    }
+                    p += 4 * z
+                }
+            }
+        }
+        x += 6 * z
+    }
+}
+fn hg_block(frame, p, z, colour) {
+    if z == 2 {
+        pair = colour | (colour << 32)
+        set8(frame,p,pair)
+        set8(frame,p+2560,pair)
+        return 0
+    }
+    for row in 0 .. z {
+        for col in 0 .. z { set4(frame, p + col * 4, colour) }
+        p += 2560
+    }
+}
+
+# Fill len pixels from pixel offset p, by doubling the written run each pass.
+fn hg_line(frame, p, n, colour) {
+    if n <= 0 { return 0 }
+    p *= 4
+    set4(frame, p, colour)
+    end = p + n * 4
+    done = p + 4
+    while done < end {
+        size = done - p
+        if size > end - done { size = end - done }
+        paste(frame, done, frame[p : p + size])
+        done += size
+    }
+}
+fn hg_material(id) {
+    if id == 1 { return "JADE" }
+    if id == 2 { return "TITANIUM" }
+    return "GOLD"
+}
+fn hg_colour(id) {
+    if id == 1 { return 0x6de0c0 }
+    if id == 2 { return 0xb6c9e6 }
+    return HG_AMBER
+}
+fn hg_title(frame, state) {
+    accent = hg_colour(state[2])
+    for row in 0 .. 14 { hg_line(frame, (20 + row) * 640 + 21, 4, accent) }
+    hg_caption(frame, hg_type(33, 20, 2), "HELIOGRAPH", HG_PAPER)
+    hg_caption(frame, hg_type(22, 61, 1), "MATERIAL STUDY", HG_MIST)
+    hg_caption(frame, hg_type(22, 77, 3), hg_material(state[2]), HG_PAPER)
+    hg_caption(frame, hg_type(22, 107, 1), "TORUS KNOT", HG_MIST)
+    for i in 0 .. 3 {
+        y = 127
+        if state[2] == i { y = 124 }
+        for j in y .. 129 { hg_line(frame, j * 640 + i * 20 + 22, 15, hg_colour(i)) }
+    }
+}
+fn hg_mode(n) {
+    if n == 1 { return "STUDIO" }
+    if n == 2 { return "GALLERY LOW" }
+    if n == 3 { return "GALLERY MID" }
+    if n == 4 { return "GALLERY FULL" }
+    if n == 5 { return "STUDIO FULL" }
+    return "GALLERY AUTO"
+}
+fn hg_hint(frame, x, k, action) {
+    hg_caption(frame, hg_type(x, 347, 1), k, HG_PAPER)
+    hg_caption(frame, hg_type(x + 6 * len(k) + 6, 347, 1), action, HG_MIST)
+}
+fn hg_footer(frame, state) {
+    hg_line(frame, 325 * 640, 35 * 640, HG_INK)
+    accent = hg_colour(state[2])
+    width = 36
+    if state[4] == 1 { width = (state[5] + 1) * 600 / 252 accent = HG_AMBER }
+    if state[4] == 2 { width = (state[5] + 1) * 600 / 72 accent = HG_AMBER }
+    if width > 600 { width = 600 }
+    hg_line(frame, 325 * 640 + 20, width, accent)
+    hg_line(frame, 326 * 640 + 20, width, accent)
+    hg_hint(frame, 20, "1-6", "SCENES")
+    hg_hint(frame, 106, "M", "MATERIAL")
+    hg_hint(frame, 192, "SPACE", "HOLD")
+    hg_hint(frame, 278, "ARROWS", "ROTATE")
+    hg_hint(frame, 381, "B", "BENCH")
+    hg_hint(frame, 450, "R", "RESOLUTION")
+    hg_hint(frame, 573, "ESC", "EXIT")
+}
+fn hg_metrics(frame, counts) {
+    hg_caption(frame, hg_type(142, 333, 1), "TRIANGLES", HG_MIST)
+    hg_caption(frame, hg_type(202, 333, 1), decimal(get4(counts, 4)), HG_PAPER)
+    hg_caption(frame, hg_type(274, 333, 1), "HIT A PIXEL", HG_MIST)
+    hg_caption(frame, hg_type(346, 333, 1), decimal(get4(counts, 20)), HG_PAPER)
+}
+fn hg_time(frame, ms) {
+    if ms < 1 { return 0 }
+    value = join(decimal(ms), " MS")
+    hg_caption(frame, hg_type(621 - len(value) * 6, 333, 1), value, HG_MIST)
+}
+fn hg_hud(frame, state, counts) {
+    if len(frame) < 640 * 360 * 4 or len(counts) < 36 { stop("Heliograph HUD requires a complete frame and counters") }
+    if state[0] == 1 or state[0] == 5 { hg_title(frame, state) }
+    hg_footer(frame, state)
+    hg_caption(frame, hg_type(20, 333, 1), join("0", decimal(state[0]), " / ", hg_mode(state[0])), hg_colour(state[2]))
+    hg_metrics(frame, counts)
+    label = "PLAYING"
+    if state[3] { label = "PAUSED" }
+    if state[4] == 1 { label = join("BENCH ", decimal(state[5] + 1), "/252") }
+    hg_caption(frame, hg_type(436, 333, 1), label, HG_PAPER)
+    hg_time(frame, state[6])
+}
+fn hg_probe_hud(frame, state, dimensions) {
+    if len(frame) < 640 * 360 * 4 { stop("Heliograph preview is incomplete") }
+    hg_footer(frame, state)
+    hg_caption(frame, hg_type(20, 333, 1), "RESOLUTION PROBE", HG_AMBER)
+    hg_caption(frame, hg_type(142, 333, 1), join(decimal(dimensions & 65535), " X ", decimal(dimensions >> 16)), HG_PAPER)
+    hg_caption(frame, hg_type(274, 333, 1), "640 X 360 PREVIEW", HG_MIST)
+    hg_caption(frame, hg_type(436, 333, 1), join("FRAME ", decimal(state[5] + 1), "/72"), HG_PAPER)
+    hg_time(frame, state[6])
+}

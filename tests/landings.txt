@@ -1,0 +1,38 @@
+# Landmark measurements for Lattice Atlas. Emit one record per island,
+# on entry for the launch pad and at first contact for the others.
+use flight2
+fn _row(m,i,call) {
+    p = mo_ledge(m,i)
+    put(decimal(m[M_STAGE]),"\t",decimal(i),"\t",decimal(call),"\t",decimal(m[M_TICK]),"\t",decimal(mo_time(m)),"\t")
+    put(decimal(p[8]),"\t",decimal(p[1]),"\t",decimal(p[9]),"\t",decimal(p[3]),"\t")
+    put(decimal(p[5]),"\t",decimal(p[7]),"\t",decimal(p[10]),"\t")
+    put(decimal(p[0]),"\t",decimal(p[2]),"\t",decimal(m[M_X]),"\t",decimal(m[M_Z]),"\t",decimal(m[M_ORBIT]),"\n")
+}
+fn main() {
+    put("stage\tid\tcall\ttick\tactive\tx\ty\tz\thalfwidth\trole\tsurface\taxis\tdeck_x\tdeck_z\tfoot_x\tfoot_z\tyaw\n")
+    m = mo_new()
+    count = 0
+    for i in 1 .. 5000 {
+        before = m[M_STAGE]
+        prev = m[M_LAST]
+        mo_step(m,mo_encore(m))
+        if m[M_STAGE] != 3 and (m[M_STAGE] != before or prev != m[M_LAST]) {
+            _row(m,m[M_LAST],i)
+            count += 1
+        }
+        if m[M_STAGE] == 4 and m[M_MODE] == 4 {
+            if count != 48 { stop("Expected four launches and 44 destinations") }
+            for j in 0 .. FL_CODA {
+                was = m[M_FLOOR]
+                mo_step(m,mo_bell_demo(j))
+                if was < 0 and m[M_FLOOR] >= 25 {
+                    _row(m,m[M_FLOOR],i+j+1)
+                    count += 1
+                }
+            }
+            if count != 54 or m[M_BELLS] != 3 { stop("Missing bell climb") }
+            return 0
+        }
+    }
+    stop("Incomplete map")
+}

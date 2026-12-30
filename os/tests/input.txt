@@ -1,0 +1,44 @@
+# The two physical directional groups overlap on the first four bits.
+# Space and Z both jump. The numeric keypad and regular Enter confirm.
+data PHYSICAL = 1e 20 11 1f cb cd c8 d0 39 2c 13 19 1c 9c 10 12 2e 2d 21 26 2f 17 25 24
+fn main() {
+    if APP_SCANS != PHYSICAL or SS_SCAN != PHYSICAL { stop("Key map mismatch") }
+    for state in 0 .. 16777216 {
+        dirs = (state | (state >> 4)) & 15
+        jump = ((state | (state >> 1)) >> 8) & 1
+        confirm = ((state | (state >> 1)) >> 12) & 1
+        retry_pause = (state >> 5) & 96
+        extended = ((state >> 14) % 1024) * 256
+        wanted = dirs + 16*jump + retry_pause + 128*confirm + extended
+        if app_keys(state) != wanted { stop("Held state failed at ",decimal(state)) }
+    }
+    a = list(20) a[APP_LOADING] = 0
+    for key_ in 0 .. 256 {
+        a[APP_DOWN] = 0 a[APP_TAP] = 0
+        n = find(PHYSICAL, key_, 0)
+        wanted = 0
+        if n < len(PHYSICAL) { wanted = 1 << n }
+        app_button(a, key_, 0)
+        if a[APP_DOWN] != wanted or a[APP_TAP] != wanted { stop("press") }
+        app_button(a, key_, 1)
+        if a[APP_DOWN] != 0 or a[APP_TAP] != wanted { stop("short tap") }
+        app_button(a, key_, 0)
+        a[APP_TAP] = 0
+        app_button(a, key_, 0)
+        if a[APP_DOWN] != wanted or a[APP_TAP] != 0 { stop("repeat") }
+        app_button(a, key_, 1)
+        if a[APP_DOWN] or a[APP_TAP] { stop("release") }
+    }
+    app_button(a,38,0)
+    if app_context(a,app_keys(a[APP_DOWN]),1) != 8192 { stop("title L") }
+    if app_context(a,app_keys(a[APP_DOWN]),0) != 0 { stop("L leaked into game") }
+    app_button(a,38,1)
+    app_button(a,38,0)
+    if app_context(a,app_keys(a[APP_DOWN]),0) != 262144 { stop("game L") }
+    app_button(a,23,0) app_button(a,17,0) app_button(a,57,0)
+    if app_context(a,app_keys(a[APP_DOWN]),0) & APP_PLAY != 294932 { stop("W I L Space") }
+    app_button(a,38,1) app_button(a,23,1)
+    app_button(a,37,0) app_button(a,36,0)
+    if app_context(a,app_keys(a[APP_DOWN]),0) & APP_PLAY != 196628 { stop("W K J Space") }
+    return "PASS all 16777216 held-key combinations, 256 scan codes, quick taps, repeats, releases, title L isolation and diagonal chords\n"
+}

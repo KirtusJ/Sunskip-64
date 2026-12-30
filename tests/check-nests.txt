@@ -1,0 +1,65 @@
+use sun,nests
+fn main(pack) {
+    a = sk_new(pack) m = a[SK_M]
+    steps = 0 turns = 0
+    for i in 0 .. 6000 {
+        f = m[M_FLOOR] yaw = m[M_ORBIT]
+        b = nt_keys(m)
+        sk_step(a,b)
+        if m[M_STAGE] != 2 and m[M_STAGE] != 3 and not (m[M_NOVA] & (1 << m[M_STAGE])) {
+            if m[M_FLOOR] < 0 and yaw != m[M_ORBIT] and b & 15 { turns += 1 }
+            if m[M_TICK] > 475 { stop("No hatch") }
+        }
+        if f < 0 and m[M_FLOOR] >= 0 and mo_roost(m,m[M_FLOOR]) >= 0 {
+            put("Nest ",decimal(m[M_STAGE])," step ",decimal(m[M_NEST])," tick ",decimal(m[M_TICK])," prism ",decimal(m[M_PRISM])," glint ",decimal(m[M_GLINT]),"\n")
+            steps += 1
+            if len(sk_frame(a)) != 921600 { stop("No frame") }
+        }
+        if mo_falls(m) { stop("Missed on stage ",decimal(m[M_STAGE])," X ",decimal(m[M_X])," Z ",decimal(m[M_Z])) }
+        if m[M_MODE] == 4 and m[M_STAGE] == 4 { break }
+    }
+    if m[M_PRISM] != 19 { stop("Missing Prism") }
+    if steps != 18 or m[M_NOVA] != 19 or turns < 90 or m[M_EGGS] != 19 or m[M_BANK] != 40 { stop("Missing egg or crystal") }
+    reject_prism(pack,393216) reject_prism(pack,98304) reject_prism(pack,491520)
+    rejected_order(pack)
+    put("PASS no Prism with either axis suppressed, locked aim or grounded turn. No skipped egg or double Nova.\n")
+    put("PASS 18 optional platforms, all three Prisms and Novas, three eggs, all forty crystals, no falls, ",decimal(turns)," airborne steering and rotation ticks\n")
+    return 0
+}
+
+# Ablation uses the same pilot. Suppress one axis only in the
+# two-glint flight. Position feedback remains live throughout.
+fn reject_prism(pack,omit) {
+    a = sk_new(pack) m = a[SK_M]
+    for i in 0 .. 695 {
+        b = nt_keys(m)
+        if m[M_NEST] == 2 { b = b & (511999 ^ omit) }
+        sk_step(a,b)
+        if m[M_PRISM] { stop("Single-axis prism") }
+        if m[M_NEST] == 3 {
+            if not m[M_EGGS] { stop("No baseline egg") }
+            for j in 0 .. 48 { sk_step(a,294912) }
+            if m[M_PRISM] { stop("Ground prism") }
+            return 0
+        }
+    }
+    stop("Counterexample run missed the pad")
+}
+fn rejected_order(pack) {
+    a = sk_new(pack) m = a[SK_M]
+    for t in 0 .. 300 {
+        if m[M_STAGE] == 0 { break }
+        sk_step(a,mo_encore(m))
+    }
+    if m[M_STAGE] != 0 { stop("Missed opening") }
+    # Deliberate fixture. Even an exact third contact without
+    # the intermediate shelf must not unlock a companion.
+    m[M_NEST] = 1 m[M_LAST] = len(m[M_ROAD])-6
+    mo_night(m,len(m[M_ROAD])-4)
+    if m[M_EGGS] or m[M_NEST] { stop("Out-of-order egg") }
+    m[M_LAST] = len(m[M_ROAD])-2 m[M_NEST] = 5 m[M_TAKEOFF] = 2
+    mo_night(m,len(m[M_ROAD])-1)
+    if m[M_NOVA] { stop("Unchained Nova") }
+    sk_step(a,32)
+    if m[M_NEST] or m[M_GLINT] { stop("Stale route") }
+}

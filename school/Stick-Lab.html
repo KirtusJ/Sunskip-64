@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang=en><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>Two sticks • Sunskip 64</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#edf3fa;background:#0d152d;font:16px/1.5 system-ui,sans-serif}main{width:min(1240px,94%);margin:auto;padding:25px 0 45px}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;color:#ffd25a;font-weight:750;letter-spacing:.09em;font-size:14px}
+a{color:#79f3df}h1{font-size:clamp(30px,5vw,52px);line-height:1;margin:26px 0 20px;letter-spacing:-.04em}
+nav{margin-bottom:20px}button,select{background:#223258;border:1px solid #40547e;color:inherit;font:inherit;cursor:pointer;padding:7px 13px;border-radius:7px}button[aria-pressed=true],#play{background:#ffd25a;color:#17213b;border-color:transparent;font-weight:bold}button:hover{border-color:white}
+.grid{display:grid;grid-template-columns:2.3fr 1fr;gap:22px}video{background:#17213b;display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;border-radius:10px}
+aside{background:#172346;border-radius:12px;padding:18px 21px;min-width:0}#readout,.keys,output,.mono{font:600 14px/1.5 Consolas,monospace}
+#readout{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0}input{width:100%;margin:16px 0 9px;accent-color:#75f6de;cursor:pointer}#time{margin-left:auto;font-size:15px;color:#bfcceb}
+.keys{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:5px 0 16px}kbd{display:inline-grid;place-items:center;min-width:30px;height:32px;padding:0 7px;background:#293b65;border-radius:5px;border-bottom:3px solid #091730;font:inherit}kbd.on{background:#ffd25a;color:#12223e;border-bottom-color:#daa730}kbd.look.on{background:#79f3df;border-bottom-color:#45b69e}
+h2{font-size:22px;line-height:1.16;margin:3px 0 15px}.mono{color:#9db5d9;letter-spacing:.05em;font-size:12px}#hint{color:#c9d8f0;margin-bottom:4px}#phase{color:#ffd25a}#sub{color:#aebedc;font-size:14px;max-width:87ch}
+.chart{margin-top:23px;border-top:1px solid #40547e;padding-top:16px}canvas{width:100%;height:148px;cursor:crosshair;display:block;touch-action:none}.chart span{color:#ffd25a}.chart b{color:#70eddc}
+@media(max-width:820px){.grid{grid-template-columns:1fr}main{padding-top:16px}.row{gap:5px}button,select{font-size:14px;padding:8px}#time{font-size:12px}.keys{margin-bottom:8px}aside{padding:15px}}
+</style></head>
+<body><main>
+<header>SUNSKIP 64 &nbsp; / &nbsp; FLIGHT SCHOOL<a href="../Play.html">Back to the guide</a></header>
+<h1>Two sticks in flight</h1>
+<nav id="runs" aria-label="Select a run"></nav>
+<div class=grid><div>
+<video id=v muted playsinline preload=auto src="sticks.mp4" aria-label="Recorded game controls"></video>
+<input id=slider type=range min=0 step=1 value=0 aria-label="Frame">
+<div class=row><button id=play>Play</button><button id=prev aria-label="Previous frame">−1</button><button id=next aria-label="Next frame">+1</button><button id=jump>Next jump</button><select id=speed aria-label="Playback speed"><option value=".25">¼×</option><option value=".5">½×</option><option value="1" selected>1×</option></select><output id=time></output></div>
+</div><aside>
+<h2 id=title></h2><div class=mono>MOVE</div><div class=keys id=move></div>
+<div class=mono>CAMERA</div><div class=keys id=look></div>
+<div class=mono>ACTIONS</div><div class=keys id=action></div>
+<div id=readout><span id=phase></span><span id=ang></span></div>
+<p id=hint></p></aside></div>
+<div class=chart><div class=row><strong>Camera path</strong> &nbsp; <b>Yaw</b> <span>Pitch</span> · Shading marks airtime</div>
+<canvas id=chart width=1800 height=230 aria-label="Unwrapped yaw and pitch across the selected run. Click to seek."></canvas></div>
+<p id=sub>Read the curves independently. Each row uses its own angular scale. Position on the horizontal axis is elapsed time within this run. Use the left and right arrow keys to step through 60 Hz inputs. These are scripted button runs rendered on the host. The slide starts at the gate. The three nest clips omit travel through the courtyard and ordinary routes. The guest timing tests are <a href="../os/evidence/Timing.html">measured separately</a>.</p>
+</main><script src=sticks.js></script>
+<script>
+const $=id=>document.getElementById(id),v=$('v'),s=$('slider'),g=$('chart').getContext('2d'),names=['Bell spiral','Aerie Pass','Rime Crown','Starfall Vault','Eclipse','Solstice'];
+const notes=['Watch the camera rotate through the entire approach. Two quick rebounds lead into a high flap above the last balcony.','Turn behind the starting island. Aim up through the gold star, flap, then turn down through the blue one. A landing on the egg locks in the halo.','The second shelf moves underfoot. Watch the steering change to match the orbit. Let the first two rebounds build height before flapping.','The last pad sits 1,944 units above the previous one. The triple needs an almost perfectly timed flap.','Find all thirteen crystals and clear three high arches. Q and E start spins over breaks while the camera stick stays free.','Look for the high branch. A spin near the bridge lights the comet. Steering at the higher speed costs less time than grinding the edge.'];
+const keys=[];
+for(const [box,items] of Object.entries({move:{W:4,A:1,S:8,D:2},look:{I:32768,J:131072,K:65536,L:262144},action:{Space:16,V:16384,Q:256,E:512,Enter:128,R:32}})){
+for(const [key,mask] of Object.entries(items)){let e=document.createElement('kbd');e.textContent=key;$(box).append(e);keys.push([e,mask,box])}}
+const starts=[];let yaws=[];
+for(let i=0;i<T.length;i++){
+ let r=T[i],q=T[i-1];if(!q||q[5]!==r[5]){starts.push(i);yaws.push(r[1])}
+ else yaws.push(yaws[i-1]+((r[1]-q[1]+1536)%1024)-512)
+}
+starts.push(T.length);let nav=[],clip=-1,at=-1;
+for(let i=0;i<names.length;i++){let b=document.createElement('button');b.textContent=names[i];b.onclick=()=>seek(starts[i]);$('runs').append(b);nav.push(b)}
+s.max=T.length-1;
+let base;
+function plot(a,b){
+ g.fillStyle='#152143';g.fillRect(0,0,1800,230);
+ g.fillStyle='#1e3257';for(let i=a;i<b;i++)if(T[i][3]<0)g.fillRect(1800*(i-a)/(b-a),0,Math.ceil(1800/(b-a)),230);
+ for(let j=0;j<2;j++){let series=j?T.slice(a,b).map(d=>d[2]):yaws.slice(a,b),lo=Math.min(...series),hi=Math.max(...series);
+ g.lineWidth=3;g.strokeStyle=j?'#ffd25a':'#70eddc';g.beginPath();series.forEach((value,i)=>g.lineTo(i*1800/(b-a),100+j*110-84*(value-lo)/Math.max(1,hi-lo)));g.stroke()}
+ base=g.getImageData(0,0,1800,230)
+}
+function draw(i){
+ i=Math.min(T.length-1,Math.max(0,i));if(at===i)return;at=i;s.value=i;const [k,y,p,f,vy,j]=T[i];
+ if(j!==clip){clip=j;nav.forEach((b,n)=>b.setAttribute('aria-pressed',n===j));$('title').textContent=names[j];$('hint').textContent=notes[j];plot(starts[j],starts[j+1])}
+ for(const [e,mask,box] of keys)e.className=box+((k&mask)?' on':'');
+ $('time').textContent='Frame '+(i-starts[j]+1)+' / '+(starts[j+1]-starts[j]);
+ $('ang').textContent=Math.round(y*360/1024)%360+'° / '+Math.round(p*360/1024)+'°';
+ $('phase').textContent=f<0?(vy>0?'RISING':'FALLING'):(j>3?'ON ICE':'GROUNDED');
+ g.putImageData(base,0,0);g.fillStyle='#fff';g.fillRect(1800*(i-starts[j])/(starts[j+1]-starts[j]),0,3,230)
+}
+function seek(i){v.pause();i=Math.max(0,Math.min(T.length-1,i));v.currentTime=(i+.22)/60;draw(i)}
+$('chart').onclick=e=>{let b=e.currentTarget.getBoundingClientRect();seek(starts[clip]+Math.floor((e.clientX-b.left)/b.width*(starts[clip+1]-starts[clip])))};
+s.oninput=()=>seek(+s.value);$('prev').onclick=()=>seek(at-1);$('next').onclick=()=>seek(at+1);
+$('jump').onclick=()=>{for(let i=at+1;i<T.length;i++)if((T[i][0]&16)&&!(T[i-1][0]&16)){seek(i);return}seek(0)};
+$('speed').onchange=e=>v.playbackRate=+e.target.value;
+$('play').onclick=()=>v.paused?v.play():v.pause();v.onplay=()=>$('play').textContent='Pause';v.onpause=()=>$('play').textContent='Play';
+document.addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();seek(at+(e.key==='ArrowLeft'?-1:1))}});
+function update(_,info){if(!v.paused)draw(Math.round(info.mediaTime*60));v.requestVideoFrameCallback(update)}
+if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(update);else v.ontimeupdate=()=>{if(!v.paused)draw(Math.floor(v.currentTime*60))};
+draw(0);
+</script></body></html>

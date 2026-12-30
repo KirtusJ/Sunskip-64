@@ -1,0 +1,45 @@
+# The eight screen directions clockwise from W. Both demos start
+# fresh, with t from 0 through 299. There is no state feedback.
+data SP_COMPASS = 04 06 02 0a 08 09 01 05
+fn _spiral_line(i,phase) {
+    d = 6
+    if i >= 25 { d = 7 }
+    if i >= 32 { d = 0 }
+    if i >= 36 { d = 1 }
+    if i >= 57 { d = 0 }
+    if i >= 60 { d = 7 }
+    if i >= 86 { d = 0 }
+    if i >= 93 { d = 1 }
+    if i >= 113 { d = 2 }
+    if i >= 117 { d = 1 }
+    if i >= 129 { d = 0 }
+    if i >= 143 { d = 7 }
+    if i >= 161 { d = 6 }
+    if i >= 169 { d = 5 }
+    if i >= 180 { d = 4 }
+    if i >= 187 { d = 3 }
+    if i >= 192 { d = 2 }
+    b = SP_COMPASS[(d-phase) & 7]
+    if i == 0 or i == 46 or i == 100 or i == 136 { b += 16 }
+    return b
+}
+fn spiral_keys(t) {
+    if t < 36 { return 16385 }
+    if t < 66 { return 1 }
+    i = t-66
+    if i >= 195 { return 0 }
+    return 512+_spiral_line(i,(i+8)/16)
+}
+# Sweep up toward each next balcony and down toward the landing.
+# Free yaw accelerates to cruise speed over the first four updates.
+fn stick_keys(t) {
+    if t < 36 { return 16385 }
+    if t < 52 { return 1 }
+    if t < 66 { return 1+65536 }
+    i = t-66
+    if i >= 195 { return 0 }
+    pitch = 65536
+    if i < 17 or (i >= 38 and i < 61) or (i >= 83 and i < 102) { pitch = 32768 }
+    if (i >= 116 and i < 131) or (i >= 145 and i < 157) or i >= 180 { pitch = 32768 }
+    return 262144+pitch+_spiral_line(i,(i+6)/16)
+}

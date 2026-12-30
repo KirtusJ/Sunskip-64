@@ -1,0 +1,46 @@
+# Render the flight portions of the controls film entirely from buttons.
+# Starting with a fresh session, then a second session for all detours.
+use sun,nests,spiral
+fn sample(a,b,i,visual) {
+    m = a[SK_M] c = a[SK_CAM]
+    tag = "ORBIT"
+    if m[M_STAGE] == 0 { tag = "AERIE" }
+    if m[M_STAGE] == 1 { tag = "RIME" }
+    if m[M_STAGE] == 4 { tag = "VAULT" }
+    if visual { if i/240 == visual-1 { put(sk_frame(a)) } return 0 }
+    put(decimal(i)," ",decimal(b)," ",decimal(m[M_STAGE])," ",decimal(m[M_X])," ",decimal(m[M_Y])," ",decimal(m[M_Z])," ")
+    put(decimal(c[3] & 1023)," ",decimal(c[4])," ",decimal(m[M_VX])," ",decimal(m[M_VY])," ",decimal(m[M_VZ])," ",decimal(m[M_FLOOR])," ",tag,"\n")
+}
+fn main(pack,mode) {
+    draw = number(mode)
+    if not draw { put("frame buttonmask stage x y z yaw pitch vx vy vz floor label\n") }
+    a = sk_new(pack) m = a[SK_M]
+    for i in 0 .. 300 {
+        b = stick_keys(i)
+        sk_step(a,b)
+        sample(a,b,i,draw)
+    }
+    if m[M_BELLS] == 0 { stop("Missed the spiral") }
+    a = sk_new(pack) m = a[SK_M]
+    n = 300
+    for i in 0 .. 6000 {
+        b = nt_keys(m)
+        s = m[M_STAGE]
+        show = s != 2 and s != 3 and not (m[M_NOVA] & (1 << s))
+        sk_step(a,b)
+        if show {
+            sample(a,b,n,draw) n += 1
+            if m[M_NEST] == 6 {
+                for j in 0 .. 48 {
+                    b = 0
+                    if j < 30 { b = 131072 }
+                    sk_step(a,b)
+                    sample(a,b,n,draw) n += 1
+                }
+            }
+        }
+        if m[M_NOVA] == 19 { break }
+    }
+    if m[M_NOVA] != 19 or m[M_PRISM] != 19 or mo_falls(m) { stop("Incomplete detour") }
+    return 0
+}

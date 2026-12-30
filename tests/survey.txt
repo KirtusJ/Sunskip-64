@@ -1,0 +1,31 @@
+# Survey actual level geometry. For the chute these are centreline markers,
+# not ordinary landing surfaces. This survey matches the main-route atlas.
+# Omit the flat court floor tiles and the separate optional night nests.
+use motion
+fn field(v) { put(decimal(v),"\t") }
+fn main() {
+    put("stage\tid\tx\ty\tz\thalfwidth\thalfdepth\trole\tgem\tsurface\taxis\twall\tgradient_x\tgradient_z\tnext\n")
+    for stage in 0 .. 5 {
+        m = mo_new()
+        if stage != 3 {
+            m[M_CLEAR] = 7 m[M_X] = (stage-1)*3200 m[M_Z] = 3800
+            if stage == 4 { m[M_X] = 0 m[M_Z] = -3800 }
+            m[M_Y] = 270 m[M_VY] = 4
+            mo_step(m,128)
+            if m[M_STAGE] != stage { stop("Survey entry") }
+        }
+        for i in 0 .. len(m[M_ROAD]) {
+            if stage == 3 and i < 25 { continue }
+            if mo_roost(m,i) >= 0 { continue }
+            p = mo_ledge(m,i)
+            field(stage) field(i) field(p[8]) field(p[1]) field(p[9])
+            for k in 3 .. 8 { field(p[k]) }
+            field(p[10])
+            if stage != 2 { field(p[11]) field(p[13]) field(p[14]) }
+            else { field(0) field(0) field(0) }
+            dest = mo_next(m,i)
+            if stage == 3 and i == 27 { dest = -1 }
+            put(decimal(dest),"\n")
+        }
+    }
+}

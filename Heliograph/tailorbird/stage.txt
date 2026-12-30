@@ -1,0 +1,48 @@
+# Overlay a fresh archive of Tailorbird OS 2.0.0. Read only Heliograph's
+# source tree. All writes go to the separately supplied staging directory.
+# The approved Hall digest is fixed by the tested build, not learned from
+# the local executable. The original kernel pin and checks stay in place.
+data TB_ORIGINAL = "data APPROVED_HALL = 19 eb 2b 54 30 6d b3 ff 81 67 bd e0 9d e7 c2 e8 f4 7d 04 90 ee a3 34 9c dc 79 dd 35 b5 f7 3b 9b"
+data TB_RENDERER = "data APPROVED_HALL = 3a ba d9 e4 65 ff 33 0f 53 11 db 0a 15 75 ae c5 7f de 3e 27 7e 7c 8f c5 81 a2 7a 28 d9 c4 59 38"
+fn source(path) {
+    x = read(path)
+    if kind(x) != 2 or len(x) == 0 { stop("Missing Heliograph input ", path) }
+    return x
+}
+fn save(path, x) {
+    if kind(write(path,x)) != 1 { stop("Unable to stage ", path) }
+}
+fn patched(build) {
+    start = -1
+    i = 0
+    while i < len(build) {
+        end = find(build, '\n', i)
+        if build[i:end] == TB_ORIGINAL {
+            if start != -1 { stop("Ambiguous Hall pin") }
+            start = i
+        }
+        i = end+1
+    }
+    if start < 0 or len(TB_RENDERER) != len(TB_ORIGINAL) { stop("Unknown Hall pin") }
+    return join(build[0:start], TB_RENDERER, build[start+len(TB_ORIGINAL):len(build)])
+}
+fn main(system, apps, build) {
+    if len(system) != 12277 or len(apps) != 2762 { stop("Start from a fresh Tailorbird OS 2.0.0 archive") }
+    next = patched(build)
+    pack = source("assets/heliograph.pack")
+    if len(pack) != 791400 or pack[0:4] != "HG01" { stop("Unrecognized asset pack") }
+    save("hall/heliograph.txt", source("core/render.txt"))
+    save("hall/swift.txt", source("tailorbird/swift.txt"))
+    save("programs/heliograph.txt", source("tailorbird/heliograph.txt"))
+    save("assets/icons/heliograph.icon", source("tailorbird/heliograph.icon"))
+    save("assets/heliograph.pack", pack)
+    save("lib/lab.txt", source("shared/lab.txt"))
+    save("lib/probe.txt", source("shared/probe.txt"))
+    save("lib/scene.txt", source("shared/scene.txt"))
+    save("lib/hud.txt", source("shared/hud.txt"))
+    save("lib/results.txt", source("shared/results.txt"))
+    save("assets/apps.txt", join(apps,source("tailorbird/app.txt")))
+    save("system.txt", join(system,source("tailorbird/parts.txt")))
+    save("build.txt", next)
+    return "Heliograph staged. Build the image with tools/make.sh.\n"
+}

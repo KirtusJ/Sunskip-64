@@ -1,0 +1,22 @@
+# Append to the depth-write probe from sight.txt. Compare successive
+# camera poses and project the bird's centre at display resolution.
+fn sample_view(a,t) {
+    m = a[SK_M]
+    c = a[SK_CAM]
+    r = sight(a,m,a[SK_SCENE])
+    v = sk_at(c,m[M_X],m[M_Y]+218,m[M_Z])
+    x = 320+610*v[0]/v[2]
+    y = 180-610*v[1]/v[2]
+    put(decimal(t)," ",decimal(m[M_ZOOM])," ",decimal(c[3])," ",decimal(c[4])," ",decimal(r)," ",decimal(x)," ",decimal(y)," ",decimal(m[M_FLOOR]),"\n")
+}
+fn main(pack,zoom) {
+    a = sk_new(pack)
+    m = a[SK_M]
+    m[M_ZOOM] = number(zoom)
+    for t in 0 .. 300 {
+        sk_step(a,stick_keys(t))
+        sample_view(a,t)
+    }
+    if m[M_FLOOR] != 27 or m[M_BELLS] != 1 { stop("Spiral missed") }
+    return 0
+}

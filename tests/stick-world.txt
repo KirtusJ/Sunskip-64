@@ -1,0 +1,58 @@
+# Static stress fixtures for both extremes. Sample the launch point
+# and the full wingbeat height without simulating time between poses.
+fn endpoint(a,m,i,yaw) {
+    m[M_ORBIT] = yaw
+    sk_follow(a,m,1)
+    r = sight(a,m,a[SK_SCENE])
+    c = a[SK_CAM]
+    v = sk_at(c,m[M_X],m[M_Y]+218,m[M_Z])
+    x = 320+610*v[0]/v[2]
+    y = 180-610*v[1]/v[2]
+    put(decimal(m[M_STAGE])," ",decimal(i)," ",decimal(m[M_ZOOM])," ",decimal(c[4])," ",decimal(yaw)," ",decimal(m[M_FLOOR])," ",decimal(r)," ",decimal(x)," ",decimal(y),"\n")
+}
+fn scan_ledge(a,m,i,step) {
+    p = mo_ledge(m,i)
+    m[M_LAST] = i
+    m[M_X] = p[0] m[M_Z] = p[2]
+    if m[M_STAGE] == 3 { m[M_Z] = sk_min(3800,sk_max(-3800,m[M_Z])) }
+    for lens in 0 .. 3 {
+        m[M_ZOOM] = lens
+        for angle in 0 .. 2 {
+            m[M_PITCH] = -133+126*angle-mo_base(m)
+            for high in 0 .. 2 {
+                m[M_FLOOR] = i
+                if high { m[M_FLOOR] = -1 }
+                m[M_Y] = p[1]+1405*high
+                for j in 0 .. 1024/step { endpoint(a,m,i,j*step) }
+            }
+        }
+    }
+}
+fn scan_slope(a,m,i,step) {
+    p = mo_ledge(m,i)
+    if p[5] != 4 { return 0 }
+    m[M_FLOOR] = i
+    for k in 0 .. 9 {
+        if k == 4 { continue }
+        m[M_X] = p[0]+(k%3-1)*p[3]*9/10
+        m[M_Z] = p[2]+(k/3-1)*p[4]*9/10
+        m[M_Y] = mo_height(p,m[M_X],m[M_Z])
+        for lens in 0 .. 3 {
+            m[M_ZOOM] = lens
+            m[M_PITCH] = -7-mo_base(m)
+            for j in 0 .. 1024/step { endpoint(a,m,i,j*step) }
+        }
+    }
+}
+fn main(pack,level,step) {
+    a = sk_new(pack)
+    m = a[SK_M]
+    test_only_stage(m,number(level))
+    m[M_CLEAR] = 7
+    sk_level(a)
+    for i in 0 .. len(m[M_ROAD]) {
+        scan_ledge(a,m,i,number(step))
+        scan_slope(a,m,i,number(step))
+    }
+    return 0
+}

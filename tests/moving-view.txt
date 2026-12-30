@@ -1,0 +1,21 @@
+# Run after the static sweep, using the same draw-count measurement.
+# Each row is one live pose from the pilot at a single lens setting.
+fn scan_step(a,m,i) {
+    s = a[SK_SCENE]
+    r = sight(a,m,s)
+    v = sk_at(a[SK_CAM],m[M_X],m[M_Y]+218,m[M_Z])
+    x = 320+610*v[0]/v[2] y = 180-610*v[1]/v[2]
+    put(decimal(i)," ",decimal(m[M_STAGE])," ",decimal(m[M_LAST])," ",decimal(m[M_ZOOM])," ",decimal(m[M_ORBIT])," ",decimal(r)," ",decimal(x)," ",decimal(y),"\n")
+}
+fn main(pack,lens) {
+    a = sk_new(pack) m = a[SK_M]
+    m[M_ZOOM] = number(lens)
+    for i in 0 .. FL_FULL {
+        mask = 0
+        if i < FL_CALLS { mask = mo_encore(m) } else { mask = mo_bell_demo(i-FL_CALLS) }
+        sk_step(a,mask)
+        scan_step(a,m,i)
+    }
+    if m[M_BANK] != 40 or m[M_BELLS] != 3 or mo_falls(m) { stop("Unexpected flight") }
+    return 0
+}

@@ -1,0 +1,69 @@
+# Detour from the unmodified campaign via button inputs only.
+use flight2
+fn nt_move(m) {
+    j = m[M_NEST]
+    if j >= 6 { return 0 }
+    target = len(m[M_ROAD])-6+j
+    p = mo_ledge(m,target)
+    q = mo_ledge(m,m[M_LAST])
+    x = p[0]-m[M_X] z = p[2]-m[M_Z]
+    b = _flight_steer(m,x,z)
+    yaw = 512
+    if m[M_STAGE] == 0 { yaw += 128*j }
+    if m[M_STAGE] == 1 { yaw = 384-j*128 }
+    if m[M_STAGE] == 4 { yaw = 640-j*128 }
+    if j == 3 { yaw = 256 if m[M_STAGE] == 0 { yaw = 768 } }
+    if j == 4 { yaw = 0 }
+    if j == 5 { yaw = 896 if m[M_STAGE] == 0 { yaw = 128 } }
+    if j == 2 and m[M_STAGE] == 0 { yaw = 896 }
+    if j == 2 and m[M_AIR] {
+        if m[M_STAGE] == 0 { yaw -= 57 }
+        else { yaw += 57 }
+    }
+    d = ((yaw-m[M_ORBIT]+512) & 1023)-512
+    if j == 2 and (m[M_FLOOR] >= 0 or (m[M_AIR] and m[M_VY] > 46) or (not m[M_AIR] and m[M_VY] > 32+6*(m[M_STAGE] == 4))) { d = 0 }
+    if j == 2 and m[M_STAGE] == 0 and m[M_AIR] { d = ((yaw-m[M_ORBIT]+512) & 1023)-512 }
+    if d == -512 and m[M_STAGE] == 0 { d = 512 }
+    if d > 5 { b += 262144 }
+    if d < -5 { b += 131072 }
+    # At the second takeoff swing the lens up through the first glint.
+    # Let the flap take us past the apex and tilt back to the next pad.
+    pitch = -89
+    if j == 2 and m[M_FLOOR] < 0 {
+        pitch = -25
+        if not m[M_AIR] or (m[M_STAGE] == 4 and m[M_VY] <= 19) { pitch = -112 }
+    }
+    if m[M_PITCH]-89 < pitch-3 { b += 32768 }
+    if m[M_PITCH]-89 > pitch+3 { b += 65536 }
+
+    if m[M_FLOOR] >= 0 {
+        if j >= 3 or x*(m[M_X]-q[0])+z*(m[M_Z]-q[2]) > 360000 { b += 16 }
+    } else if (j < 3 or j == 5) and m[M_AIR] and m[M_VY] <= 3 { b += 16 }
+    return b
+}
+fn nt_keys(m) {
+    if m[M_STAGE] == 3 or m[M_STAGE] == 2 { return mo_encore(m) }
+    if not (m[M_NOVA] & (1 << m[M_STAGE])) { return nt_move(m) }
+    if m[M_NEST] { return 32 }
+    return mo_encore(m)
+}
+fn _flight_abs(u) {
+    if u < 0 { return -u }
+    return u
+}
+fn _flight_steer(m,x,z) {
+    c = mo_speed(m[M_ORBIT]+256)
+    s = mo_speed(m[M_ORBIT])
+    a = x*c-z*s
+    b = x*s+z*c
+    u = _flight_abs(a)
+    v = _flight_abs(b)
+    keys = 0
+    if u > 3400 and u*5 > v*2 {
+        if a < 0 { keys += 1 } else { keys += 2 }
+    }
+    if v > 3400 and v*5 > u*2 {
+        if b > 0 { keys += 4 } else { keys += 8 }
+    }
+    return keys
+}

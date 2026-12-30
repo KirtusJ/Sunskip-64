@@ -1,0 +1,103 @@
+# All gameplay checks, including the negatives, drive sk_step only.
+use mailpilot
+fn seal(a,id,limit) {
+    m = a[SK_M]
+    mail_start(a,id)
+    before = m[PS_SEALS]
+    for i in 0 .. limit {
+        sk_step(a,mail_keys(m,i))
+        if i%29 == 0 { sk_frame(a) }
+        if before != m[PS_SEALS] and i+1 != limit { stop("Early delivery") }
+    }
+    if m[PS_SEALS] != (before | (1 << id)) or mo_falls(m) { stop("Wrong postmark ",decimal(id)) }
+    put("PASS seal ",decimal(id)," in ",decimal(limit)," calls since launch island\n")
+}
+fn roof(a,west) {
+    m = a[SK_M]
+    to_bell(a,west)
+    for i in 0 .. 267 {
+        sk_step(a,roof_keys(m,i,west))
+        if i%29 == 0 { sk_frame(a) }
+        if i == 73 and m[M_FLOOR] != 31+4*west { stop("Low letter") }
+        if i == 151 and m[M_FLOOR] != 32+2*west { stop("High letter") }
+    }
+    if m[M_FLOOR] != 33 or not (m[PS_SEALS] & PS_ROOF) { stop("No rooftop") }
+    sk_frame(a)
+}
+fn whole(pack) {
+    a = sk_new(pack) m = a[SK_M]
+    seal(a,3,368) sk_step(a,2048)
+    seal(a,0,181) sk_step(a,32)
+    seal(a,1,320) sk_step(a,32)
+    seal(a,4,96) sk_step(a,2048)
+    roof(a,0)
+    if m[PS_SEALS] != 59 or mo_falls(m) { stop("All seals and roof") }
+    sk_step(a,32)
+    if m[PS_SEALS] != 59 or m[PS_NEWS] or m[PS_LEG] { stop("Retry scope") }
+    put("PASS all four postmarks and Sky Post via east in one zero-fall session\n")
+}
+fn misses(pack) {
+    a = sk_new(pack) m = a[SK_M]
+    mail_start(a,0)
+    for i in 0 .. 90 { sk_step(a,mail_keys(m,i)) }
+    if m[PS_LEG] != 1 { stop("No timer") }
+    left = m[PS_TIME]
+    sk_step(a,64)
+    for i in 0 .. 99 { sk_step(a,0) }
+    sk_step(a,64)
+    if m[PS_TIME] != left or m[M_MODE] != 1 { stop("Paused timer") }
+    for i in 0 .. left-1 { sk_step(a,0) }
+    if m[PS_TIME] != 1 or m[PS_LEG] != 1 { stop("Timer short") }
+    sk_step(a,0)
+    if m[PS_TIME] or m[PS_LEG] or m[PS_SEALS] { stop("Stale timer") }
+    sk_step(a,32)
+    mail_start(a,4)
+    for i in 0 .. 115 {
+        k = mail_keys(m,i)
+        if i == 77 { k += 16 }
+        sk_step(a,k)
+        if i == 72 and m[PS_LEG] != 1 { stop("No first hoop") }
+    }
+    if m[PS_LEG] or m[PS_SEALS] { stop("Flap bypass") }
+    put("PASS pause, deadline minus one, expiry and flap disqualification\n")
+}
+fn delay(pack) {
+    a = sk_new(pack) m = a[SK_M]
+    to_bell(a,1)
+    for i in 0 .. 103 {
+        k = roof_keys(m,i,1)
+        if i == 37 { k -= 16 }
+        if i == 52 { k += 16 }
+        sk_step(a,k)
+        if m[M_FLOOR] >= 31 { stop("Late flap reaches roof") }
+    }
+    if m[PS_SEALS] { stop("Accidental gift") }
+    put("PASS west access, missed late flap and fresh session reset\n")
+}
+fn main(pack) {
+    for i in 0 .. 4 { pause_exit(pack,i) }
+    put("PASS paused R and X discard unfinished mail, P and Enter preserve it\n")
+    whole(pack)
+    roof(sk_new(pack),1)
+    misses(pack)
+    delay(pack)
+    return 0
+}
+fn pause_exit(pack,i) {
+    a = sk_new(pack) m = a[SK_M]
+    mail_start(a,0)
+    for j in 0 .. 90 { sk_step(a,mail_keys(m,j)) }
+    sk_step(a,64)
+    for j in 0 .. 99 { sk_step(a,0) }
+    if m[M_MODE] != 2 or m[PS_LEG] != 1 or m[PS_TIME] != 221 or m[PS_NEWS] != 56 { stop("Pause drift") }
+    if i == 0 { sk_step(a,32) }
+    if i == 1 { sk_step(a,2048) }
+    if i == 2 { sk_step(a,64) }
+    if i == 3 { sk_step(a,128) }
+    for j in 0 .. 2 {
+        if i < 2 {
+            if m[PS_LEG] or m[PS_TIME] or m[PS_NEWS] { stop("Delivery leaked across pause exit") }
+        } else if m[PS_LEG] != 1 or m[PS_TIME] != 221-j or m[PS_NEWS] != 56-j { stop("Resume lost a tick") }
+        sk_step(a,0)
+    }
+}

@@ -1,0 +1,56 @@
+use scene
+
+# The six original render targets. This probe changes CPU raster dimensions,
+# leaving a window system's display settings untouched.
+fn hg_dimensions(i) {
+    if i == 0 { return 640 | (360 << 16) }
+    if i == 1 { return 1280 | (720 << 16) }
+    if i == 2 { return 1920 | (1080 << 16) }
+    if i == 3 { return 2560 | (1440 << 16) }
+    if i == 4 { return 2560 | (1600 << 16) }
+    if i == 5 { return 3840 | (2160 << 16) }
+    stop("Heliograph: unknown resolution")
+}
+fn hg_fill(frame,n) {
+    set4(frame,0,0x18232b)
+    p = 4
+    while p*2 <= n {
+        paste(frame,p,frame[0:p])
+        p *= 2
+    }
+    if p < n { paste(frame,p,frame[0:n-p]) }
+}
+fn hg_probe(s,step) {
+    dim = hg_dimensions(step/12)
+    w = dim & 65535
+    h = dim >> 16
+    frame = bytes(w*h*8)
+    hg_fill(frame,w*h*4)
+    hg_camera(s[9],w,h)
+    hg_translate(s[9],0,0,5300)
+    hg_rotate(s,1010,426+(step%12)*5,76)
+    hg_submit(s,frame,2,0)
+    return frame
+}
+
+# Reduce the offscreen result to the 640 x 360 lab without stretching
+# the 16:10 step. The temporary full-resolution buffer dies on return.
+fn hg_preview(s,step) {
+    frame = hg_probe(s,step)
+    dim = hg_dimensions(step/12)
+    w = dim & 65535
+    h = dim >> 16
+    span = w*360/h
+    x0 = (640-span)/2
+    p = s[12]
+    if x0 != 0 { paste(p,0,s[11]) }
+    if w == 640 { paste(p,0,frame[0:HG_PIXELS]) return p }
+    for y in 0 .. 360 {
+        at = ((2*y+1)*h/720)*w
+        to = y*640+x0
+        for x in 0 .. span {
+            set4(p,4*(to+x),get4(frame,4*(at+(2*x+1)*w/(2*span))))
+        }
+    }
+    return p
+}

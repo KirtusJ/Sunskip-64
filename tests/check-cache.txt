@@ -1,0 +1,32 @@
+# A public-input campaign with cold-frame repeats. Force both HUD and
+# court cache misses and compare the recomputed scene to the warm path.
+use sun,flight2
+fn same_frame(a,a1,z1) {
+    paste(a1,0,sk_frame(a))
+    paste(z1,0,a[SK_SCENE][10])
+    if sk_frame(a) != a1 or z1 != a[SK_SCENE][10] { stop("Repeat frame diverged") }
+    set4(a[SK_CACHE],28,255)
+    a[SK_TILES][2] = -1
+    a[SK_TILES][6] = "" a[SK_TILES][8] = ""
+    set4(a[SK_COURT][9],0,0)
+    set4(a[SK_COURT][10],0,0)
+    if sk_frame(a) != a1 or z1 != a[SK_SCENE][10] { stop("Cold replay diverged") }
+}
+fn main(pack) {
+    a = sk_new(pack)
+    m = a[SK_M]
+    last = -1 n = 0
+    a1 = bytes(HG_PIXELS) z1 = bytes(460800)
+    for i in 0 .. FL_FULL {
+        if i < FL_CALLS { sk_step(a,mo_encore(m)) }
+        else { sk_step(a,mo_bell_demo(i-FL_CALLS)) }
+        if m[M_STAGE] != last or i%37 == 0 or m[M_PORTAL] >= 0 or m[M_MODE] >= 3 {
+            same_frame(a,a1,z1)
+            n += 1
+        }
+        last = m[M_STAGE]
+    }
+    if m[M_BELLS] != 3 or mo_total(m) != 40 or mo_falls(m) { stop("Wrong path") }
+    put("PASS populated and cold frame caches at ",decimal(n)," pilot poses\n")
+    return 0
+}

@@ -1,0 +1,35 @@
+# Hold a sampled action until the next simulated controller update.
+# A new seed per trial avoids coupling later starts to earlier outcomes.
+use flight2
+fn _next(x) { return (wmul(x,1664525)+1013904223) & 0xffffffff }
+fn main() {
+    put("max_hold_ticks\tattempts\tfinished\tall_40\tclean_40\tfalls\n")
+    for d in 0 .. 9 {
+        delay = 1+d*3
+        wins = 0 clean = 0 perfect = 0 falls = 0
+        for trial in 0 .. (1+63*(d > 0)) {
+            rng = 7331+trial*14197
+            m = mo_new()
+            keys = 0 hold = 0
+            for t in 0 .. 6600 {
+                if hold == 0 {
+                    keys = mo_encore(m)
+                    rng = _next(rng)
+                    hold = 1+(rng >> 12)%delay
+                }
+                hold -= 1
+                mo_step(m,keys)
+                if m[M_MODE] == 4 and m[M_STAGE] == 4 {
+                    wins += 1
+                    if mo_total(m) == 40 {
+                        perfect += 1
+                        if mo_falls(m) == 0 { clean += 1 }
+                    }
+                    break
+                }
+            }
+            falls += mo_falls(m)
+        }
+        put(decimal(delay),"\t",decimal(1+63*(d > 0)),"\t",decimal(wins),"\t",decimal(perfect),"\t",decimal(clean),"\t",decimal(falls),"\n")
+    }
+}

@@ -1,0 +1,6 @@
+/Sunskip-64.iso
+/.sunskip-*
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db

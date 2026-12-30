@@ -1,0 +1,491 @@
+{
+  "host": "Linux x86_64",
+  "runs": [
+    {
+      "case": "still",
+      "width": 320,
+      "frames": 384,
+      "batch_ms_per_frame": [
+        0.73776,
+        0.73286,
+        0.82
+      ],
+      "median_ms": 0.73776,
+      "sha256": "1255b90c05abe2bd674b70692c4361f44ccb4fc88c592c9a4113fb065a0f94bf",
+      "triangles": [
+        1274,
+        1274,
+        4454
+      ],
+      "vertices": [
+        1169,
+        1169,
+        5520
+      ],
+      "writes": [
+        2834,
+        2966,
+        68621
+      ]
+    },
+    {
+      "case": "orbit",
+      "width": 320,
+      "frames": 384,
+      "batch_ms_per_frame": [
+        0.96878,
+        0.82406,
+        1.25493
+      ],
+      "median_ms": 0.96878,
+      "sha256": "f70a6433a94d470b189735b1f1668be22331a50bcf5f892dd7cc5ae0a481df1b",
+      "triangles": [
+        2584,
+        4454,
+        4506
+      ],
+      "vertices": [
+        3083,
+        5264,
+        5576
+      ],
+      "writes": [
+        38919,
+        64153,
+        68316
+      ]
+    },
+    {
+      "case": "spiral",
+      "width": 320,
+      "frames": 300,
+      "batch_ms_per_frame": [
+        1.35694,
+        1.92102,
+        1.45785
+      ],
+      "median_ms": 1.45785,
+      "sha256": "b350c71366912d98078be06c9e91b8d8652e1638de1e6a8ff1b785844f868598",
+      "triangles": [
+        3454,
+        4774,
+        4906
+      ],
+      "vertices": [
+        4030,
+        5848,
+        6010
+      ],
+      "writes": [
+        64859,
+        82209,
+        90908
+      ]
+    },
+    {
+      "case": "campaign",
+      "width": 320,
+      "frames": 4204,
+      "batch_ms_per_frame": [
+        0.80876,
+        0.62349,
+        0.597
+      ],
+      "median_ms": 0.62349,
+      "sha256": "e1edf023de971a882ccaf3fce67be56e8b5bf701ba29852606ac5f9d271643a9",
+      "triangles": [
+        3812,
+        5744,
+        6716
+      ],
+      "vertices": [
+        4330,
+        6273,
+        7198
+      ],
+      "writes": [
+        38492,
+        74273,
+        88142
+      ]
+    },
+    {
+      "case": "flock-4",
+      "width": 320,
+      "frames": 60,
+      "batch_ms_per_frame": [
+        2.28589,
+        2.17694,
+        1.54536
+      ],
+      "median_ms": 2.17694,
+      "sha256": "b269a4a1921b5162351088365c9bf655d56c402da9f45775eb25b522d9edbe98",
+      "triangles": [
+        4730,
+        6294,
+        6346
+      ],
+      "vertices": [
+        4640,
+        6712,
+        6768
+      ],
+      "writes": [
+        40058,
+        65513,
+        68269
+      ]
+    },
+    {
+      "case": "flock-16",
+      "width": 320,
+      "frames": 60,
+      "batch_ms_per_frame": [
+        2.13326,
+        1.70371,
+        1.82011
+      ],
+      "median_ms": 1.82011,
+      "sha256": "d64e71d5876c9355cc0555d0a5a47dade1ce764054328657f40e4b35c6922b31",
+      "triangles": [
+        10250,
+        11814,
+        11866
+      ],
+      "vertices": [
+        8216,
+        10288,
+        10344
+      ],
+      "writes": [
+        40058,
+        65513,
+        68269
+      ]
+    },
+    {
+      "case": "flock-64",
+      "width": 320,
+      "frames": 60,
+      "batch_ms_per_frame": [
+        3.57833,
+        3.79238,
+        9.94148
+      ],
+      "median_ms": 3.79238,
+      "sha256": "4804095fa9c35864cfb527b1756d3b272c3ea741dad4e3ec3d93022733ca3aa1",
+      "triangles": [
+        32330,
+        33894,
+        33946
+      ],
+      "vertices": [
+        22520,
+        24592,
+        24648
+      ],
+      "writes": [
+        40570,
+        66319,
+        68952
+      ]
+    },
+    {
+      "case": "flock-256",
+      "width": 320,
+      "frames": 60,
+      "batch_ms_per_frame": [
+        10.15218,
+        10.49715,
+        8.84713
+      ],
+      "median_ms": 10.15218,
+      "sha256": "6bd7c0c1c4695f35e30379b509e2b7d3b4989897c038b16a51df376b5f7e0ce3",
+      "triangles": [
+        120650,
+        122214,
+        122266
+      ],
+      "vertices": [
+        79736,
+        81808,
+        81864
+      ],
+      "writes": [
+        133367,
+        161234,
+        163247
+      ]
+    },
+    {
+      "case": "flock-1024",
+      "width": 320,
+      "frames": 60,
+      "batch_ms_per_frame": [
+        32.09467,
+        30.19314,
+        29.4244
+      ],
+      "median_ms": 30.19314,
+      "sha256": "5d33585c9b60befcb3a665dfc9d4783f9fe3dae0f1ea0284791b57d042cce775",
+      "triangles": [
+        473930,
+        475494,
+        475546
+      ],
+      "vertices": [
+        308600,
+        310672,
+        310728
+      ],
+      "writes": [
+        285804,
+        312310,
+        315455
+      ]
+    },
+    {
+      "case": "still",
+      "width": 640,
+      "frames": 384,
+      "batch_ms_per_frame": [
+        0.32469,
+        0.3344,
+        0.37768
+      ],
+      "median_ms": 0.3344,
+      "sha256": "357e2e195e03c46f573b804f60c6b34b93463ea786c64e708207ee3b65fd2fe3",
+      "triangles": [
+        1274,
+        1274,
+        4454
+      ],
+      "vertices": [
+        1169,
+        1169,
+        5520
+      ],
+      "writes": [
+        11222,
+        11731,
+        273546
+      ]
+    },
+    {
+      "case": "orbit",
+      "width": 640,
+      "frames": 384,
+      "batch_ms_per_frame": [
+        1.35328,
+        1.84387,
+        1.45901
+      ],
+      "median_ms": 1.45901,
+      "sha256": "3a77e174647b1b51ce634dcc02d83fc86147553f47a03b8c100a14d990b7207d",
+      "triangles": [
+        2584,
+        4454,
+        4506
+      ],
+      "vertices": [
+        3083,
+        5264,
+        5576
+      ],
+      "writes": [
+        155611,
+        256167,
+        273353
+      ]
+    },
+    {
+      "case": "spiral",
+      "width": 640,
+      "frames": 300,
+      "batch_ms_per_frame": [
+        1.65621,
+        2.0037,
+        1.96437
+      ],
+      "median_ms": 1.96437,
+      "sha256": "4e1130982a17ed4e1a35ff7ef821f9fdf679a4df7eeaf562b26046bf3657dbf3",
+      "triangles": [
+        3454,
+        4774,
+        4906
+      ],
+      "vertices": [
+        4030,
+        5848,
+        6010
+      ],
+      "writes": [
+        259070,
+        329481,
+        363730
+      ]
+    },
+    {
+      "case": "campaign",
+      "width": 640,
+      "frames": 4204,
+      "batch_ms_per_frame": [
+        1.17442,
+        1.1342,
+        1.119
+      ],
+      "median_ms": 1.1342,
+      "sha256": "ed4cdd7ccb92fe652e2618ad6b877c51b8eed786ebd2cbdd51c69d230dba686f",
+      "triangles": [
+        3812,
+        5744,
+        6716
+      ],
+      "vertices": [
+        4329,
+        6258,
+        7198
+      ],
+      "writes": [
+        154012,
+        297329,
+        352662
+      ]
+    },
+    {
+      "case": "flock-4",
+      "width": 640,
+      "frames": 60,
+      "batch_ms_per_frame": [
+        1.97428,
+        3.18334,
+        2.51275
+      ],
+      "median_ms": 2.51275,
+      "sha256": "e5d706d51868cf8798f05b62f31b3872b75b36e8f2c15cf43bbebf2f1dd0e2b9",
+      "triangles": [
+        4730,
+        6294,
+        6346
+      ],
+      "vertices": [
+        4640,
+        6712,
+        6768
+      ],
+      "writes": [
+        160047,
+        262087,
+        273353
+      ]
+    },
+    {
+      "case": "flock-16",
+      "width": 640,
+      "frames": 60,
+      "batch_ms_per_frame": [
+        2.83356,
+        2.98597,
+        2.55709
+      ],
+      "median_ms": 2.83356,
+      "sha256": "06b047df5a3a1d700033626d0069f0d5d6c64b065ec727cce66ac833226facd6",
+      "triangles": [
+        10250,
+        11814,
+        11866
+      ],
+      "vertices": [
+        8216,
+        10288,
+        10344
+      ],
+      "writes": [
+        160047,
+        262087,
+        273353
+      ]
+    },
+    {
+      "case": "flock-64",
+      "width": 640,
+      "frames": 60,
+      "batch_ms_per_frame": [
+        3.9691,
+        4.64821,
+        4.53612
+      ],
+      "median_ms": 4.53612,
+      "sha256": "66d30cadd6e09a37543e40a060016ced574157a5d21636f22b9c61b43e59fb2e",
+      "triangles": [
+        32330,
+        33894,
+        33946
+      ],
+      "vertices": [
+        22520,
+        24592,
+        24648
+      ],
+      "writes": [
+        162096,
+        265230,
+        276032
+      ]
+    },
+    {
+      "case": "flock-256",
+      "width": 640,
+      "frames": 60,
+      "batch_ms_per_frame": [
+        15.72228,
+        14.35512,
+        15.38434
+      ],
+      "median_ms": 15.38434,
+      "sha256": "44a56a44dda0da7eda00efb529ed8ffc8416eb81a86c222aab64523c352f0278",
+      "triangles": [
+        120650,
+        122214,
+        122266
+      ],
+      "vertices": [
+        79736,
+        81808,
+        81864
+      ],
+      "writes": [
+        533153,
+        644751,
+        652876
+      ]
+    },
+    {
+      "case": "flock-1024",
+      "width": 640,
+      "frames": 60,
+      "batch_ms_per_frame": [
+        56.66022,
+        56.53426,
+        56.13763
+      ],
+      "median_ms": 56.53426,
+      "sha256": "8b104fe99287f1089985d580dba6eeaa1520c183c0a9f263c2a66c1a9da16a09",
+      "triangles": [
+        473930,
+        475494,
+        475546
+      ],
+      "vertices": [
+        308600,
+        310672,
+        310728
+      ],
+      "writes": [
+        1143570,
+        1249296,
+        1261214
+      ]
+    }
+  ]
+}

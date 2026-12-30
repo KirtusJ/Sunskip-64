@@ -1,0 +1,250 @@
+use land,palace,motion
+# Open-air plaza. A single floor spans the 25 collision tiles. World
+# coordinates on its inlaid paths point toward the same three portals.
+fn ct_rect(o,k,a,b) {
+    n = sk_face(o,k,a,sk_point(b[0],a[1],a[2]))
+    sk_quad(o,n,b,sk_point(a[0],a[1],b[2]))
+}
+fn ct_rad(s,j,r,y) {
+    return sk_point(hg_sin(s,j)*r/16384,y,hg_sin(s,j+256)*r/16384)
+}
+# Fit the tiled floor around the coloured paths. No path has another
+# layer of gold or stone underneath. The seam coordinates are shared.
+fn ct_tile(o,k,a,b) {
+    n = sk_face(o,k,a,sk_point(a[0],0,b[2]))
+    sk_vertex(o,b,k)
+    sk_vertex(o,sk_point(b[0],0,a[2]),k)
+    rp_pair(o,n)
+}
+fn ct_band(o,x,z,ink) {
+    ct_tile(o,41,sk_point(x-550,0,z),sk_point(x-500,0,z+4450))
+    ct_tile(o,ink,sk_point(x-500,0,z),sk_point(x+500,0,z+4450))
+    ct_tile(o,41,sk_point(x+500,0,z),sk_point(x+550,0,z+4450))
+}
+fn ct_stone(o,x,z,b) {
+    for i in 0 .. 4 {
+        y = z+i*4450/4
+        ct_tile(o,b[2]+(i+b[1])%2,sk_point(x,0,y),sk_point(b[0],0,z+(i+1)*4450/4))
+    }
+}
+fn ct_ground(s) {
+    o = sk_mesh()
+    for i in 0 .. 3 {
+        x = (i-1)*3200
+        ct_band(o,x,550,42+i)
+        for j in 0 .. 4 {
+            z = 1330+j*740
+            n = sk_face(o,41,sk_point(x-106,11,z),sk_point(x,11,z+172))
+            sk_vertex(o,sk_point(x+106,11,z),41)
+            sk_vertex(o,sk_point(x,11,z-172),41)
+            rp_pair(o,n)
+        }
+    }
+    ct_band(o,0,-5000,40)
+    for h in 0 .. 2 {
+        x = -5000+h*8750
+        ct_tile(o,38,sk_point(x,0,-550),sk_point(x+1250,0,550))
+        for k in 0 .. 2 {
+            ct_stone(o,x,550*k-5000*(1-k),sk_point(x+1250,h,38))
+        }
+        x = -2650+3200*h
+        ct_stone(o,x,550,sk_point(x+1050,0,36))
+        ct_stone(o,x+1050,550,sk_point(x+2100,1,36))
+        x = -3750+4300*h
+        for i in 0 .. 3 {
+            ct_stone(o,x+i*3200/3,-5000,sk_point(x+(i+1)*3200/3,i,36))
+        }
+    }
+    ct_tile(o,41,sk_point(-3750,0,-550),sk_point(3750,0,-500))
+    ct_tile(o,40,sk_point(-3750,0,-500),sk_point(3750,0,500))
+    ct_tile(o,41,sk_point(-3750,0,500),sk_point(3750,0,550))
+    ct_burst(o,s)
+    return sk_finish(o,7400)
+}
+fn ct_burst(o,s) {
+    for i in 0 .. 16 {
+        u = i*64
+        n = sk_face(o,41,ct_rad(s,u-25,645,23),ct_rad(s,u+25,645,23))
+        sk_triangle(o,n,ct_rad(s,u,1280-i%2*290,23),41)
+        n = sk_face(o,46,sk_point(0,25,0),ct_rad(s,u,508,25))
+        sk_triangle(o,n,ct_rad(s,u+64,508,25),46)
+    }
+    ct_band_ring(o,s,sk_point(1480,1560,13),41)
+    ct_band_ring(o,s,sk_point(1370,1500,16),45)
+    ct_band_ring(o,s,sk_point(600,1380,19),40)
+    ct_band_ring(o,s,sk_point(481,633,22),41)
+}
+fn ct_band_ring(o,s,b,k) {
+    for i in 0 .. 16 {
+        u = i*64
+        a = ct_rad(s,u,b[0],b[2]) d = ct_rad(s,u,b[1],b[2])
+        n = sk_face(o,k,a,d)
+        sk_vertex(o,ct_rad(s,u+64,b[1],b[2]),k)
+        sk_vertex(o,ct_rad(s,u+64,b[0],b[2]),k)
+        rp_pair(o,n)
+    }
+}
+fn ct_ink() {
+    b = sk_world_ink(0)
+    set4(b,144,0xffe5b1) set4(b,148,0xfff1ce)
+    set4(b,152,0x65bc78) set4(b,156,0x8bdd77)
+    set4(b,160,0xb63161) set4(b,164,0xffcf51)
+    set4(b,168,0x16a073) set4(b,172,0x4164be) set4(b,176,0xe45046)
+    set4(b,180,0x69386a) set4(b,184,0xff8235)
+    return b
+}
+fn ct_make(s) {
+    t = list(12) t[11] = ct_letter(s)
+    t[9] = bytes(65536) t[10] = bytes(65536)
+    t[8] = pa_gallery(s)
+    t[0] = ct_ground(s) t[1] = pal_new(s) t[2] = pal_ink() t[3] = list(9)
+    for i in 0 .. 9 { t[3][i] = pal_badge(s,i/3,i%3) }
+    t[4] = ct_ink() t[5] = pal_moon(s)
+    t[6] = ct_step(s) t[7] = ct_chime()
+    return t
+}
+# Sphere test against four outward-rounded projection planes. At the
+# closest zoom even a sliver of an adjacent painting stays visible.
+fn ct_seen(q,r) {
+    z = q[2]
+    if z < -r { return 0 }
+    if sk_max(q[0],-q[0])*100 > 55*z+117*r { return 0 }
+    return sk_max(q[1],-q[1])*100 <= 32*z+109*r
+}
+fn ct_draw(s,c,t,m) {
+    p = sk_at(c,0,0,0)
+    ct_palette(s,t[4],t[9])
+    sk_lay(s,t[0],p,1024)
+    # A reverse orbit can put the lens outside the courtyard.
+    # Remove the wall before it intersects the eye-to-player ray.
+    eye = c[2]-sk_q14(c[8]*sk_q14(c[10]*c[5]+c[9]*c[6]))
+    ct_palette(s,t[2],t[10])
+    if c[0] >= -3800 or c[7] <= 0 {
+        if ct_rail(c,-5140) { sk_lay(s,t[1][5],p,1024) }
+    }
+    if c[0] <= 3800 or c[7] >= 0 {
+        if ct_rail(c,5140) { sk_lay(s,t[1][6],p,1024) }
+    }
+    if eye > -3850 and mo_open(m,4) {
+        for j in 0 .. len(t[5]) { sk_lay(s,t[5][j],p,1024) }
+    }
+    if eye <= 3850 {
+        for j in 0 .. 3 {
+            if not ct_seen(sk_at(c,(j-1)*3200,995,4140),1670) { continue }
+            sk_lay(s,t[1][j],p,1024)
+            id = 1
+            if mo_open(m,j) { id = 0 }
+            if m[M_CLEAR] & (1 << j) { id = 2 }
+            sk_lay(s,t[3][j*3+id],p,1024)
+        }
+        if m[M_MODE] != 0 {
+            ct_silhouette(s,c,p,t[8])
+            return 0
+        }
+        if ct_seen(sk_at(c,0,1140,4660),5720) { sk_lay(s,t[1][3],p,1024) }
+        if ct_seen(sk_at(c,0,3770,6540),3060) { sk_lay(s,t[1][4],p,1024) }
+        for j in 0 .. 2 {
+            if ct_seen(sk_at(c,(2*j-1)*5160,3000,4900),3920) { sk_lay(s,t[1][7+j],p,1024) }
+        }
+    }
+}
+# Twin chimes sit on three one-way balconies on each side of the hall.
+fn ct_step(s) {
+    o = sk_mesh()
+    ct_rect(o,41,sk_point(-500,0,-500),sk_point(500,0,500))
+    ct_rect(o,45,sk_point(-460,5,-460),sk_point(460,5,460))
+    ct_rect(o,40,sk_point(-385,8,-385),sk_point(385,8,385))
+    sk_tip(o,s,0,sk_point(50,14,21))
+    sk_tip(o,s,0,sk_point(-120,14,22))
+    for j in 0 .. 4 {
+        h = j*256
+        n = sk_face(o,40,sk_ground(s,h,sk_point(-500,0,-500)),sk_ground(s,h,sk_point(500,0,-500)))
+        sk_quad(o,n,sk_ground(s,h,sk_point(417,-182,-417)),sk_ground(s,h,sk_point(-417,-182,-417)))
+        n = sk_face(o,41,sk_ground(s,h,sk_point(-417,-182,-417)),sk_ground(s,h,sk_point(417,-182,-417)))
+        sk_triangle(o,n,sk_point(0,-251,0),41)
+    }
+    return sk_finish(o,816)
+}
+fn ct_chime() {
+    o = sk_mesh()
+    sk_flute(o,sk_point(0,-232,0),sk_point(0,52,54),23)
+    sk_flute(o,sk_point(0,-178,0),sk_point(52,20,61),22)
+    sk_flute(o,sk_point(0,-145,0),sk_point(181,211,29),8)
+    sk_flute(o,sk_point(0,-116,0),sk_point(211,139,52),54)
+    sk_flute(o,sk_point(0,-64,0),sk_point(139,119,186),54)
+    sk_flute(o,sk_point(0,21,0),sk_point(143,136,49),27)
+    sk_flute(o,sk_point(0,122,0),sk_point(119,44,93),54)
+    sk_flute(o,sk_point(0,215,0),sk_point(44,0,70),22)
+    return sk_finish(o,372)
+}
+fn ct_decks(s,c,t,m) {
+    ct_palette(s,t[4],t[9])
+    hero = sk_at(c,m[M_X],m[M_Y]+220,m[M_Z])
+    top = 31
+    if m[M_Y] >= 1150 or m[M_LAST] >= 27 { top = len(m[M_ROAD]) }
+    for j in 25 .. top {
+        p = m[M_ROAD][j]
+        q = sk_at(c,p[0],p[1],p[2])
+        if not ct_seen(q,880) { continue }
+        if j != m[M_FLOOR] and p[1] > m[M_Y]+40 and sk_covers(hero,sk_point(q[0],q[1],q[2]-565),738,500) { continue }
+        if j >= 31 {
+            sk_lay(s,t[11],q,p[3]*1024/500)
+            continue
+        }
+        sk_lay(s,t[6],q,1024)
+        if (j == 27 or j == 30) and not (m[M_BELLS] & (1 << ((j-25)/3))) {
+            bell = sk_at(c,p[0],p[1]+350,p[2])
+            if not sk_covers(hero,sk_point(bell[0],bell[1],bell[2]-180),221,280) { sk_lay(s,t[7],bell,1024) }
+        }
+    }
+}
+
+
+fn ct_silhouette(s,c,p,t) {
+    if ct_seen(sk_at(c,0,1140,4660),5720) { sk_lay(s,t[0],p,1024) }
+    if ct_seen(sk_at(c,0,3770,6540),3060) { sk_lay(s,t[1],p,1024) }
+    for j in 0 .. 2 {
+        if ct_seen(sk_at(c,(2*j-1)*5160,3000,4900),4160) { sk_lay(s,t[2+j],p,1024) }
+    }
+}
+
+# Each material owns a pitch-specific 128 x 128 capture. The first
+# word is unused because all flat swatches address column 63.
+fn ct_palette(s,strip,memo) {
+    cp = get4(s[9],40)
+    if get4(memo,0) != cp {
+        sk_paint(s,strip)
+        paste(memo,0,s[9][128:65664])
+        set4(memo,0,cp)
+    } else { paste(s[9],128,memo) }
+}
+
+fn ct_rail(c,x) {
+    a = sk_at(c,x,-90,-5010)
+    b = sk_at(c,x,-90,4470)
+    # Signed distances to both side planes are affine on a segment.
+    if a[0]*100 > 55*a[2]+59000 and b[0]*100 > 55*b[2]+59000 { return 0 }
+    if -a[0]*100 > 55*a[2]+59000 and -b[0]*100 > 55*b[2]+59000 { return 0 }
+    return 1
+}
+# Oversized letters folded into a bridge, sealed with a solar rosette.
+fn ct_letter(s) {
+    o = sk_mesh()
+    ct_rect(o,41,sk_point(-500,0,-500),sk_point(500,0,500))
+    ct_rect(o,60,sk_point(-458,4,-458),sk_point(458,4,458))
+    for j in 0 .. 4 {
+        h = j*256
+        n = sk_face(o,43,sk_ground(s,h,sk_point(-500,0,-500)),sk_ground(s,h,sk_point(500,0,-500)))
+        sk_quad(o,n,sk_ground(s,h,sk_point(430,-141,-430)),sk_ground(s,h,sk_point(-430,-141,-430)))
+    }
+    ct_rect(o,40,sk_point(-430,-141,-430),sk_point(430,-141,430))
+    sk_triangle(o,sk_face(o,68,sk_point(-466,9,465),sk_point(466,9,465)),sk_point(0,9,-174),68)
+    sk_triangle(o,sk_face(o,61,sk_point(-462,14,464),sk_point(462,14,464)),sk_point(0,14,-95),61)
+    for j in 0 .. 12 {
+        n = sk_face(o,53,ct_rad(s,j*85,179,20),ct_rad(s,(j+1)*85,179,20))
+        sk_triangle(o,n,sk_point(0,20,0),53)
+        n = sk_face(o,22,ct_rad(s,j*85,112,24),ct_rad(s,(j+1)*85,112,24))
+        sk_triangle(o,n,sk_point(0,24,0),22)
+    }
+    return sk_finish(o,810)
+}

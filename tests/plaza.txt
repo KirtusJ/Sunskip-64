@@ -1,0 +1,56 @@
+# Compare the direct court lookup against an independent exhaustive scan.
+use motion
+fn _gap(x,w) {
+    if x > w { return x-w }
+    if x < -w { return -x-w }
+    return 0
+}
+fn _full(m) {
+    best = -1 level = -100000
+    for i in 0 .. len(m[M_ROAD]) {
+        p = mo_ledge(m,i)
+        if p[1] <= level or p[1] > m[M_Y] { continue }
+        a = _gap(m[M_X]-p[0],p[3])
+        b = _gap(m[M_Z]-p[2],p[4])
+        if a*a+b*b <= 95*95 { best = i level = p[1] }
+    }
+    return best
+}
+fn _trial(m,x,y,z) {
+    m[M_X] = x m[M_Y] = y m[M_Z] = z
+    if mo_below(m) != _full(m) { stop("Grid disagreement at ",decimal(x)," ",decimal(y)," ",decimal(z)) }
+}
+fn main() {
+    m = mo_new()
+    # Every integer offset in the disputed quadrant at a four-way seam.
+    for x in 0 .. 97 {
+        for z in 0 .. 97 {
+            _trial(m,-1000+x,0,1000+z)
+        }
+    }
+    # Cross all grid seams at the toe boundary and the surrounding units.
+    for col in 0 .. 6 {
+        for row in 0 .. 6 {
+            for dx in 94 .. 97 {
+                for dz in 94 .. 97 { _trial(m,col*2000-5000+dx,0,row*2000-5000+dz) }
+            }
+        }
+    }
+    # Test both sides of all eleven overhead ledges and exact height changes.
+    for i in 25 .. 36 {
+        p = mo_ledge(m,i)
+        for j in 0 .. 3 {
+            for k in 0 .. 9 {
+                _trial(m,p[0]+(k%3-1)*(p[3]+95),p[1]+j-1,p[2]+(k/3-1)*(p[3]+95))
+            }
+        }
+    }
+    for a in 0 .. 2 {
+        for b in 0 .. 2 {
+            for n in 0 .. 3 {
+                _trial(m,(2*a-1)*5000,n-1,(2*b-1)*5000)
+            }
+        }
+    }
+    put("PASS court grid against full circular contact scan at 10042 positions\n")
+}

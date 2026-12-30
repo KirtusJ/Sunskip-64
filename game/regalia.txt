@@ -1,0 +1,135 @@
+use mesh
+
+# Sun Crown. Six split rays echo the wrought gold above the gate. The
+# twelve facets of the circlet catch a travelling highlight in sequence.
+fn rg_point(s,a,r,h) {
+    return sk_point(r*hg_sin(s,a)/16384,h,-r*hg_sin(s,a+256)/16384)
+}
+fn rg_band(s,o,i,h) {
+    a = (i*1024+512)/12
+    b = ((i+1)%12*1024+512)/12
+    k = h[2]
+    if k == 16 { k += i }
+    n = sk_face(o,k,rg_point(s,a,125,h[0]),rg_point(s,b,125,h[0]))
+    sk_quad(o,n,rg_point(s,b,125,h[1]),rg_point(s,a,125,h[1]))
+}
+fn rg_inner(s,o,i) {
+    a = (i*1024+512)/12
+    b = ((i+1)%12*1024+512)/12
+    n = sk_face(o,4,rg_point(s,a,123,82),rg_point(s,b,123,82))
+    sk_quad(o,n,rg_point(s,b,143,68),rg_point(s,a,143,68))
+    n = sk_face(o,5,rg_point(s,a,125,81),rg_point(s,b,125,81))
+    sk_quad(o,n,rg_point(s,b,107,81),rg_point(s,a,107,81))
+    n = sk_face(o,6,rg_point(s,a,107,81),rg_point(s,b,107,81))
+    sk_triangle(o,n,sk_point(0,119,0),6)
+}
+fn rg_stone(s,o,a,h) {
+    l = rg_point(s,a-36,145,h)
+    r = rg_point(s,a+36,145,h)
+    hi = rg_point(s,a,145,h+39)
+    lo = rg_point(s,a,145,h-39)
+    m = rg_point(s,a,167,h)
+    sk_triangle(o,sk_face(o,15,l,hi),m,15)
+    sk_triangle(o,sk_face(o,14,hi,r),m,14)
+    sk_triangle(o,sk_face(o,13,r,lo),m,13)
+    sk_triangle(o,sk_face(o,12,lo,l),m,12)
+}
+fn rg_ray(s,o,i) {
+    a = i*1024/6
+    peak = 173+25*(i%2)
+    l = rg_point(s,a-85,139,64)
+    r = rg_point(s,a+85,139,64)
+    p = rg_point(s,a,198,peak)
+    m = rg_point(s,a,148,65)
+    # A raised central ridge divides each point into two gold facets.
+    sk_triangle(o,sk_face(o,2,l,m),p,2)
+    sk_triangle(o,sk_face(o,3,r,m),p,3)
+    v = rg_point(s,a,199,peak-21)
+    sk_triangle(o,sk_face(o,16+2*i,l,m),v,16+2*i)
+    sk_triangle(o,sk_face(o,17+2*i,r,m),v,17+2*i)
+    rg_stone(s,o,a,62)
+}
+
+# Small octahedral flares with elongated vertical tips. The second
+# instance is offset in time so the two glints never pulse together.
+fn rg_glint(s) {
+    o = sk_mesh()
+    for j in 0 .. 2 {
+        top = sk_point(0,67*(1-2*j),0)
+        base = sk_point(0,16*(1-2*j),0)
+        for i in 0 .. 4 {
+            l = rg_point(s,i*256-128,20,0)
+            r = rg_point(s,i*256+128,20,0)
+            sk_triangle(o,sk_face(o,7,l,r),top,7)
+            t = rg_point(s,i*256,51,0)
+            sk_triangle(o,sk_face(o,7,l,base),t,7)
+            sk_triangle(o,sk_face(o,7,r,base),t,7)
+        }
+    }
+    return sk_finish(o,70)
+}
+data RG_FIRE =
+    ff f9 ad  ff e6 47  ff c1 15  f4 8d 18  ff ae 17  ff d4 1d
+    ff ee 6e  ff ff ff  ff ee 6e  ff cb 1b  f4 8d 18  ff c4 2c
+fn reg_new(s) {
+    a = list(3)
+    o = sk_mesh()
+    for i in 0 .. 6 { rg_ray(s,o,i) }
+    for i in 0 .. 12 {
+        rg_band(s,o,i,sk_point(0,11,0))
+        rg_band(s,o,i,sk_point(11,28,16))
+        rg_band(s,o,i,sk_point(28,64,1))
+        rg_band(s,o,i,sk_point(64,82,4))
+        rg_inner(s,o,i)
+    }
+    a[0] = sk_finish(o,307)
+    a[1] = rg_glint(s)
+    b = bytes(512)
+    set4(b,0,0x522138) set4(b,4,0xdf3346)
+    set4(b,8,0x8e3916) set4(b,12,0xd16515)
+    set4(b,20,0xffef8a) set4(b,24,0x8e1749)
+    set4(b,16,0xffce1d) set4(b,28,0xfffff0)
+    set4(b,48,0x06378c) set4(b,52,0x007bec)
+    set4(b,56,0x00f8ff) set4(b,60,0xeaffff)
+    a[2] = b
+    return a
+}
+fn reg_draw(s,item,feet,tick) {
+    p = list(5)
+    p[0] = feet[0]
+    p[3] = feet[3]+tick*2
+    p[4] = feet[4]
+    h = 543+hg_sin(s,tick*11)/746
+    p[1] = feet[1]+sk_q14(h*hg_sin(s,p[4]+256))
+    p[2] = feet[2]+sk_q14(h*hg_sin(s,p[4]))
+    for i in 0 .. 12 {
+        u = 3*((i+tick/7)%12)
+        c = RG_FIRE[u]*65536+RG_FIRE[u+1]*256+RG_FIRE[u+2]
+        set4(item[2],64+4*i,c)
+    }
+    hg_rotate(s,1024,p[3],p[4])
+    sk_paint(s,item[2])
+    sk_lay(s,item[0],p,1024)
+    rg_orbit(s,item,feet,tick)
+}
+fn rg_orbit(s,item,feet,tick) {
+    p = list(5)
+    p[3] = feet[3] p[4] = feet[4]
+    h = 543+hg_sin(s,tick*11)/746
+    for j in 0 .. 2 {
+        angle = tick*7+480*j+p[3]
+        height = h+96+hg_sin(s,tick*17+286*j)/186
+        rg_shift(s,p,feet,sk_point(angle,height,0))
+        sk_lay(s,item[1],p,711+hg_sin(s,tick*24+500*j)/35)
+    }
+}
+fn rg_shift(s,p,feet,q) {
+    angle = q[0]
+    height = q[1]
+    z = 230*hg_sin(s,angle+256)/16384
+    p[0] = feet[0]+230*hg_sin(s,angle)/16384
+    u = hg_sin(s,p[4]+256)
+    v = hg_sin(s,p[4])
+    p[1] = feet[1]+sk_q14(u*height-v*z)
+    p[2] = feet[2]+sk_q14(v*height+u*z)
+}

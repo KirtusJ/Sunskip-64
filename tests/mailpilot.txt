@@ -1,0 +1,64 @@
+use sun,flight2
+fn ps_aim(m,x,z) {
+    u = mo_speed(m[M_ORBIT]+256) v = mo_speed(m[M_ORBIT])
+    h = x-m[M_X] k = z-m[M_Z]
+    a = h*u-k*v b = h*v+k*u
+    l = sk_max(a,-a) r = sk_max(b,-b)
+    keys = 0
+    if l > 3100 and l*5 > r*2 { keys = 1+(a > 0) }
+    if r > 3100 and r*5 > l*2 { keys += 4+4*(b < 0) }
+    return keys
+}
+fn mail_keys(m,t) {
+    id = m[M_STAGE]
+    n = m[PS_LEG]
+    if id == 3 {
+        p = ps_mark(id,n)
+        k = ps_aim(m,p[0],p[2])
+        if t == 122 or t == 222 or t == 250 or t == 333 or t == 361 { k += 16 }
+        return k
+    }
+    if id == 0 {
+        if t < 20 { return 0 }
+        k = ps_aim(m,-2290,4520)
+        if t >= 89 { k = ps_aim(m,-3230,2580) }
+        if t >= 161 { k = ps_aim(m,-2270,330) }
+        if t == 25 or t == 102 or t == 172 { k += 16 }
+        return k
+    }
+    if id == 1 {
+        k = ps_aim(m,-2040,2670)
+        if t >= 112 { k = ps_aim(m,-4720,3160) }
+        if t >= 220 { k = ps_aim(m,-3740,5410) }
+        if t == 12 or t == 40 or t == 121 or t == 150 or t == 234 or t == 259 { k += 16 }
+        return k
+    }
+    if t < 30 { return 0 }
+    return 16384+ps_aim(m,4800,2390)
+}
+fn mail_start(a,id) {
+    m = a[SK_M]
+    if id == 3 { return 0 }
+    k = 0
+    if id == 0 { k = 2 }
+    if id == 4 { k = 7 }
+    for i in 0 .. FL_CALLS {
+        if m[M_STAGE] == id and m[M_FLOOR] == k { return i }
+        sk_step(a,mo_encore(m))
+    }
+    stop("launch")
+}
+
+fn roof_keys(m,t,west) {
+    n = 31
+    if west { n = 35 }
+    if t >= 105 { n = 32+2*west }
+    if t >= 185 { n = 33 }
+    p = mo_ledge(m,n)
+    k = ps_aim(m,p[0],p[2])
+    if t == 10 or t == 37 or t == 115 or t == 192 or t == 219 { k += 16 }
+    return k
+}
+fn to_bell(a,west) {
+    for i in 0 .. 450 { sk_step(a,mo_bell_demo(i+450*(1-west))) }
+}

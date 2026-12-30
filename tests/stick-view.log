@@ -1,0 +1,6 @@
+PASS 2688 rendered updates in 12 trials. Pan and tilt move on the first input update, coast for one on release, reverse sign on update five, then complete a 128-update cruise revolution.
+Lens 0 poses 300 min writes/1000 925 at frame 254 centre x 306 333 y 162 245 max yaw/pitch steps 8 4 airborne both axes 173
+Lens 1 poses 300 min writes/1000 921 at frame 254 centre x 311 328 y 165 223 max yaw/pitch steps 8 4 airborne both axes 174
+Lens 2 poses 300 min writes/1000 929 at frame 254 centre x 300 338 y 131 255 max yaw/pitch steps 8 4 airborne both axes 174
+Expert poses 1154 min writes/1000 626 at stage 0 tick 205 centre x 315 324 y 152 239 max yaw/pitch steps 8 4 airborne both axes 91
+Sky Post poses 720 min writes/1000 889 at frame 623 centre x 307 334 y 162 307 max yaw/pitch steps 8 4 airborne both axes 214

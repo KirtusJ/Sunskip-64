@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Flight School • Sunskip 64</title>
+<style>
+:root{color-scheme:dark;--ink:#fff9e3;--dim:#bdc8dd;--gold:#ffdc57;--aqua:#6ef4e2;--line:#394468;--bg:#0f152d;--panel:#1c2949}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;margin:0}
+main{width:min(1220px,94vw);margin:auto}
+header,footer,section,.controls,.row,.keys{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header,footer{padding:18px 0;font-size:.94em}
+a{color:var(--aqua);text-underline-offset:4px}
+h1,h2,p{margin:0}h1{letter-spacing:-.04em;font-size:clamp(30px,4vw,52px);line-height:1.02;margin:7px 0 20px}
+h1 span{color:var(--gold)}h2{font-size:22px;line-height:1.22}
+p,footer{color:var(--dim)}
+b,small,output,.key,button,select{font:600 14px/1.4 Consolas,monospace}
+b,small{color:var(--gold);letter-spacing:.06em}small{font-size:12px;display:block;margin:0 0 7px}
+section{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(310px,1fr);gap:clamp(20px,3vw,44px);align-items:start}
+video{width:100%;display:block;aspect-ratio:16/9;background:#070e1f;border-radius:8px;image-rendering:pixelated;cursor:pointer}
+aside{display:grid;gap:17px}
+button,select,.key{color:var(--ink);background:var(--panel);padding:9px 12px;border:1px solid var(--line);border-radius:6px}
+button,select,input{cursor:pointer}button:hover,select:hover{border-color:var(--aqua)}
+button:disabled{opacity:.45;cursor:auto}
+:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+#toggle,.key.on{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+#toggle{min-width:96px}#route{width:100%;font-size:17px}
+#stops{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+#stops button{padding:8px 2px;font-size:15px}
+#stops [aria-pressed=true]{background:var(--aqua);color:var(--bg)}
+#meter{width:100%;margin:10px 0;accent-color:var(--gold)}
+.keys{justify-content:flex-start;gap:5px;margin-top:8px}.key{padding:7px 9px;text-align:center;color:var(--dim)}
+.band{border-top:1px solid var(--line);padding:14px 0 0}
+#events{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+#events button{color:var(--aqua);font-size:13px;padding:7px}
+#why{margin-top:6px;line-height:1.45;min-height:4.4em}
+#status{font:14px/1.4 monospace;color:var(--aqua)}
+#counter{color:var(--gold)}.below{border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0;margin-top:24px;font-size:.96em}
+#chart{display:block;width:100%;height:82px;margin-top:8px}
+@media(max-width:860px){section{grid-template-columns:1fr;gap:24px}aside{gap:12px}.controls{justify-content:start}#why{min-height:0}#stops{grid-template-columns:repeat(8,1fr)}}
+@media(max-width:450px){.controls{gap:6px}button,select{padding:8px}.key{padding:6px}.keys{gap:3px}}
+
+#wind{padding:34px 0 22px;border-top:1px solid var(--line);margin-top:34px;grid-template-columns:minmax(0,1.7fr) minmax(310px,1fr);align-items:center}
+#field{width:100%;display:block;margin:12px 0 14px}
+#wind select,#wind input{width:100%;accent-color:var(--aqua)}
+#wind input{margin:14px 0 5px}
+#wind h2{font-size:clamp(24px,3.4vw,40px);margin:0 0 6px;letter-spacing:-.04em}
+#wind aside{border-radius:12px;border:1px solid var(--line);background:#161f39;padding:clamp(16px,2vw,28px)}
+#wind #result{font-size:18px}
+#bars{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+#bars i{height:10px;border-radius:2px;background:var(--line)}
+#bars i.lit{background:var(--aqua)}
+#wins{font-weight:750;font-size:32px;margin-bottom:8px}
+#summary{min-height:4.3em;margin-bottom:0}
+#fly{background:var(--gold);color:var(--bg)}
+#moment{margin-bottom:0}
+@media(max-width:860px){#wind{grid-template-columns:1fr}}
+@media(max-width:430px){#windtime{font-size:12px}}
+</style>
+<main>
+<header><b>✦ &nbsp;SUNSKIP 64</b><a href="../Play.html">Sun Court guide</a></header>
+<div class="row"><h1>Flight <span>School</span></h1><a href="#wind">Try the wind crossing ↓</a></div>
+<section>
+<div>
+<video id="film" controls playsinline muted preload="auto" src="lesson.mp4" aria-label="Silent host replay of all four paintings and two bell runs"></video>
+<noscript>Enable scripting for the landing selector, or use the video controls to watch the full flight.</noscript>
+<input type="range" id="meter" aria-label="Frame within this approach" value="0" min="0" max="1">
+<div class="controls">
+<button id="toggle">▶ Play</button>
+<button id="back" aria-label="One frame back">−1</button>
+<button id="forward" aria-label="One frame forward">+1</button>
+<select id="speed" aria-label="Playback rate"><option value=".25">¼ speed</option><option selected value=".5">½ speed</option><option value="1">1× speed</option></select>
+<label><input type="checkbox" id="loop"> Loop</label><output id="counter"></output>
+</div>
+<div class="row band" style="margin-top:18px"><small>HELD BUTTONS</small><output id="status"></output></div>
+<div class="keys" id="keys"></div>
+</div>
+<aside>
+<div><label for="route"><small>PAINTING OR BALCONY</small></label><select id="route"></select></div>
+<div><small>CHOOSE A LANDING</small><div id="stops"></div></div>
+<div class="band">
+<h2 id="name"></h2><p id="why"></p>
+<svg id="chart" viewBox="0 0 340 82" role="img" aria-label="Foot height over this approach. The gold dot marks the current frame.">
+<path d="M0 75H340" stroke="#394468"/><path id="curve" stroke="#6ef4e2" stroke-width="2.5" fill="none"/><circle id="dot" r="5" fill="#ffdc57" stroke="#10172e" stroke-width="1.5"/>
+</svg>
+<div class="row"><small>FOOT HEIGHT</small><output id="height"></output></div>
+</div>
+<div class="band"><small>JUMP TO A MOMENT</small><div id="events"></div></div>
+<div class="row"><button id="prev">← Previous</button><button id="next">Next →</button></div>
+</aside>
+</section>
+<p class="below">Pick a number to study the flight <strong>into</strong> that landing or slalom gate. Each tick lasts 1/60 of a second. Gold keys show what the pilot held. The game can remember a jump pressed just before landing, so a leap can begin after Space goes dark. The curve rescales for each approach. The silent film uses a scripted pilot on the host. Your ferry positions and timing can differ.</p>
+<section id="wind" aria-labelledby="windTitle">
+<div><small>RIME CROWN &nbsp; / &nbsp; CROSSING 10 → 11</small>
+<h2 id="windTitle">A turn in the wind</h2>
+<p>Face the next ledge with Enter. Run with W and V, then jump. Keep holding both keys. Tap Space again to flap, and use Q to bend your flight toward the ice.</p>
+<svg id="field" viewBox="0 0 540 348" role="img" aria-label="The path over the gap, seen from above. A gold arrow follows the heading of the camera. The dashed coral line shows the straight attempt.">
+<defs>
+ <pattern id="graticule" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#23335c"/></pattern>
+ <linearGradient id="ice" x2="1" y2="1"><stop stop-color="#418bcb"/><stop offset="1" stop-color="#275c9c"/></linearGradient>
+</defs>
+<rect width="540" height="348" rx="14" fill="#0b1229"/>
+<rect width="540" height="348" rx="14" fill="url(#graticule)"/>
+<g fill="#213961" stroke="#526792" stroke-width="1.5">
+<rect x="33.2" y="249.2" width="95.2" height="95.2" rx="3"/>
+<rect x="144.8" y="61.2" width="84" height="93.6" rx="3" fill="url(#ice)" stroke="#9edfff"/>
+</g>
+<g font-size="13" font-weight="600" fill="#e5f4fc">
+<text x="81" y="327" text-anchor="middle">Launch</text><text x="187" y="48" text-anchor="middle">Ice shelf</text>
+<text x="514" y="28" text-anchor="end" fill="#a4bddf">N ↑</text>
+</g>
+<path id="straight" fill="none" stroke="#fa877c" stroke-width="2.6" stroke-dasharray="5 6"/>
+<path id="fullArc" fill="none" stroke="#62d9e5" stroke-width="2" opacity=".48"/>
+<path id="soFar" fill="none" stroke="#70ffdb" stroke-linecap="round" stroke-width="3.7"/>
+<circle id="wing" r="5" fill="#091433" stroke="#70ffdb" stroke-width="2.5"/>
+<g id="heading">
+<path fill="#ffdc57" fill-opacity=".17" d="M0 0l-24 -42Q0 -54 24 -42Z"/>
+<path fill="#ffdc57" stroke="#0c1736" stroke-width="1.5" d="M0 -15L8 9L0 5L-8 9Z"/>
+</g>
+<g transform="translate(317 228)" font-size="12.5" fill="#deeafa">
+<path d="M0 0h32" stroke="#fa877c" stroke-width="2.5" stroke-dasharray="5 5"/><text x="43" y="4">No turn</text>
+<circle cx="16" cy="24" r="5" fill="#091433" stroke="#70ffdb" stroke-width="2.5"/><text x="43" y="28">Flap</text>
+<path transform="translate(16 49)" fill="#ffdc57" d="M0 -9L6 7L0 4L-6 7Z"/><text x="43" y="53">Camera heading</text>
+<path d="M0 74v5h40v-5" stroke="#a4bddf" fill="none"/><text x="51" y="83" fill="#a4bddf">1,000 units</text>
+</g></svg>
+<div class="row"><button id="fly">▶ Replay jump</button><output id="windtime"></output></div>
+<input aria-label="Scrub the simulated jump" type="range" id="moment" min="0" value="0">
+</div>
+<aside>
+<div class="row"><small>CENTRE START</small><output id="result"></output></div>
+<div class="band"><label for="turn"><small>CAMERA INPUT</small></label>
+<select id="turn"><option>Keep straight</option><option>Tap Q five ticks early</option><option selected>Tap Q with the flap</option><option>Tap Q five ticks late</option><option>Hold Q for 18 ticks</option><option>Hold Q for 22 ticks</option><option>Hold Q for 26 ticks</option></select></div>
+<div><div class="row"><label for="approach">Run-up</label><output id="runLabel"></output></div>
+<input id="approach" type="range" min="6" max="14" value="10"></div>
+<div><div class="row"><label for="second">Flap after takeoff</label><output id="flapLabel"></output></div>
+<input id="second" type="range" min="18" max="36" value="27"></div>
+<div class="band"><small>LANDINGS ACROSS NINE STARTS</small><div id="wins"></div><div id="bars" aria-hidden="true"></div>
+<p id="summary"></p></div>
+<div class="row"><button id="jumpDemo">Study the pilot ↑</button><button id="windReset">Reset</button></div>
+</aside>
+</section>
+<p class="below">Each line comes from the Humboldt motion model. The map shows the centre start and the gold arrow points forward in camera space. The nine starts use offsets of −180, 0 and +180 units on each axis. A miss means no contact with the ice shelf by the first landing or within 120 samples. These trials test specific inputs. They cannot rule out every other route.</p>
+<footer><a href="Stick-Lab.html">Study two-stick play ↗</a><a href="../tests/Flight-Atlas.html">Explore the Lattice atlas ↗</a><a href="lesson.mp4">Watch the whole run</a></footer>
+</main>
+<script src="tape.js"></script><script src="studio.js"></script><script src="wind.js"></script><script src="crosswind.js"></script>
+</html>

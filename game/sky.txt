@@ -1,0 +1,397 @@
+use scene,hud
+fn sk_max(a,b) { if a > b { return a } return b }
+fn sk_min(a,b) { if a < b { return a } return b }
+fn sk_mix(a,b,n,d) {
+    v = 0
+    for i in 0 .. 3 {
+        v = v | (((a & 255)*(d-n)+(b & 255)*n)/d) << (i*8)
+        a = a >> 8 b = b >> 8
+    }
+    return v
+}
+fn sk_xy(x,y) { return y*4096+x+1024 }
+fn sk_run(f,loc,n,col) {
+    y = loc >> 12
+    x = (loc & 4095)-1024
+    if y < 0 or y >= 360 or x >= 640 or x+n <= 0 { return 0 }
+    if x < 0 { n += x x = 0 }
+    hg_line(f,640*y+x,sk_min(640-x,n),col)
+}
+fn sk_rect(f,loc,wh,col) {
+    for i in 0 .. wh >> 16 { sk_run(f,loc+4096*i,wh & 65535,col) }
+}
+fn sk_wh(w,h) { return w+(h << 16) }
+fn sk_oval(f,loc,wh,col) {
+    a = wh & 65535 b = wh >> 16
+    u = a
+    for i in 0 .. b+1 {
+        while u*u*b*b > (b*b-i*i)*a*a { u -= 1 }
+        sk_run(f,loc-u+i*4096,u*2+1,col)
+        if i != 0 { sk_run(f,loc-u-i*4096,u*2+1,col) }
+    }
+}
+fn sk_cloud(f,loc,k,col) {
+    sk_oval(f,loc,sk_wh(4*k,k),col)
+    sk_oval(f,loc+3*k-4096*(k/3),sk_wh(k*2,k),col)
+    sk_oval(f,loc-k*2-4096*(k/2),sk_wh(2*k,k),col)
+    sk_oval(f,loc+5*k-4096*(k/3),sk_wh(2*k,k/2),col)
+    sk_oval(f,loc+k-4096*k,sk_wh(k*2,k*2),col)
+    sk_oval(f,loc-2*k-4096*k,sk_wh(k,k),col)
+}
+fn sk_bank(f,loc,k,c) {
+    sk_cloud(f,loc+4096*k,k,c[3])
+    sk_cloud(f,loc,k,c[2])
+    sk_cloud(f,loc-4096*(k/2)-k/2,k,c[1])
+}
+fn sk_colours(stage) {
+    c = list(10)
+    c[0] = 0x418ce4 c[1] = 0xfff9e2 c[2] = 0xffdfc2 c[3] = 0xd6bae0
+    c[4] = 0xa5e4fc c[5] = 0xffebbb c[6] = 0x8779c6 c[7] = 0xffed95
+    c[8] = 0x8f9be0 c[9] = 0x776bb2
+    if stage == 1 {
+        c[0] = 0x164397 c[1] = 0xe4fff9 c[2] = 0xabe3f1 c[3] = 0x76add5
+        c[4] = 0x45b1cd c[5] = 0xbdffea c[6] = 0x3251a5 c[7] = 0xbcfff3
+        c[8] = 0x5089bd c[9] = 0x376795
+    }
+    if stage == 2 {
+        c[0] = 0x21175d c[1] = 0xf9cbea c[2] = 0xc17ac9 c[3] = 0x8950ae
+        c[4] = 0x694ec3 c[5] = 0xff8db0 c[6] = 0x231a6c c[7] = 0x60ffdf
+        c[8] = 0x8f79db c[9] = 0x5045a4
+    }
+    if stage == 4 {
+        c[0] = 0x0b1447 c[1] = 0x836dd1 c[2] = 0x6056ad c[3] = 0x494093
+        c[4] = 0x302979 c[5] = 0x9478d2 c[6] = 0x332061 c[7] = 0x8064c2
+        c[8] = 0x40308a c[9] = 0x342364
+    }
+    return c
+}
+fn sk_peak(f,l,n,c) {
+    for j in 0 .. n {
+        w = (j*57/n+30)*n/110
+        sk_run(f,l+4096*j-w,w+1,c[8])
+        sk_run(f,l+4096*j,w+1,c[9])
+    }
+}
+fn sk_far(f,x,y,q) {
+    c = q[0] k = q[1]
+    for j in 0 .. k {
+        w = k*(k-j)*(k-j)/(k*k)+2
+        sk_run(f,sk_xy(x-w,y+j),w,c[8])
+        sk_run(f,sk_xy(x,y+j),w,c[9])
+    }
+    for i in 0 .. 3 {
+        a = x+(i-1)*k/2
+        n = k*(3+i*7%4)/12
+        ink = sk_mix(c[9],c[4],i+1,5)
+        for j in 0 .. n {
+            sk_run(f,sk_xy(a-j/2,y-n+j),j+2,ink)
+        }
+    }
+    sk_oval(f,sk_xy(x,y),sk_wh(k,k/6),sk_mix(c[8],c[1],1,3))
+    for j in 0 .. k*2 {
+        a = sk_xy(x-k/3,y+k/8+j)
+        start = 0x9debea
+        v = sk_mix(start,c[4],j,2*k)
+        sk_run(f,a-j/18,k/5+j/9,v)
+        v = sk_mix(0xfcffeb,c[4],j,2*k)
+        sk_run(f,a+2,2,v)
+    }
+}
+fn sk_cluster(f,x,y,q) {
+    sk_far(f,x,y,q)
+    sk_cloud(f,sk_xy(x,y+q[1]*2),q[1]/4,q[0][2])
+}
+
+# Each world has a repeating band of distant terrain. On rotation the
+# band shifts four wraps per turn, the nearby islands move six and the
+# sun passes only once. The wrap point is shared by the first and last
+# cloud banks. Sky pixels never write to the depth buffer.
+fn sk_mountains(f,c,stage) {
+    for i in 0 .. 16 {
+        n = (i*271)%37+23
+        if stage == 1 { n += 44 }
+        for j in 0 .. 2 {
+            x = i*40-j*640
+            y = 202-n
+            sk_peak(f,sk_xy(x,y),n,c)
+            if stage == 1 {
+                for k in 0 .. n/4 {
+                    sk_run(f,sk_xy(x-5-k/2,y+k),10+k,0xe5ffff)
+                    sk_run(f,sk_xy(x,y+k),5+k/2,0x99d4f7)
+                }
+            }
+        }
+    }
+}
+# Bake the folded curtain once. Each row of sky wraps at 640 and
+# samples on even pixels in the fast renderer. Heights close the seam.
+data SKY_BAND = 32 42 57 53 36 25 27 35 45 5a 58 46 28 30 40 37 32
+fn sk_curtain(f,c) {
+    for i in 0 .. 320 {
+        x = i*2
+        q = i/20 r = i%20
+        y = SKY_BAND[q]+(SKY_BAND[q+1]-SKY_BAND[q])*r/20
+        fold = (i*7)%64-32
+        y += fold*fold/325
+        hot = sk_mix(0x40ffb3,0x1cc5d3,(i+5)%32,32)
+        top = sk_mix(c[0],c[4],sk_max(0,y-42),100)
+        sk_veil(f,sk_xy(x,y),hot,top)
+    }
+}
+fn sk_veil(f,z,hot,top) {
+    for j in 0 .. 14 {
+        a = j*3
+        ink = sk_mix(top,hot,j,14)
+        sk_run(f,z+4096*(a-42),2,ink)
+        sk_run(f,z+4096*(a-41),2,ink)
+        sk_run(f,z+4096*(a-40),2,ink)
+    }
+    sk_run(f,z,2,0x92ffe0)
+    sk_run(f,z+4096,2,0x92ffe0)
+    sk_run(f,z+8192,2,0x40bac9)
+}
+fn sk_north(f,c) {
+    sk_curtain(f,c)
+    for j in 0 .. 121 {
+        x = (j*317+j*j*17)%628+6
+        y = (j*661+j*j*13)%114+4
+        sk_run(f,sk_xy(x,y),1+j%3,0xccf8ff)
+        if j%11 == 0 {
+            sk_run(f,sk_xy(x-2,y),6,0xfaffdc)
+            sk_rect(f,sk_xy(x,y-3),sk_wh(2,8),0xedfcff)
+        }
+    }
+    # A crescent above the first bank.
+    p = sk_xy(43,87)
+    sk_oval(f,p,sk_wh(35,35),0x7571c7)
+    sk_oval(f,p,sk_wh(31,31),0xb5cfff)
+    sk_oval(f,p,sk_wh(29,29),0xfffbc7)
+    sk_oval(f,p+7-4096*5,sk_wh(23,23),0x5347a5)
+    sk_rect(f,p+4-4096*7,sk_wh(13,2),0xe3ffff)
+    sk_rect(f,p+10-4096*14,sk_wh(2,15),0xe3ffff)
+    sk_fjord(f,c)
+}
+fn sk_fjord(f,c) {
+    for i in 0 .. 10 {
+        n = 63+(i*71)%53
+        for j in 0 .. 2 {
+            x = i*64-j*640
+            for k in 0 .. n {
+                h = sk_xy(x,204-n+k)
+                w = k*5/7+1
+                bright = c[8] shade = c[9]
+                if k*3 < n { bright = 0xffcedf }
+                if k*4 < n { shade = 0xb4bbff }
+                sk_run(f,h-w,w+k/5,bright)
+                sk_run(f,h+k/5,w-k/5,shade)
+                sk_ice(f,h,k)
+            }
+        }
+    }
+}
+fn sk_ice(f,h,k) { sk_run(f,h-k/7,1+k/6,0xdbc8ff) }
+
+fn sk_sky(stage) {
+    f = bytes(HG_PIXELS)
+    c = sk_colours(stage)
+    for y in 0 .. 360 {
+        v = sk_mix(c[0],c[4],sk_min(y,100),100)
+        if y > 100 { v = sk_mix(c[4],c[5],sk_min(y-100,80),80) }
+        if y > 180 { v = sk_mix(c[5],c[6],y-180,180) }
+        hg_line(f,y*640,640,v)
+    }
+    if stage == 4 {
+        for j in 0 .. 193 {
+            x = (j*317+j*j*7)%634+3
+            y = (j*661+j*j*19)%298+4
+            sk_run(f,sk_xy(x,y),1+j%2,0xaea6ff)
+            if j%9 == 0 {
+                sk_run(f,sk_xy(x-2,y),5,0xffffff)
+                sk_rect(f,sk_xy(x,y-2),sk_wh(1,5),0xffdc9a)
+            }
+        }
+        for j in 0 .. 4 {
+            sk_oval(f,sk_xy(140+j*102,332-j*8),sk_wh(95,71),c[9])
+        }
+    } else if stage == 2 { sk_north(f,c) }
+    else {
+        for i in 0 .. 29 {
+            x = (i*163+309)%610
+            y = 22+(i*53)%121
+            sk_run(f,sk_xy(x,y),5+i%4*6,sk_mix(c[1],c[4],3,5))
+        }
+        sk_mountains(f,c,stage)
+    }
+    for i in 0 .. 13 {
+        x = i*50
+        for j in 0 .. 2 {
+            u = x-j*640
+            sk_bank(f,sk_xy(u,199+(i*79)%11),7+(i*31)%5,c)
+            sk_cloud(f,sk_xy(u,324+(i*33)%80),16+(i*19)%17,c[8])
+            sk_bank(f,sk_xy(u,358+(i*33)%40),16+(i*19)%18,c)
+        }
+    }
+    q = list(6) q[0] = f q[1] = join(f) q[2] = 0 q[3] = c
+    far = join(f)
+    c0 = list(4)
+    for j in 0 .. 4 { c0[j] = 0 }
+    c0[3] = 256
+    sk_air(far,c0,0,stage)
+    bank = bytes(1280*277)
+    for y in 0 .. 181 {
+        for i in 0 .. 320 {
+            set4(bank,(48+y)*1280+i*4,get4(far,sk_min(359,y*2)*2560+i*8))
+        }
+    }
+    # A padded strip lets both axes scroll in one block transfer.
+    # The horizon repeats, the sun has a single azimuth in the world.
+    for y in 0 .. 48 {
+        hg_line(bank,y*320,320,sk_mix(0x152555,c[0],y,48))
+        paste(bank,(y+229)*1280,bank[(226-y/2)*1280:(227-y/2)*1280])
+    }
+    q[4] = bank
+    sun = list(3)
+    sun[0] = bytes(67*67*4) sun[1] = 0 sun[2] = stage
+    if stage != 2 {
+        sk_halo(far,sk_xy(320,120),c,stage)
+        for y in 0 .. 67 {
+            for x in 0 .. 67 {
+                set4(sun[0],4*(y*67+x),get4(far,2560*(54+y*2)+4*(254+x*2)))
+            }
+        }
+    }
+    q[5] = sun
+    return q
+}
+fn sk_pan(f,q,c) {
+    phase = (c[3] & 255)*640/256
+    if phase != q[2] {
+        q[2] = phase
+        for y in 0 .. 360 {
+            row = y*2560
+            b = row+phase*4
+            paste(q[1],row,q[0][b:row+2560])
+            paste(q[1],row+2560-phase*4,q[0][row:b])
+        }
+    }
+    paste(f,0,q[1])
+}
+fn sk_halo(f,l,c,stage) {
+    for i in 0 .. 5 {
+        r = 66-i*8
+        sk_oval(f,l,sk_wh(r,r),sk_mix(c[4],c[7],i+1,6))
+    }
+    sk_oval(f,l,sk_wh(26,26),0xfffde0)
+    if stage == 4 {
+        sk_oval(f,l+10-7*4096,sk_wh(24,24),0x312975)
+        sk_run(f,l+12-4096*7,9,0xffefff)
+        sk_rect(f,l+16-4096*11,sk_wh(1,9),0xffefff)
+    }
+}
+fn sk_planet(f,x,y,k) {
+    l = sk_xy(x,y)
+    sk_oval(f,l,sk_wh(k,k),0x5c429b)
+    sk_oval(f,l-k/6-k/6*4096,sk_wh(k*8/9,k*8/9),0xb07aca)
+    sk_oval(f,l-k/4-k/3*4096,sk_wh(k/2,k/2),0xf8c0cf)
+    for j in 0 .. 4*k {
+        u = j-2*k
+        sk_run(f,l+u+(k/4-u/4)*4096,3,0xffcd72)
+        if u > k or u < -k { sk_run(f,l+u-(k/4+u/4)*4096,3,0xffdfa9) }
+    }
+}
+fn sk_air(f,c,t,stage) {
+    if stage == 2 { return 0 }
+    d = list(2)
+    d[0] = sk_colours(stage)
+    angle = ((c[3]+512) & 1023)-512
+    sun = 526-angle*3
+    if sun > -70 and sun < 710 { sk_halo(f,sk_xy(sun,94),d[0],stage) }
+    for i in 0 .. 5 {
+        x = (i*214+1134-c[0]/65-c[3]*4+8192) & 1023
+        x -= 150
+        if x < -100 or x > 740 { continue }
+        h = 140+i*71%25-c[1]/250
+        if stage == 4 { sk_planet(f,x,h-i*21%90,12+i*11%26) }
+        else {
+            d[1] = 19+i*71%17
+            sk_cluster(f,x,h,d)
+        }
+    }
+    if stage == 0 or stage == 3 {
+        for i in 0 .. 3 {
+            x = 718-((t/3+i*21+c[0]/76)%800)
+            y = 95+((t/100)%3)*3+7*i%13
+            w = (t/10+i)%3
+            for j in 0 .. 4 {
+                k = sk_xy(x,y-j*w/3)
+                sk_run(f,k+j,2,0x52608f)
+                sk_run(f,k-j,2,0x52608f)
+            }
+        }
+    }
+    if stage == 4 {
+        for j in 0 .. 3 {
+            n = (t+137*j)%251
+            if n < 88 {
+                x = (j*371+602)%650-n*4 y = n*2-16
+                for i in 0 .. 18 {
+                    sk_run(f,sk_xy(x+2*i,y-i),3,sk_mix(0xffeda6,0x5547a7,i,18))
+                }
+            }
+        }
+    }
+}
+fn sk_weather(f,c,t,stage) {
+    if stage == 3 { return 0 }
+    count = 25
+    if stage == 1 { count = 70 }
+    if stage == 2 { count = 33 }
+    for i in 0 .. count {
+        u = (t*(1+i%3)+i*67)%396
+        x = ((i*367+i*i*19+t/5+8192-c[0]/24-c[3]*4) & 1023)-155
+        if x < 0 or x >= 640 { continue }
+        y = u-18
+        if stage == 1 {
+            sk_run(f,sk_xy(x,y),1+i%3,0xffffff)
+            if i%5 == 0 { sk_run(f,sk_xy(x+1,y-1),1,0xd6f8ff) }
+        } else if stage == 2 {
+            sk_run(f,sk_xy(x,y),2,0xe6ffff)
+            if i%3 == 0 { sk_run(f,sk_xy(x+1,y-1),2,0xa1ecff) }
+        } else {
+            n = (t+13*i)%96
+            y = 48+(i*41+t/12)%256
+            if n < 15 { sk_oval(f,sk_xy(x,y),sk_wh(1,1),0xfff6a9) }
+            else { sk_run(f,sk_xy(x,y),1,0xfff9dd) }
+        }
+    }
+}
+
+# Live 320 x 180 panorama. Screen-positive y points down, so a more
+# negative (top-down) pitch moves the skyline toward the top.
+fn sk_horizon(f,q,c) {
+    sun = q[5]
+    home = -89
+    if sun[2] == 3 { home = -29 }
+    if sun[2] == 2 { home = -70 }
+    rise = (c[4]-home)*3/7
+    off = (48-rise)*1280+((c[3] & 255)*5 & 2044)
+    paste(f,0,q[4][off:off+230400])
+    if sun[2] == 2 { return 0 }
+    turn = ((c[3]+512) & 1023)-512
+    x = 263-turn*5/4
+    if x < -33 or x > 352 { return 0 }
+    y = 47+rise
+    r = 33
+    for j in 0 .. 34 {
+        while r*r+j*j > 1089 { r -= 1 }
+        l = sk_max(0,x-r)
+        n = sk_min(320,x+r+1)-l
+        if n <= 0 { continue }
+        start = (67*(33+j)+33+l-x)*4
+        if y+j >= 0 { paste(f,((y+j)*320+l)*4,sun[0][start:start+n*4]) }
+        if j > 0 and y >= j {
+            start -= 536*j
+            paste(f,((y-j)*320+l)*4,sun[0][start:start+n*4])
+        }
+    }
+}

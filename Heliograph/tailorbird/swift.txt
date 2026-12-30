@@ -1,0 +1,92 @@
+# Copy a complete packed rectangle between two distinct XRGB surfaces.
+# The two buffers start at their respective upper-left corners. Both
+# rows can have padding. On invalid geometry no writes may take place.
+# k = dst pitch | src pitch << 16 | width << 32 | height << 48, in pixels.
+fn sun_copy(dst: write u32[n], n, src: read u32[m], m, k) -> u64
+    dp = k & 65535
+    sp = k >> 16
+    sp &= 65535
+    w = k >> 32
+    w &= 65535
+    h = k >> 48
+    if h == 0 -> bad
+    if w == 0 -> bad
+    if w > dp -> bad
+    if w > sp -> bad
+    j = h - 1
+    d = j * dp
+    d += w
+    if d > n -> bad
+    s = j * sp
+    s += w
+    if s > m -> bad
+    drop j
+    dp -= w
+    sp -= w
+    s = 0
+    d = 0
+  link next
+    if h == 0 -> good
+    h -= 1
+    i = w
+  link block
+    if i < 32 -> tail
+    if d >= n -> bad
+    t = n - d
+    if t < 32 -> bad
+    if s >= m -> bad
+    t = m - s
+    if t < 32 -> bad
+    drop t
+    v: u32x4 = src[s]
+    dst[d] = v
+    s += 4
+    d += 4
+    v = src[s]
+    dst[d] = v
+    s += 4
+    d += 4
+    v = src[s]
+    dst[d] = v
+    s += 4
+    d += 4
+    v = src[s]
+    dst[d] = v
+    s += 4
+    d += 4
+    v = src[s]
+    dst[d] = v
+    s += 4
+    d += 4
+    v = src[s]
+    dst[d] = v
+    s += 4
+    d += 4
+    v = src[s]
+    dst[d] = v
+    s += 4
+    d += 4
+    v = src[s]
+    dst[d] = v
+    s += 4
+    d += 4
+    i -= 32
+    -> block
+  link tail
+    if i == 0 -> advance
+    if d >= n -> bad
+    if s >= m -> bad
+    p: u32 = src[s]
+    dst[d] = p
+    i -= 1
+    d += 1
+    s += 1
+    -> tail
+  link advance
+    d += dp
+    s += sp
+    -> next
+  link good
+    return 1
+  link bad
+    return 0

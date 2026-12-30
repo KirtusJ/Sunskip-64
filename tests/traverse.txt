@@ -1,0 +1,90 @@
+# Independent jump envelope. The fixtures load one isolated departure,
+# then play an open-loop button script. No steering depends on observed
+# velocities, positions or elapsed flight state after takeoff.
+use motion
+fn _abs(n) {
+    if n < 0 { return -n }
+    return n
+}
+fn _fixture(stage,i,phase) {
+    m = mo_new()
+    if stage == 4 { m[M_CLEAR] = 7 m[M_Z] = -3800 }
+    else { m[M_CLEAR] = (1 << stage)-1 m[M_Z] = 3800 m[M_X] = (stage-1)*3200 }
+    m[M_Y] = 270 m[M_VY] = 4
+    mo_step(m,128)
+    if m[M_STAGE] != stage { stop("Fixture setup") }
+    # Update the moving decks to their requested phase before positioning.
+    m[M_TICK] = phase+239
+    mo_step(m,0)
+    p = mo_ledge(m,i)
+    m[M_X] = p[0] m[M_Y] = p[1] m[M_Z] = p[2]
+    m[M_FLOOR] = i m[M_LAST] = i
+    return m
+}
+fn _script(a,b,delay,release) {
+    x = b[8]-a[8] z = b[9]-a[9]
+    d = _abs(x) short = _abs(z) direction = 1+(x > 0)
+    if _abs(z) > d {
+        d = _abs(z) short = _abs(x)
+        direction = 4+4*(z < 0)
+    }
+    axis = 43 octant = 30
+    if a[7] == 2 { axis = 38 octant = 27 }
+    diag = (short+octant/2)/octant
+    diagonal = 1+(x > 0)+4+4*(z < 0)
+    ticks = diag+(d-diag*octant+axis/2)/axis-2+release
+    flap = 34+delay
+    if a[7] == 2 { flap += 14 }
+    seq = bytes(155)
+    for t in 0 .. len(seq) {
+        keys = 0
+        if t < ticks { keys = direction }
+        if t < diag and t < ticks { keys = diagonal }
+        if t == 9 or t == flap { keys += 16 }
+        seq[t] = keys
+    }
+    return seq
+}
+fn _test(s,i,delay,release) {
+    setup = _fixture(s,i,0)
+    seq = _script(mo_ledge(setup,i),mo_ledge(setup,i+1),delay,release)
+    ok = 0 paid = 0
+    for j in 0 .. 12 {
+        m = _fixture(s,i,20*j)
+        for t in 0 .. len(seq) { mo_step(m,seq[t]) }
+        if m[M_FLOOR] == i+1 and mo_falls(m) == 0 {
+            ok += 1
+            if m[M_BITS] & (1 << (i+1)) or m[M_MODE] >= 3 { paid += 1 }
+        }
+    }
+    put(decimal(s),"\t",decimal(i),"\t",decimal(delay),"\t",decimal(release),"\t",decimal(ok),"\t",decimal(paid),"\n")
+}
+fn hold_(m,k,t) { for i in 0 .. t { mo_step(m,k) } }
+fn _opening() {
+    # From the first canvas to the second gem, hold forward.
+    m = mo_new()
+    hold_(m,1,100) hold_(m,4,210) hold_(m,16,7)
+    if m[M_STAGE] != 0 { stop("Did not reach first launch") }
+    for t in 0 .. 125 {
+        mo_step(m,4)
+        if m[M_FLOOR] < 0 { stop("Unexpected walk-off on approach") }
+    }
+    if m[M_LAST] != 2 or m[M_GEMS] != 2 { stop("Opening rewards") }
+}
+fn main() {
+    _opening()
+    put("stage\tfrom\tflap_offset\tsteer_offset\tlanded_of_12\tgem_or_goal\n")
+    for s in 0 .. 5 {
+        if s == 2 or s == 3 { continue }
+        g = _fixture(s,0,0)
+        for i in 0 .. len(g[M_ROAD])-1 {
+            if mo_ledge(g,i)[5] == 3 { break }
+            if s == 1 and i == 10 { continue }
+            for k in 0 .. 3 {
+                for u in 0 .. 3 {
+                    _test(s,i,k*5-5,u*5-5)
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,13 @@
+Image 26dc2c8cbc5cf65bfb3ce7f1d8786b708352d30bd7f683f060db1bc0b6889464
+orbit 900 900 15.021833 s 59.91279 FPS median / p95 / p99 / max ms [16.654, 17.756, 22.583, 51.77] above 25 ms 6 of 897
+diagonal 906 906 15.110542 s 59.95814 FPS median / p95 / p99 / max ms [16.657, 16.954, 19.266, 37.36] above 25 ms 2 of 903
+airtime 911 911 15.231347 s 59.81086 FPS median / p95 / p99 / max ms [16.666, 17.137, 22.112, 38.827] above 25 ms 8 of 908
+ORBIT frames / net yaw / max yaw step / max pitch step / simultaneous airborne input and motion 300 1552 8 4 173
+AERIE frames / net yaw / max yaw step / max pitch step / simultaneous airborne input and motion 438 918 8 4 32
+RIME frames / net yaw / max yaw step / max pitch step / simultaneous airborne input and motion 428 -362 8 4 25
+VAULT frames / net yaw / max yaw step / max pitch step / simultaneous airborne input and motion 432 -1382 8 4 24
+ECLIPSE frames / net yaw / max yaw step / max pitch step / simultaneous airborne input and motion 1033 -1024 10 3 0
+SOLSTICE frames / net yaw / max yaw step / max pitch step / simultaneous airborne input and motion 1007 1024 10 3 0
+Host clip sticks 3638 frames
+Host clip lesson 6000 frames
+PASS independent tally

@@ -1,0 +1,77 @@
+# Sample grounded crossings over each connecting bank without jumping.
+use motion
+data WALK_LOW = 00 01 02 0b 01 04 05 06 0d
+fn _world(stage) {
+    m = mo_new()
+    m[M_CLEAR] = 1 m[M_X] = (stage-1)*3200 m[M_Z] = 3800
+    m[M_Y] = 270 m[M_VY] = 4
+    mo_step(m,128)
+    if m[M_STAGE] != stage { stop("Wrong entry") }
+    return m
+}
+fn _along(p) {
+    if p[13] { return 0 }
+    return 2
+}
+fn _ascend(p) { return 2*(p[13]+p[14]>0)-1 }
+fn _support(m,i,params) {
+    p = mo_ledge(m,i)
+    a = _along(p)
+    sign = _ascend(p)*params[0]
+    idx = params[1]
+    if params[0] < 0 { idx = p[12] }
+    m[M_FLOOR] = idx m[M_LAST] = idx
+    m[M_Y] = mo_ledge(m,idx)[1] m[M_VY] = 0
+    m[M_VX] = 0 m[M_VZ] = 0 m[M_ORBIT] = 0 m[M_AIM] = 0
+    m[a] = p[a]-sign*(p[3+a/2]+160)
+    m[2-a] = p[2-a]+p[4-a/2]*params[2]/2
+}
+fn _cross(m,i,params) {
+    p = mo_ledge(m,i)
+    a = _along(p)
+    sign = _ascend(p)*params[0]
+    keys = 1+(sign > 0)
+    if a == 2 { keys = 4+4*(sign < 0) }
+    if params[3] { keys += 16384 }
+    seen = 0 peak = 0
+    for j in 1 .. 101 {
+        old = m[M_Y]
+        mo_step(m,keys)
+        if m[M_FLOOR] < 0 { stop("Gap at ",decimal(i)," step ",decimal(j)) }
+        if m[M_Y] != mo_height(mo_ledge(m,m[M_FLOOR]),m[M_X],m[M_Z]) { stop("Bad foot height") }
+        if m[M_FLOOR] == i { seen += 1 }
+        rise = params[0]*(m[M_Y]-old)
+        if rise < 0 { stop("Slope reversed near ",decimal(i)) }
+        if rise > peak { peak = rise }
+        if (m[a]-p[a])*sign > p[3+a/2]+125 {
+            target = p[12]
+            if params[0] < 0 { target = params[1] }
+            if m[M_FLOOR] != target or not seen { stop("Not on target ",decimal(target)) }
+            put(decimal(m[M_STAGE]),"\t",decimal(i),"\t",decimal(params[0]),"\t",decimal(params[2]),"\t",decimal(params[3]),"\t",decimal(j),"\t",decimal(seen),"\t",decimal(peak),"\n")
+            return 0
+        }
+    }
+    stop("Ramp traversal timed out")
+}
+fn main() {
+    put("stage\tramp\tdirection\tlane\tsprint\tsteps\ton_slope\tpeak_step\n")
+    for k in 0 .. 9 {
+        m = _world(k>=4)
+        i = 14+k-2*(k>=4)
+        p = mo_ledge(m,i)
+        if p[5] != 4 or p[6] { stop("Support marker") }
+        args = list(4)
+        args[1] = WALK_LOW[k]
+        for direction in 0 .. 2 {
+            args[0] = 1-2*direction
+            for lane in 0 .. 3 {
+                args[2] = lane-1
+                for run in 0 .. 2 {
+                    args[3] = run
+                    _support(m,i,args)
+                    _cross(m,i,args)
+                }
+            }
+        }
+    }
+}

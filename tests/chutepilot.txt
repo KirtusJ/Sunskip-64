@@ -1,0 +1,23 @@
+# The slalom pilot uses only digital controls. Aim along the line
+# between alternating crystal gates, leaving takeoff margin at each gap.
+use chute
+fn ch_pilot(m) {
+    d = m[CH_POS]
+    if d >= CH_LENGTH { return 0 }
+    t = d+700
+    if t >= CH_LENGTH { t = CH_LENGTH-1 }
+    n = t/CH_SPAN
+    a = ch_lane(n)
+    b = ch_lane(n+1)
+    aim = a+(b-a)*(t%CH_SPAN)/CH_SPAN
+    e = aim-m[CH_EDGE]-m[CH_DRIFT]*5-m[CH_TWIST]*4
+    keys = 16388
+    if e > 55 { keys += 2 }
+    if e < -55 { keys += 1 }
+    if m[6] >= 0 and not (m[26] & 16) {
+        if d >= 24300 and d < 25200 { keys += 272 }
+        if d >= 57900 and d < 58800 { keys += 528 }
+    }
+    return keys
+}
+

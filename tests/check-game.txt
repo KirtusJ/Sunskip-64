@@ -1,0 +1,143 @@
+# Use the same public input and frame functions as the Tailorbird task.
+use sun,flight2
+fn check_freeze(a) {
+    m = a[SK_M]
+    sk_step(a,64)
+    t = m[M_TICK]
+    b = join(sk_frame(a))
+    for i in 0 .. 600 { sk_step(a,18) }
+    if m[M_TICK] != t or m[M_MODE] != 2 or b != sk_frame(a) { stop("Pause changed state or pixels") }
+}
+fn check_cache(a) {
+    b = join(sk_frame(a))
+    d = join(a[SK_SCENE][10])
+    if b != sk_frame(a) or d != a[SK_SCENE][10] { stop("Static cache changed color or depth") }
+    set4(a[SK_CACHE],28,255)
+    if b != sk_frame(a) or d != a[SK_SCENE][10] { stop("Cold draw diverged") }
+}
+fn view_test(a) {
+    check_cache(a)
+    sk_step(a,128)
+    for j in 0 .. 3 {
+        for i in 0 .. 8 {
+            sk_step(a,512)
+            for v in 0 .. 15 { sk_step(a,0) }
+            if a[SK_CAM][3] != ((i+1)*128 & 1023) { stop("View yaw") }
+            check_cache(a)
+        }
+        sk_step(a,1024) sk_step(a,0)
+    }
+    check_freeze(a)
+    atlas_controls(a)
+    sk_step(a,32) sk_step(a,0)
+    if a[SK_M][M_STAGE] != 3 or a[SK_M][M_MODE] != 1 { stop("Pause retry") }
+    put("PASS full camera turn at each of three ranges, warm/cold depth, pause and retry\n")
+}
+fn checked_frame(a) {
+    p = sk_frame(a)
+    if len(p) != 921600 { stop("Incomplete scanout") }
+    if get4(hg_counts(a[SK_SCENE]),32) == 0 { stop("No visible geometry") }
+}
+fn cycle(a) {
+    m = a[SK_M]
+    for i in 0 .. FL_CALLS {
+        sk_step(a,mo_encore(m))
+        if i%19 == 0 or m[M_MODE] != 1 {
+            checked_frame(a)
+        }
+        if m[M_STAGE] == 3 and m[M_TICK] == 3 { check_cache(a) }
+        if i == FL_MAIN-1 and (m[M_CLEAR] != 7 or mo_total(m) != 33) { stop("Moon opened at wrong point") }
+    }
+    if m[M_MODE] != 4 or mo_total(m) != 40 or mo_falls(m) != 0 or mo_time(m) != FL_CALLS-3 {
+        stop("Integrated run did not match the flight record")
+    }
+    if a[SK_RECORD] != 40 or m[M_CLEAR] != 23 { stop("Missing perfect finish") }
+    return_bells(a)
+    sk_step(a,0) sk_step(a,2048) sk_step(a,0)
+    if m[M_MODE] != 1 or m[M_STAGE] != 3 or mo_total(m) != 40 { stop("Collection lost") }
+    check_cache(a)
+    put("PASS full four-painting flight, 40 crystals and return to court\n")
+}
+fn atlas_controls(a) {
+    sk_step(a,0)
+    screen = join(sk_frame(a))
+    m = a[SK_M]
+    here = m[M_ORBIT] zoom = m[M_ZOOM]
+    for j in 0 .. 3 {
+        for k in 0 .. 8 {
+            sk_step(a,512) sk_step(a,0)
+            if (a[SK_ATLAS] & 1023) != ((here+(k+1)*128) & 1023) { stop("Atlas turn") }
+            if k == 1 and screen == sk_frame(a) { stop("Atlas did not move") }
+        }
+        sk_step(a,1024) sk_step(a,0)
+    }
+    if screen != sk_frame(a) { stop("Atlas did not return to initial pixels") }
+    if m[M_ORBIT] != here or m[M_ZOOM] != zoom { stop("Paused map changed game lens") }
+}
+fn check_aim(a) {
+    m = a[SK_M]
+    checked = 0
+    for i in 0 .. FL_CALLS {
+        sk_step(a,mo_encore(m))
+        if m[M_STAGE] != 3 and m[M_TICK] == 0 {
+            probe = mo_new()
+            probe[M_FERRIES] = m[M_FERRIES]
+            probe[M_STAGE] = m[M_STAGE]
+            probe[M_MODE] = 1 probe[M_LAST] = 0 probe[M_FLOOR] = 0
+            probe[M_X] = 0 probe[M_Z] = 0 probe[M_HOME] = 0
+            probe[M_ROAD] = list(len(m[M_ROAD]))
+            for k in 0 .. len(m[M_ROAD]) {
+                src = mo_ledge(m,k) dst = list(len(src))
+                for j in 0 .. len(src) { dst[j] = src[j] }
+                probe[M_ROAD][k] = dst
+            }
+            probe[M_ORBIT] = 512
+            mo_step(probe,128)
+            target = 256
+            if m[M_STAGE] == 0 { target = 0 }
+            if m[M_STAGE] == 1 { target = 768 }
+            if m[M_STAGE] == 2 { target = 0 }
+            if probe[M_AIM] != target { stop("Initial alignment") }
+            checked += 1
+        }
+    }
+    if checked != 4 { stop("Missing camera test") }
+    put("PASS face next at each painting entrance\n")
+}
+fn return_bells(a) {
+    m = a[SK_M]
+    for i in 0 .. FL_CODA {
+        sk_step(a,mo_bell_demo(i))
+        if i%40 == 0 { checked_frame(a) }
+    }
+    if m[M_BELLS] != 3 or m[M_BANK] != 40 or m[M_FLOOR] != 30 or mo_time(m) != FL_FULL-5 {
+        stop("Missing bonus")
+    }
+    put("PASS court return and twin chimes after full campaign\n")
+}
+
+fn idle_test(a) {
+    m = a[SK_M]
+    z = m[M_Z] x = m[M_X] t = m[M_TICK]
+    screen = join(sk_frame(a))
+    for i in 0 .. 1320 {
+        sk_step(a,0)
+        if m[M_TICK] != t or m[M_X] != x or m[M_Z] != z or m[M_MODE] != 0 or m[M_ORBIT] != 0 { stop("Idle title changed the game") }
+        if i == 869 {
+            if a[SK_CAM][5] < 12000 or screen == sk_frame(a) { stop("No title panorama") }
+            check_cache(a)
+        }
+    }
+    if a[SK_CAM][5] != 4890 or a[SK_CAM][3] != 0 { stop("Loop failed") }
+    for i in 0 .. 870 { sk_step(a,0) }
+    sk_step(a,128)
+    if a[SK_CAM][5] != 5100 or a[SK_CAM][3] != 0 or m[M_MODE] != 1 { stop("Panorama leaked into court") }
+    put("PASS title panorama loop, clock, position and start from wide shot\n")
+}
+fn main(pack) {
+    idle_test(sk_new(pack))
+    check_aim(sk_new(pack))
+    view_test(sk_new(pack))
+    cycle(sk_new(pack))
+    return 0
+}

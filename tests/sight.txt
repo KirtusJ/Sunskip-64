@@ -1,0 +1,61 @@
+# Offline view sweep. Compare the renderer's depth-write delta for the bird
+# in the populated scene with the same pose in an empty depth buffer.
+# A write count is not a unique-pixel count, nor proof of playability.
+use sun
+fn writes(a,m,s) {
+    before = get4(hg_counts(s),32)
+    sk_actor(a,m,s)
+    return get4(hg_counts(s),32)-before
+}
+fn sight(a,m,s) {
+    s[10] = a[SK_SMALL]
+    hg_camera(s[9],320,180) set4(s[9],8,305)
+    paste(s[10],230400,a[SK_GLASS])
+    if m[M_STAGE] == 3 {
+        c = a[SK_CAM]
+        hg_rotate(s,1024,-c[3],c[4])
+        ct_draw(s,c,a[SK_COURT],m)
+        ct_decks(s,c,a[SK_COURT],m)
+        sk_paint(s,a[SK_INK])
+        sk_shadow(a,m,s)
+    }
+    else { sk_isles(a,m,s) }
+    sk_objects(a,m,s)
+    cm_trace(s,a[SK_DUST],a[SK_CAM],m)
+    seen = writes(a,m,s)
+    paste(s[10],230400,a[SK_GLASS])
+    full = writes(a,m,s)
+    if full == 0 { stop("Bird is off screen") }
+    return 1000*seen/full
+}
+fn survey(a,m,jump) {
+    s = a[SK_SCENE]
+    sk_level(a)
+    for i in 0 .. len(m[M_ROAD]) {
+        p = mo_ledge(m,i)
+        m[M_FLOOR] = i m[M_LAST] = i
+        m[M_X] = p[0] m[M_Y] = p[1] m[M_Z] = p[2]
+        if m[M_STAGE] == 3 and m[M_Z] > 3800 { m[M_Z] = 3800 }
+        if m[M_STAGE] == 3 and m[M_Z] < -3800 { m[M_Z] = -3800 }
+        if m[M_STAGE] != 3 { m[M_BITS] = (1 << (i+1))-1 }
+        for z in 0 .. 3 {
+            m[M_ZOOM] = z
+            for j in 0 .. 1024/jump {
+                m[M_ORBIT] = j*jump
+                sk_follow(a,m,1)
+                r = sight(a,m,s)
+                put(decimal(m[M_STAGE])," ",decimal(i)," ",decimal(z)," ",decimal(m[M_ORBIT])," ",decimal(r),"\n")
+            }
+        }
+    }
+}
+fn main(pack,step) {
+    a = sk_new(pack) m = a[SK_M]
+    for stage in 0 .. 5 {
+        if stage == 2 { continue }
+        test_only_stage(m,stage)
+        m[M_CLEAR] = 7
+        survey(a,m,number(step))
+    }
+    return 0
+}
