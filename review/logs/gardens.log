@@ -1,0 +1,6 @@
+PASS 15872 post-landing observations, 64 aerial trials, 57 touched the court floor. Weakest per thousand 826
+trial tick x y z floor yaw pitch distance ratio: 0 6 -132 4890 -1014 33 836 -88 7122 826
+PASS 43776 wide static poses at clear mask 0 weakest per thousand 114
+x z heightIndex stage ledge zoom pitch yaw floor ratio screenX screenY: -8800 3800 1 3 20 1 -25 864 -1 114 320 264
+PASS 43776 wide static poses at clear mask 7 weakest per thousand 114
+x z heightIndex stage ledge zoom pitch yaw floor ratio screenX screenY: -8800 3800 1 3 20 1 -25 864 -1 114 320 264

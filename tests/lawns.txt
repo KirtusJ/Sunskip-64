@@ -1,0 +1,34 @@
+# Real input: start on the central carpet, accelerate and jump just
+# before, over and past the break in grade. Include contact at the rail.
+use motion
+fn test_lawn(side,jump,delay) {
+    m = mo_new()
+    passed = 0
+    for tick in 0 .. 275 {
+        k = 16384+side
+        if tick == jump or tick == jump+delay { k += 16 }
+        mo_step(m,k)
+        x = m[M_X]
+        if side == 1 { x = -x }
+        ground = 0
+        if x > 5000 { ground = (x-5000)/4 }
+        if m[M_Y] < ground { stop("Underground at ",decimal(tick)," launch ",decimal(jump)) }
+        if m[M_FLOOR] >= 0 and m[M_Y] != ground { stop("Ground mismatch at ",decimal(x)) }
+        if x == 8800 and m[M_Y] == 950 { passed = 1 }
+    }
+    if not passed { stop("Did not settle on the outer edge") }
+    for tick in 0 .. 115 {
+        mo_step(m,16384+3-side)
+        if m[M_FLOOR] < 0 { stop("Lost downhill contact") }
+    }
+    if m[M_Y] or m[M_X] < -3000 or m[M_X] > 3000 { stop("Return trip failed") }
+}
+fn main() {
+    for side in 1 .. 3 {
+        for jump in 70 .. 157 {
+            test_lawn(side,jump,0)
+            test_lawn(side,jump,24)
+        }
+    }
+    put("PASS 348 uphill launches, edge clamps, ground heights and downhill returns\n")
+}

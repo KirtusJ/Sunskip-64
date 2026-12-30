@@ -1,7 +1,7 @@
 """Compile the control viewer's indexed timeline from the two companion traces."""
 from pathlib import Path
-import json
-base=Path(__file__).resolve().parent
+import json, sys
+base=Path(sys.argv[1]) if len(sys.argv)>1 else Path(__file__).resolve().parent
 frames=[]
 previous=-1
 for file in ('flight.tsv','slide.tsv'):

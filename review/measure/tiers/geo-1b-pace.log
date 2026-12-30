@@ -1,0 +1,37 @@
+timing court-native-0 119 419 54 354 seconds 5.006958 frames/s 59.92 ticks/s 59.92
+  completed 300 over 16.667ms 148 over 25ms 2 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 140 over 25ms 3 active over budget 16
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.67 16.665 18.02 24.569 31.984
+  receipt gaps 16.663 16.634 19.58 26.433 31.947
+  active       10.776 10.148 16.715 21.265 31.736
+  hold         4.53 5.135 7.044 7.234 7.669
+  logic        0.267 0.138 0.969 1.722 1.79
+  sk_frame     7.975 7.421 11.697 15.329 23.403
+  presentation 2.534 1.965 4.577 6.604 8.032
+timing court-native-1 449 755 384 690 seconds 5.087558 frames/s 60.15 ticks/s 60.15
+  completed 306 over 16.667ms 155 over 25ms 3 acknowledgements {2: 306}
+  receipt gaps 305 over 16.667ms 152 over 25ms 2 active over budget 8
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.669 17.457 21.501 29.542
+  receipt gaps 16.624 16.665 18.209 19.47 29.3
+  active       10.605 10.157 14.364 17.681 29.191
+  hold         4.479 4.589 6.845 7.175 8.53
+  logic        0.354 0.152 1.227 1.916 13.977
+  sk_frame     8.017 7.716 10.734 13.735 22.974
+  presentation 2.234 1.936 3.607 4.324 8.171
+timing court-native-2 785 1085 720 1020 seconds 5.007929 frames/s 59.91 ticks/s 59.91
+  completed 300 over 16.667ms 149 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 139 over 25ms 1 active over budget 6
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.667 16.666 17.128 19.859 25.5
+  receipt gaps 16.666 16.65 18.635 21.374 25.719
+  active       9.819 9.139 14.47 17.452 24.623
+  hold         5.175 5.581 7.176 7.327 8.009
+  logic        0.263 0.122 1.07 1.665 2.305
+  sk_frame     7.408 6.637 10.768 12.756 17.953
+  presentation 2.148 1.85 3.691 4.698 8.292
+pooled W+E 906 frames 906 ticks 15.102445 s 59.99029 FPS
+  active 906 10.401 9.868 15.054 19.474 31.736
+  receipt gaps 903 16.651 16.651 18.702 21.386 31.947
+  receipt gaps above 25ms 6

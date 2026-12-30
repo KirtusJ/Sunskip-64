@@ -1,4 +1,4 @@
-use mesh
+use mesh,concert
 
 # The Sun Court. All of the paintings are modelled in shallow relief.
 # Gold, moonstone, midnight tile, garnet, leaf, tide, glacier, ember, cloud.
@@ -376,56 +376,6 @@ fn pa_pennant(o,x,y,z) {
     sk_triangle(o,n,sk_point(x+890,y+332,z-58),26)
     pa_jewel(o,6,sk_point(x+183,y+463,z-155),105)
 }
-fn pa_tower(s,o,x) {
-    z = 4900
-    p = sk_point(x,-600,z)
-    pa_turn(s,o,p,pa_profile(869,869,795,11))
-    pa_turn(s,o,p,pa_profile(869,792,104,14))
-    pa_turn(s,o,p,pa_profile(792,781,2339,13))
-    pa_turn(s,o,p,pa_profile(781,945,226,11))
-    pa_turn(s,o,p,pa_profile(945,945,135,4))
-    pa_turn(s,o,p,pa_profile(945,872,88,6))
-    pa_turn(s,o,p,pa_profile(872,872,752,14))
-    for i in 0 .. 12 {
-        if i > 2 and i < 9 { continue }
-        a = pa_spot(s,p,i,892)
-        b = pa_spot(s,p,i+1,892)
-        l = sk_point((a[0]*2+b[0])/3,p[1]-658,(a[2]*2+b[2])/3)
-        h = sk_point((a[0]+b[0]*2)/3,p[1]-199,(a[2]+b[2]*2)/3)
-        pa_flat(o,17,l,h)
-        n = sk_face(o,17,sk_point(l[0],h[1],l[2]),h)
-        sk_triangle(o,n,sk_point((l[0]+h[0])/2,h[1]+114,(l[2]+h[2])/2),17)
-    }
-    pa_turn(s,o,p,pa_profile(872,1060,96,19))
-    pa_turn(s,o,p,pa_profile(1060,1059,92,4))
-    pa_turn(s,o,p,pa_profile(1059,758,266,20))
-    pa_turn(s,o,p,pa_profile(758,536,388,21))
-    pa_turn(s,o,p,pa_profile(536,549,56,5))
-    pa_turn(s,o,p,pa_profile(549,242,741,20))
-    pa_turn(s,o,p,pa_profile(242,218,101,5))
-    pa_turn(s,o,p,pa_profile(218,60,630,20))
-    pa_turn(s,o,p,pa_profile(60,31,110,5))
-    pa_cap(s,o,p,31)
-    pa_pennant(o,x,p[1],z)
-}
-fn pa_dome(s,o) {
-    p = sk_point(0,1400,6540)
-    pa_turn(s,o,p,pa_profile(1720,1720,1540,12))
-    pa_turn(s,o,p,pa_profile(1720,1820,146,18))
-    pa_turn(s,o,p,pa_profile(1820,1820,96,5))
-    pa_turn(s,o,p,pa_profile(1820,1690,455,42))
-    pa_turn(s,o,p,pa_profile(1690,1462,416,43))
-    pa_turn(s,o,p,pa_profile(1462,1434,50,5))
-    pa_turn(s,o,p,pa_profile(1434,1111,282,44))
-    pa_turn(s,o,p,pa_profile(1111,675,184,44))
-    pa_turn(s,o,p,pa_profile(675,241,105,45))
-    pa_turn(s,o,p,pa_profile(241,241,136,4))
-    pa_turn(s,o,p,pa_profile(241,92,112,6))
-    pa_turn(s,o,p,pa_profile(92,51,496,4))
-    pa_cap(s,o,p,51)
-    pa_sun(s,o,sk_point(0,p[1]+296,6440),594)
-}
-
 fn pa_banner(s,o,x) {
     # Scarlet silk over a square limestone pier.
     pa_block(o,12,sk_point(x-316,0,4030),sk_point(x+316,233,4490))
@@ -484,9 +434,9 @@ fn pa_wall(s) {
                 pa_jewel(o,5,sk_point(x+d*(550+204*i),2130,4300),64)
             }
         }
-        pa_jewel(o,5,sk_point(x,2260,4220),437)
-        pa_jewel(o,18,sk_point(x,2260,4000),344)
-        pa_sun(s,o,sk_point(x,2260,3810),246)
+        pa_jewel(o,5,sk_point(x,2260,4350),437)
+        pa_jewel(o,18,sk_point(x,2260,4160),344)
+        pa_sun(s,o,sk_point(x,2260,3990),246)
     }
     pa_banner(s,o,-1600)
     pa_banner(s,o,1600)
@@ -496,35 +446,17 @@ fn pal_new(s) {
     a = list(9)
     for i in 0 .. 3 { a[i] = sk_finish(pa_canvas(i),7400) }
     a[3] = pa_wall(s)
-    o = sk_mesh()
-    pa_dome(s,o)
-    a[4] = sk_finish(o,11800)
-    a[5] = pa_rail_side(-5140)
-    a[6] = pa_rail_side(5140)
-    for j in 0 .. 2 {
-        tower = sk_mesh()
-        pa_tower(s,tower,(j*2-1)*5160)
-        a[7+j] = sk_finish(tower,11800)
-    }
+    a[4] = pa_import(0,1)
+    a[7] = pa_import(1,1)
+    a[8] = pa_import(2,1)
     return a
 }
-
-# Low parapets outside the playable tiles. Keep the walkable strip at
-# x=+-5000 free of lanterns even when looking edge-on down a promenade.
-fn pa_rail_side(x) {
-    o = sk_mesh()
-    pa_block(o,11,sk_point(x-130,-520,-5000),sk_point(x+130,84,4470))
-    pa_block(o,14,sk_point(x-138,84,-5000),sk_point(x+138,150,4470))
-    for i in 0 .. 6 {
-        z = i*1680-4630
-        pa_block(o,13,sk_point(x-135,150,z-133),sk_point(x+135,286,z+133))
-        pa_block(o,4,sk_point(x-139,286,z-137),sk_point(x+139,351,z+137))
-    }
-    return sk_finish(o,7600)
+fn pa_import(i,wide) {
+    b = concert(i,wide)
+    if host(5,"helio_validate",b) != 1 { stop("Invalid Concert mesh") }
+    return b
 }
 
-# Starfall Vault. The forecourt has no wall on the south side. The night
-# gateway and its detached finials turn toward the three daylight frames.
 fn pa_night(g) {
     pa_rect(g,16,0,200160)
     g[2] -= 12
@@ -634,9 +566,9 @@ fn pal_moon(s) {
         }
         pa_spire(s,o,x*1610)
     }
-    pa_jewel(o,5,sk_point(0,2360,4210),407)
-    pa_jewel(o,19,sk_point(0,2360,4000),284)
-    pa_jewel(o,46,sk_point(0,2360,3850),181)
+    pa_jewel(o,5,sk_point(0,2360,4320),407)
+    pa_jewel(o,19,sk_point(0,2360,4160),284)
+    pa_jewel(o,46,sk_point(0,2360,4000),181)
     pa_jewel(o,5,sk_point(0,3170,4270),243)
     pa_jewel(o,45,sk_point(0,3170,4140),155)
     a[1] = pa_reverse(o)
@@ -667,9 +599,9 @@ fn pa_gallery(s) {
             u = x+(2*k-1)*791
             pa_jewel(o,5,sk_point(u,2130,4260),76)
         }
-        pa_jewel(o,5,sk_point(x,2260,4220),437)
-        pa_jewel(o,18,sk_point(x,2260,4000),344)
-        pa_jewel(o,6,sk_point(x,2260,3810),205)
+        pa_jewel(o,5,sk_point(x,2260,4350),437)
+        pa_jewel(o,18,sk_point(x,2260,4160),344)
+        pa_jewel(o,6,sk_point(x,2260,3990),205)
     }
     for j in 0 .. 2 {
         x = (2*j-1)*1600
@@ -691,29 +623,6 @@ fn pa_gallery(s) {
         pa_jewel(o,6,sk_point(x,1111,3940),72)
     }
     t[0] = sk_finish(pa_nearest(o),8350)
-    o = sk_mesh()
-    p = sk_point(0,1400,6540)
-    pa_turn(s,o,p,pa_profile(1720,1820,1730,12))
-    pa_turn(s,o,p,pa_profile(1820,1820,96,5))
-    pa_turn(s,o,p,pa_profile(1820,1400,813,43))
-    pa_turn(s,o,p,pa_profile(1400,675,500,44))
-    pa_turn(s,o,p,pa_profile(675,241,105,45))
-    pa_turn(s,o,p,pa_profile(241,51,700,5))
-    pa_jewel(o,5,sk_point(0,p[1]+296,6440),545)
-    t[1] = sk_finish(o,11800)
-    for j in 0 .. 2 {
-        o = sk_mesh()
-        x = (2*j-1)*5160
-        p = sk_point(x,-600,4900)
-        pa_turn(s,o,p,pa_profile(869,790,3260,13))
-        pa_turn(s,o,p,pa_profile(790,945,261,11))
-        pa_turn(s,o,p,pa_profile(945,945,135,4))
-        pa_turn(s,o,p,pa_profile(945,880,805,14))
-        pa_turn(s,o,p,pa_profile(880,1060,125,19))
-        pa_turn(s,o,p,pa_profile(1060,530,823,21))
-        pa_turn(s,o,p,pa_profile(530,60,1468,20))
-        pa_pennant(o,x,p[1],4900)
-        t[2+j] = sk_finish(o,11800)
-    }
+    for i in 0 .. 3 { t[i+1] = pa_import(i,0) }
     return t
 }

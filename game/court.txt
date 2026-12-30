@@ -1,4 +1,4 @@
-use land,palace,motion
+use land,palace,motion,terrace
 # Open-air plaza. A single floor spans the 25 collision tiles. World
 # coordinates on its inlaid paths point toward the same three portals.
 fn ct_rect(o,k,a,b) {
@@ -86,6 +86,7 @@ fn ct_band_ring(o,s,b,k) {
 }
 fn ct_ink() {
     b = sk_world_ink(0)
+    tr_colors(b)
     set4(b,144,0xffe5b1) set4(b,148,0xfff1ce)
     set4(b,152,0x65bc78) set4(b,156,0x8bdd77)
     set4(b,160,0xb63161) set4(b,164,0xffcf51)
@@ -94,7 +95,12 @@ fn ct_ink() {
     return b
 }
 fn ct_make(s) {
-    t = list(12) t[11] = ct_letter(s)
+    t = list(18) t[16] = tr_weir(s) t[17] = tr_skirt(s)
+    for j in 0 .. 2 {
+        t[12+j] = tr_grass(s,2*j-1)
+        t[14+j] = tr_orchard(s,2*j-1)
+    }
+    t[11] = ct_letter(s)
     t[9] = bytes(65536) t[10] = bytes(65536)
     t[8] = pa_gallery(s)
     t[0] = ct_ground(s) t[1] = pal_new(s) t[2] = pal_ink() t[3] = list(9)
@@ -111,6 +117,41 @@ fn ct_seen(q,r) {
     if sk_max(q[0],-q[0])*100 > 55*z+117*r { return 0 }
     return sk_max(q[1],-q[1])*100 <= 32*z+109*r
 }
+# Reject whole buildings against the camera planes before the renderer
+# transforms their vertices. b is the half-size of an axis-aligned box,
+# q the camera-space centre. The internal buffers share the same FOV.
+# Padded slopes (0.54, 0.31) and 24 units cover projection rounding.
+fn ct_abs(u) { if u < 0 { return -u } return u }
+fn ct_box(c,q,b) {
+    x = q[0] y = q[1] z = q[2]+24
+    h = ct_abs(c[7])*b[0]+ct_abs(c[8])*b[2]
+    if z+sk_q14(h)*c[10]/16384+ct_abs(c[9])*b[1]/16384 < 0 { return 0 }
+    # Side plane support in world X, Z and height.
+    gap = 100*ct_abs(x)-54*z
+    if gap > 0 {
+        sign = 100
+        if x < 0 { sign = -100 }
+        a = ct_abs(sign*c[8]-54*sk_q14(c[10]*c[7]))
+        d = ct_abs(sign*c[7]+54*sk_q14(c[10]*c[8]))
+        if gap*16384 > a*b[0]+d*b[2]+54*ct_abs(c[9])*b[1] { return 0 }
+    }
+    gap = 100*ct_abs(y)-31*z
+    if gap > 0 {
+        sign = 100
+        if y < 0 { sign = -100 }
+        a = ct_abs(sign*c[10]-31*c[9])
+        d = ct_abs(sign*c[9]+31*c[10])
+        if gap*16384 > a*b[1]+d*(1+sk_q14(h)) { return 0 }
+    }
+    return 1
+}
+fn ct_palace(c,side) {
+    if side == 0 {
+        return ct_box(c,sk_at(c,0,3350,7330),sk_point(5140,4080,2140))
+    }
+    return ct_box(c,sk_at(c,side*6510,2790,5510),sk_point(2440,3500,1460))
+}
+
 fn ct_draw(s,c,t,m) {
     p = sk_at(c,0,0,0)
     ct_palette(s,t[4],t[9])
@@ -118,13 +159,17 @@ fn ct_draw(s,c,t,m) {
     # A reverse orbit can put the lens outside the courtyard.
     # Remove the wall before it intersects the eye-to-player ray.
     eye = c[2]-sk_q14(c[8]*sk_q14(c[10]*c[5]+c[9]*c[6]))
+    ex = c[0]-sk_q14(c[7]*sk_q14(c[10]*c[5]+c[9]*c[6]))
+    if eye > -9170 and ct_box(c,sk_at(c,0,-160,-10200),sk_point(11600,4510,880)) { sk_lay(s,t[16],p,1024) }
+    if ((eye < -5000 or eye > 4300) and ex > -8850 and ex < 8850) or c[1]+sk_q14(c[10]*c[6]-c[9]*c[5]) > 1500 { sk_lay(s,t[17],p,1024) }
+    for side in 0 .. 2 {
+        h = side*2-1
+        if ct_box(c,sk_at(c,h*7000,500,-220),sk_point(2010,520,4800)) { sk_lay(s,t[12+side],p,1024) }
+        if ex*h < 8950 and ct_box(c,sk_at(c,h*9480,2040,-250),sk_point(580,2400,4770)) {
+            sk_lay(s,t[14+side],p,1024)
+        }
+    }
     ct_palette(s,t[2],t[10])
-    if c[0] >= -3800 or c[7] <= 0 {
-        if ct_rail(c,-5140) { sk_lay(s,t[1][5],p,1024) }
-    }
-    if c[0] <= 3800 or c[7] >= 0 {
-        if ct_rail(c,5140) { sk_lay(s,t[1][6],p,1024) }
-    }
     if eye > -3850 and mo_open(m,4) {
         for j in 0 .. len(t[5]) { sk_lay(s,t[5][j],p,1024) }
     }
@@ -142,9 +187,9 @@ fn ct_draw(s,c,t,m) {
             return 0
         }
         if ct_seen(sk_at(c,0,1140,4660),5720) { sk_lay(s,t[1][3],p,1024) }
-        if ct_seen(sk_at(c,0,3770,6540),3060) { sk_lay(s,t[1][4],p,1024) }
+        if ct_palace(c,0) { sk_lay(s,t[1][4],p,1024) }
         for j in 0 .. 2 {
-            if ct_seen(sk_at(c,(2*j-1)*5160,3000,4900),3920) { sk_lay(s,t[1][7+j],p,1024) }
+            if ct_palace(c,2*j-1) { sk_lay(s,t[1][7+j],p,1024) }
         }
     }
 }
@@ -202,9 +247,9 @@ fn ct_decks(s,c,t,m) {
 
 fn ct_silhouette(s,c,p,t) {
     if ct_seen(sk_at(c,0,1140,4660),5720) { sk_lay(s,t[0],p,1024) }
-    if ct_seen(sk_at(c,0,3770,6540),3060) { sk_lay(s,t[1],p,1024) }
+    if ct_palace(c,0) { sk_lay(s,t[1],p,1024) }
     for j in 0 .. 2 {
-        if ct_seen(sk_at(c,(2*j-1)*5160,3000,4900),4160) { sk_lay(s,t[2+j],p,1024) }
+        if ct_palace(c,2*j-1) { sk_lay(s,t[2+j],p,1024) }
     }
 }
 
@@ -219,14 +264,6 @@ fn ct_palette(s,strip,memo) {
     } else { paste(s[9],128,memo) }
 }
 
-fn ct_rail(c,x) {
-    a = sk_at(c,x,-90,-5010)
-    b = sk_at(c,x,-90,4470)
-    # Signed distances to both side planes are affine on a segment.
-    if a[0]*100 > 55*a[2]+59000 and b[0]*100 > 55*b[2]+59000 { return 0 }
-    if -a[0]*100 > 55*a[2]+59000 and -b[0]*100 > 55*b[2]+59000 { return 0 }
-    return 1
-}
 # Oversized letters folded into a bridge, sealed with a solar rosette.
 fn ct_letter(s) {
     o = sk_mesh()

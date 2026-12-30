@@ -10,7 +10,7 @@ PASS chute first, bank 13, summit withheld until Aerie, moon after all three and
 PASS checkpoint, death plane, retained gems, retry and carried falls
 PASS both court climbs, one-shot chimes, fresh session, headroom and upper frame limit
 PASS 30 jumping landings plus Aurora Chute, 40 crystals in 4201 game ticks with no falls
-PASS 303 airborne updates with simultaneous movement input and changing camera, excluding slide
+PASS 308 airborne updates with simultaneous movement input and changing camera, excluding slide
 PASS 3 of those updates held movement and an orbit key simultaneously
 PASS completed paintings remain open, replay cannot farm extra points
 PASS west shortcut, wall contact, one kick, flap after kick and higher replay score
@@ -27,6 +27,8 @@ PASS hold through the landing window, smooth expiry, a wingbeat carries pace but
 PASS standing wingbeat stays vertical, sprint 57, soar 67, no carry on soar or dive
 PASS nine jumps during continuous free yaw, ceiling after five, pause retention, release clears
 PASS 21504 target vectors from 38 to 58, mirror and opposite axes, magnitude error within two units
+PASS Aerie approach on foot in 161 updates or a sprint in 110, continuous contact and neutral pitch steps at most two
+PASS 256 soars, 11264 bank updates with pan, tilt and a flap, eight-tick running start at the lip
 PASS 1024 headings with reflection, rotation, and 33 to 35 heading basis
 PASS 4 rooms x 3 lenses, both-axis acceleration, reversals, opposing keys, stops, cruise orbit, recentre, octant override and retry
 PASS 96 double jumps paired with level controls, 8 directions x 4 camera diagonals x 3 lenses, repeated cuts and reversals

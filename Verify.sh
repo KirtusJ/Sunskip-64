@@ -33,3 +33,7 @@ cp tests/verifypalette.txt "$d/"
 )
 ./tools/helio run tests/check-scale.txt --allow functions --steps 200000000
 bash tests/render-diff.sh 16
+python3 -B tools/embed.py --check
+sh tests/check-court-view.sh
+sh tests/check-gardens.sh
+python3 -B tests/imports.py

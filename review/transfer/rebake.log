@@ -1,0 +1,11 @@
+expanded image SHA256 fb7f4895bcf8acb065acf481da337b25fbde6aac93b56dc8915d1ff6f4d9f202
+host festival.hg 109461 bytes SHA256 6516788f124ea15c1d91e6ca65425f64ff613c7b21f019aaa8216e6f1296d4d5
+network card 525400123456
+network address 10.0.2.15
+network: No internet. This network has no router, so it leads nowhere else.
+GET /festival.hg HTTP/1.1
+Host: 10.0.2.4
+User-Agent: Mozilla/5.0 (TailorbirdOS 2.0.0)
+host Blender export matched in 1.368 s including startup
+guest SHA256 6516788f124ea15c1d91e6ca65425f64ff613c7b21f019aaa8216e6f1296d4d5
+PASS private fetch, guest digest and 109461 returned bytes

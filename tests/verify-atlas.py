@@ -1,6 +1,7 @@
 """Cross-check the two Humboldt surveys, Lattice workspace and offline viewer."""
 import base64
 import csv
+import hashlib
 import json
 import re
 from pathlib import Path
@@ -32,6 +33,16 @@ def validate():
     heads = db["heads"]
     records = {r["id"]: r for r in db["revisions"] if r["version"] == heads[r["id"]]}
     assert set(records) == set(heads)
+    # Link the atlas to the simulation and graded-contact results.
+    # A table can have a consistent layout even after gameplay changes.
+    motion = (directory.parent / "game" / "motion.txt").read_bytes()
+    assert hashlib.sha256(motion).hexdigest() in records["core"]["body"], "Stale motion core"
+    hashes = records["motionchecks"]["payload"]["grade_sha256"]
+    expected = {"bank.txt", "lawns.txt", "rampcheck.txt", "variation.tsv", "meter.tsv"}
+    assert set(hashes) == expected, "Incomplete grade evidence"
+    for name in sorted(expected):
+        observed = hashlib.sha256((directory / name).read_bytes()).hexdigest()
+        assert observed == hashes[name], "Stale grade evidence for " + name
     for record in records.values():
         for link in record["links"]:
             assert link["version"] == heads[link["to"]], (record["id"], link)

@@ -1,0 +1,47 @@
+fn endpoint(a,m,i,yaw) {
+    m[M_ORBIT] = yaw
+    sk_follow(a,m,1)
+    r = sight(a,m,a[SK_SCENE])
+    c = a[SK_CAM]
+    v = sk_at(c,m[M_X],m[M_Y]+218,m[M_Z])
+    x = 320+610*v[0]/v[2]
+    y = 180-610*v[1]/v[2]
+    put(decimal(m[M_STAGE])," ",decimal(i)," ",decimal(m[M_ZOOM])," ",decimal(c[4])," ",decimal(yaw)," ",decimal(m[M_FLOOR])," ",decimal(r)," ",decimal(x)," ",decimal(y),"\n")
+}
+fn lawn(a,m,x,z) {
+    m[M_X] = x m[M_Z] = z
+    m[M_Y] = mo_lawn(x) m[M_LAST] = mo_below(m)
+    for lens in 1 .. 2 {
+        m[M_ZOOM] = lens
+        for h in 0 .. 3 {
+           m[M_Y] = mo_lawn(x)+h*702 m[M_FLOOR] = -1
+           if h == 0 { m[M_FLOOR] = m[M_LAST] }
+           for j in 0 .. 4 {
+              m[M_PITCH] = -61+18*j-mo_base(m)
+              for k in 0 .. 32 {
+                 put(decimal(x)," ",decimal(z)," ",decimal(h)," ")
+                 endpoint(a,m,m[M_LAST],k*32)
+              }
+           }
+        }
+    }
+}
+fn main(pack,open_) {
+    a = sk_new(pack)
+    sk_step(a,128)
+    m = a[SK_M]
+    m[M_CLEAR] = number(open_)
+    low = -4800
+    if m[M_CLEAR] { low = -3800 }
+    for i in 0 .. 2 {
+        for j in 0 .. 10 {
+           if j == 0 and i == 0 { continue }
+           x = j*980
+           if j == 9 { x = 8800 }
+           for k in 0 .. 6 {
+              m[M_Y] = 1200
+              lawn(a,m,(2*i-1)*x,low+k*(3800-low)/5)
+           }
+        }
+    }
+}

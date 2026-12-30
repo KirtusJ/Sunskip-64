@@ -15,7 +15,7 @@ PASS chute first, bank 13, summit withheld until Aerie, moon after all three and
 PASS checkpoint, death plane, retained gems, retry and carried falls
 PASS both court climbs, one-shot chimes, fresh session, headroom and upper frame limit
 PASS 30 jumping landings plus Aurora Chute, 40 crystals in 4201 game ticks with no falls
-PASS 303 airborne updates with simultaneous movement input and changing camera, excluding slide
+PASS 308 airborne updates with simultaneous movement input and changing camera, excluding slide
 PASS 3 of those updates held movement and an orbit key simultaneously
 PASS completed paintings remain open, replay cannot farm extra points
 PASS west shortcut, wall contact, one kick, flap after kick and higher replay score
@@ -32,37 +32,41 @@ PASS hold through the landing window, smooth expiry, a wingbeat carries pace but
 PASS standing wingbeat stays vertical, sprint 57, soar 67, no carry on soar or dive
 PASS nine jumps during continuous free yaw, ceiling after five, pause retention, release clears
 PASS 21504 target vectors from 38 to 58, mirror and opposite axes, magnitude error within two units
+PASS Aerie approach on foot in 161 updates or a sprint in 110, continuous contact and neutral pitch steps at most two
+PASS 256 soars, 11264 bank updates with pan, tilt and a flap, eight-tick running start at the lip
 PASS 1024 headings with reflection, rotation, and 33 to 35 heading basis
 PASS 4 rooms x 3 lenses, both-axis acceleration, reversals, opposing keys, stops, cruise orbit, recentre, octant override and retry
 PASS 96 double jumps paired with level controls, 8 directions x 4 camera diagonals x 3 lenses, repeated cuts and reversals
 PASS west bell spiral, 195 updates with movement and both look axes held, 173 airborne with simultaneous yaw and pitch offset changes
 PASS two independent session medals, both spring recoveries, retained on retry without repeat awards
-PASS court grid against full circular contact scan at 10042 positions
+PASS court grid against full circular contact scan at 34048 positions
+PASS 348 uphill launches, edge clamps, ground heights and downhill returns
+PASS 218 Aerie ramp crossings from the court, walking or sprinting with a timed jump
 PASS offline Lattice viewer and workspace agree with both surveys
 PASS 38 momentum measurements over 2 models
 PASS atlas data includes 54 campaign and court landmarks, six spurs, nine ramps and five high court shelves
-PASS 1028 input changes, 4204 updates, all 40 crystals, no falls
+PASS 1027 input changes, 4204 updates, all 40 crystals, no falls
 PASS rejected a modified button sequence and a truncated replay
 PASS timing perturbations reproduced
 max_hold_ticks	attempts	finished	all_40	clean_40	falls
 1	1	1	1	1	0
 4	64	64	64	64	0
 7	64	64	59	59	0
-10	64	64	41	41	0
-13	64	64	35	32	7
-16	64	64	22	14	24
-19	64	64	15	9	28
-22	64	64	7	4	58
-25	64	60	9	2	85
+10	64	64	42	42	0
+13	64	64	31	28	7
+16	64	64	18	12	19
+19	64	63	17	13	34
+22	64	61	5	3	62
+25	64	60	5	1	81
 PASS 3132 open-loop landings, including twelve where the gem still needs collecting
 PASS 10773 wind cases, including straight-flight control group
 PASS 108 uphill and downhill combinations without breaking contact
 PASS 2688 rendered updates in 12 trials. Pan and tilt move on the first input update, coast for one on release, reverse sign on update five, then complete a 128-update cruise revolution.
 Lens 0 poses 300 min writes/1000 925 at frame 254 centre x 306 333 y 162 245 max yaw/pitch steps 8 4 airborne both axes 173
-Lens 1 poses 300 min writes/1000 921 at frame 254 centre x 311 328 y 165 223 max yaw/pitch steps 8 4 airborne both axes 174
+Lens 1 poses 300 min writes/1000 922 at frame 254 centre x 311 328 y 166 223 max yaw/pitch steps 8 4 airborne both axes 174
 Lens 2 poses 300 min writes/1000 929 at frame 254 centre x 300 338 y 131 255 max yaw/pitch steps 8 4 airborne both axes 174
-Expert poses 1154 min writes/1000 626 at stage 0 tick 205 centre x 315 324 y 152 239 max yaw/pitch steps 8 4 airborne both axes 91
-Sky Post poses 720 min writes/1000 889 at frame 623 centre x 307 334 y 162 307 max yaw/pitch steps 8 4 airborne both axes 214
+Expert poses 1154 min writes/1000 626 at stage 0 tick 205 centre x 315 324 y 152 239 max yaw/pitch steps 8 4 airborne both axes 127
+Sky Post poses 720 min writes/1000 873 at frame 543 centre x 307 334 y 162 267 max yaw/pitch steps 8 4 airborne both axes 214
 PASS nine landings, both bells and the rooftop seal, three dives, 720 updates from a fresh session
 PASS opposite bank and plain brake refused, lit window retained on fall and cleared on retry
 PASS 9 and 10 tick carve, reversal, cancel, airborne guard and rail loss
@@ -143,7 +147,7 @@ PASS no Prism with either axis suppressed, locked aim or grounded turn. No skipp
 PASS 18 optional platforms, all three Prisms and Novas, three eggs, all forty crystals, no falls, 440 airborne steering and rotation ticks
 PASS paused R and X discard unfinished mail, P and Enter preserve it
 PASS seal 3 in 368 calls since launch island
-PASS seal 0 in 181 calls since launch island
+PASS seal 0 in 182 calls since launch island
 PASS seal 1 in 320 calls since launch island
 PASS seal 4 in 96 calls since launch island
 PASS all four postmarks and Sky Post via east in one zero-fall session
@@ -163,6 +167,15 @@ PASS  both clipped diagonals match the exact 1138-pixel trapezoid
 PASS  4096-pixel extents on each axis with adjacent sentinel words
 PASS  largest u16 index and 65536 transformed vertices
 PASS XRGB pairs, pitch, final row and invalid sizes
-reference b68e9260bf6d2faa19546645e1e8268b9ebd063a456d365460b3b750ef5a1dd0 36866880
-helio b68e9260bf6d2faa19546645e1e8268b9ebd063a456d365460b3b750ef5a1dd0 36866880
+reference f4568ef9d2f884a2ba4312e714eaccdfa3f8cabd361c0921dfacc7ffe04e6be6 36866880
+helio f4568ef9d2f884a2ba4312e714eaccdfa3f8cabd361c0921dfacc7ffe04e6be6 36866880
 PASS 80 views across five rooms, colour, depth and renderer counters
+PASS immutable concert meshes f6c55143e65ffdf792bf2b9d327ae7c89ba86c1f99fb1eaf4ea37ba556056353
+PASS 15872 post-landing observations, 64 aerial trials, 57 touched the court floor. Weakest per thousand 826
+trial tick x y z floor yaw pitch distance ratio: 0 6 -132 4890 -1014 33 836 -88 7122 826
+PASS 1380 garden approaches, 258 west and 258 east bell landings. Both late flaps missed.
+PASS rejected sphere
+PASS rejected face index
+PASS rejected palette
+PASS rejected out of box but inside sphere
+PASS rejected vertex count

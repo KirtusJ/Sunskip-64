@@ -1,0 +1,19 @@
+--- guest-before.py
++++ guest.py
+@@ -826,6 +826,16 @@
+             prev = i
+             jumped = None
+         x, z = s['x'], s['z']
++        # The two grassy ramps in Aerie have no crystals. The serial
++        # target is the next storage slot, not the ramp's destination.
++        # Walk both ramps on the recovery run, and keep moving if a
++        # normal approach happens to step onto one between observations.
++        if stage == 1 and (i in (14, 15) or (checkpoint and i in (0, 1))):
++            if i in (0, 14) or s['gems'] == 0:
++                change(*steer(-x, 1960-z))
++            else:
++                change(*steer(-290-x, 4180-z))
++            continue
+         dx, dz = s['gx'] - x, s['gz'] - z
+         cx, cz = x - s['tx'], z - s['tz']
+         if s['floor'] >= 0 and s['gems'] < i:

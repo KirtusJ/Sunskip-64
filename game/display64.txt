@@ -110,11 +110,14 @@ fn sk_logo(f) {
     sk_spark(f,sk_xy(562,40),4,SK_GOLD)
 }
 fn sk_start(f,m,t) {
-    sk_logo(f)
-    sk_chip(f,sk_xy(193,98),254,24)
-    sk_centre(f,sk_wh(103,2),"AIR MAIL",SK_GOLD)
-    sk_spark(f,sk_xy(208,110),5,SK_AQUA)
-    sk_spark(f,sk_xy(431,110),5,SK_AQUA)
+    n = t%1320
+    if n < 324 or n > 1176 {
+        sk_logo(f)
+        sk_chip(f,sk_xy(193,98),254,24)
+        sk_centre(f,sk_wh(103,2),"AIR MAIL",SK_GOLD)
+        sk_spark(f,sk_xy(208,110),5,SK_AQUA)
+        sk_spark(f,sk_xy(431,110),5,SK_AQUA)
+    }
     sk_chip(f,sk_xy(88,305),464,43)
     if t/35%2 == 0 { sk_spark(f,sk_xy(196,319),5,SK_GOLD) }
     sk_centre(f,sk_wh(312,2),"ENTER TO START",SK_PAPER)
@@ -181,7 +184,13 @@ fn sk_course_radar(f,m,c,s) {
             }
         }
 }
+fn sk_reach(m) {
+    # Widen the dial smoothly over the lawns to keep all four gates in range.
+    x = sk_max(m[M_X],-m[M_X])
+    return 8550+sk_max(0,x-4200)*3/5
+}
 fn sk_court_radar(f,m,c,s) {
+        scale = sk_reach(m)
         for j in 0 .. 4 {
             u = (j-1)*3200-m[M_X] v = 4200-m[M_Z]
             i = j
@@ -189,7 +198,7 @@ fn sk_court_radar(f,m,c,s) {
                 if (m[M_CLEAR] & 7) != 7 { continue }
                 u = -m[M_X] v = -4200-m[M_Z] i = 4
             }
-            q = sk_xy(574+(u*c-v*s)/8550,295-(u*s+v*c)/8550)
+            q = sk_xy(574+(u*c-v*s)/scale,295-(u*s+v*c)/scale)
             k = SK_RIM
             if mo_open(m,i) { k = SK_GOLD }
             if m[M_CLEAR] & (1 << i) { k = SK_AQUA }
@@ -307,6 +316,10 @@ fn sk_message(f,m,cache,flag) {
             label = "Q E   TURN TO THE PAINTINGS"
             if (m[M_CLEAR] & 7) == 7 { label = "JUMP INTO THE MOON" }
         }
+        if m[M_TICK] > 225 or m[M_ZOOM] == 1 { label = "" }
+        if m[M_X] < -5400 { label = "CITRON WALK   FACE THE BELL" }
+        if m[M_X] > 5400 { label = "CORAL WALK   FACE THE BELL" }
+        if (m[M_X] > 7200 or m[M_X] < -7200) and m[M_Z] > 1270 and m[M_Z] < 2350 { label = "ENTER   RUN   LONG JUMP   FLAP" }
         if m[M_LAST] >= 25 { label = "CLIMB TO THE GOLD BELL" }
         if m[M_LAST] == 27 or m[M_LAST] == 30 { label = "LOOK INWARD   FLAP HIGH" }
         if m[M_LAST] >= 31 { label = "FOLLOW THE LETTERS" }
@@ -717,7 +730,7 @@ fn sk_postmark(f,m,c,s) {
     p = ps_mark(id,m[PS_LEG])
     u = p[0]-m[M_X] w = p[2]-m[M_Z]
     d = 4250
-    if id == 3 { d = 8550 }
+    if id == 3 { d = sk_reach(m) }
     h = (u*c-w*s)/d v = (u*s+w*c)/d
     if h*h+v*v > 1936 { return 0 }
     pos = sk_xy(574+h,295-v)

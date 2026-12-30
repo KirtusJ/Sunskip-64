@@ -27,7 +27,7 @@ fn roof(a,west) {
 fn whole(pack) {
     a = sk_new(pack) m = a[SK_M]
     seal(a,3,368) sk_step(a,2048)
-    seal(a,0,181) sk_step(a,32)
+    seal(a,0,182) sk_step(a,32)
     seal(a,1,320) sk_step(a,32)
     seal(a,4,96) sk_step(a,2048)
     roof(a,0)

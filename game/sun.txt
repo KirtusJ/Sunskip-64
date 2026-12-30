@@ -102,13 +102,19 @@ fn sk_status(a) {
 # platform or the last safe point. Smooth translation, not input yaw.
 fn sk_follow(a,m,snap) {
     c = a[SK_CAM] s = a[SK_SCENE]
-    pitch = -89 dist = 5620 down = 719
+    pitch = mo_base(m) dist = 5620 down = 719
     if m[M_STAGE] == 3 { pitch = -29 dist = 5100 down = 731 }
     if m[M_ZOOM] == 1 { pitch = -115 dist = 7660 down = 700 }
     if m[M_ZOOM] == 2 { pitch = -45 dist = 3780 down = 635 }
     if m[M_STAGE] == 3 and m[M_ZOOM] == 1 { pitch = -62 }
     if m[M_STAGE] == 3 and m[M_LAST] >= 25 and m[M_ZOOM] == 0 { pitch = -61 }
     pitch = sk_min(-7,sk_max(-133,pitch+m[M_PITCH]))
+    # Pull back progressively as the wide lens tilts toward the roof.
+    # A level or downward look retains the short platforming distance.
+    if m[M_STAGE] == 3 and m[M_ZOOM] == 1 and pitch > -62 {
+        dist += (pitch+62)*100
+        down += (pitch+62)*36
+    }
     if m[M_MODE] == 0 { pitch = -5 dist = 4890 down = 908 }
     floor_ = mo_ledge(m,m[M_LAST])
     # Lift the lens above the uphill lip of a ramp underfoot.
@@ -119,6 +125,8 @@ fn sk_follow(a,m,snap) {
     base = mo_height(floor_,m[M_X],m[M_Z])
     rise = sk_max(-550,m[M_Y]-base)
     y = base+rise*5/8
+    # Once below a balcony, follow the falling bird instead of its takeoff.
+    if m[M_STAGE] == 3 and m[M_Y] < base { y = m[M_Y] }
     if m[M_STAGE] == 3 and m[M_MODE] == 1 and m[M_PORTAL] >= 0 and mo_open(m,m[M_PORTAL]) {
         if m[M_VY] > 0 and m[M_FLOOR] < 0 {
             pull = sk_min(1450,3*m[M_Y])
@@ -148,13 +156,13 @@ fn sk_follow(a,m,snap) {
         # The idle title opens the lens for a view of the gilded dome.
         # This shot leaves the avatar and simulation clock at the start.
         n = a[SK_TICK]%1320
-        if n > 420 {
-            u = (n-420)*1024/900
+        if n > 180 {
+            u = (n-180)*1024/1140
             k = 16384-hg_sin(s,u+256)
             c[3] = hg_sin(s,u)*k/8388608
             c[4] = -5-k*18/32768
-            c[5] = 4890+k*7400/32768
-            c[6] = 908+k*1860/32768
+            c[5] = 4890+k*9500/32768
+            c[6] = 908+k*2650/32768
         }
     }
     sk_view(s,c)

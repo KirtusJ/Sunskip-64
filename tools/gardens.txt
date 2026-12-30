@@ -1,0 +1,65 @@
+# A real-input traversal of both bell shortcuts. No level selection,
+# camera writes or position overrides. Output is raw BGR0 or telemetry.
+use sun
+fn garden_step(a,key,film) {
+    sk_step(a,key)
+    if film { put(sk_frame(a)) }
+}
+fn garden_trip(a,side,opts) {
+    wait_ = opts[0] beat = opts[1] film = opts[2]
+    m = a[SK_M]
+    h = side*2-3
+    garden_step(a,128,film)
+    for t in 0 .. 202 {
+        if m[M_X]*h >= 8800 { break }
+        garden_step(a,side+16384,film)
+    }
+    for t in 0 .. 108 {
+        if m[M_Z] >= 1610 { break }
+        garden_step(a,16388,film)
+    }
+    garden_step(a,128,film)
+    for t in 0 .. 27 { garden_step(a,0,film) }
+    for t in 0 .. wait_ { garden_step(a,16388,film) }
+    for t in 0 .. 119 {
+        k = 16388
+        if t == 0 or t == beat { k += 16 }
+        garden_step(a,k,film)
+        if t > 0 and m[M_FLOOR] >= 0 {
+            if not film {
+                put(decimal(side)," ",decimal(wait_)," ",decimal(beat)," ",decimal(m[M_X])," ",decimal(m[M_Y])," ",decimal(m[M_Z])," ",decimal(m[M_FLOOR])," ",decimal(m[M_BELLS])," ",decimal(t),"\n")
+            }
+            if film {
+                if m[M_FLOOR] != 24+side*3 or not (m[M_BELLS] & side) { stop("Missed bell") }
+                for j in 0 .. 83 {
+                    k = 0
+                    if j > 7 and j < 45 { k = 262144 }
+                    if j == 12 { k += 1024 }
+                    if j > 15 and j < 42 { k += 32768 }
+                    garden_step(a,k,film)
+                }
+            }
+            return m[M_BELLS]
+        }
+    }
+    stop("No landing")
+}
+fn main(pack,choice) {
+    a = sk_new(pack)
+    side = number(choice)
+    if side {
+        garden_trip(a,side,sk_point(10,21,1))
+        return 0
+    }
+    for k in 1 .. 3 {
+        for w in 4 .. 27 {
+            for b in 15 .. 45 {
+                # Return to court. Bell flags can persist, so score the landing floor.
+                sk_step(a,0)
+                sk_step(a,2048)
+                sk_step(a,0)
+                garden_trip(a,k,sk_point(w,b,0))
+            }
+        }
+    }
+}

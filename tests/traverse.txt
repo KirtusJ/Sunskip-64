@@ -65,7 +65,7 @@ fn _opening() {
     m = mo_new()
     hold_(m,1,100) hold_(m,4,210) hold_(m,16,7)
     if m[M_STAGE] != 0 { stop("Did not reach first launch") }
-    for t in 0 .. 125 {
+    for t in 0 .. 186 {
         mo_step(m,4)
         if m[M_FLOOR] < 0 { stop("Unexpected walk-off on approach") }
     }

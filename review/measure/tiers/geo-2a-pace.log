@@ -1,0 +1,37 @@
+timing court-native-0 116 415 53 353 seconds 5.005651 frames/s 59.73 ticks/s 59.93
+  completed 299 over 16.667ms 143 over 25ms 4 acknowledgements {2: 299}
+  receipt gaps 298 over 16.667ms 142 over 25ms 4 active over budget 9
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.722 16.662 16.94 27.978 43.17
+  receipt gaps 16.722 16.658 18.582 27.866 45.066
+  active       10.409 9.164 14.825 26.919 42.997
+  hold         4.593 5.497 7.01 7.265 7.405
+  logic        0.244 0.113 0.976 1.501 2.012
+  sk_frame     8.165 7.02 11.779 22.468 40.739
+  presentation 1.999 1.765 3.475 4.123 10.407
+timing court-native-1 445 745 383 683 seconds 5.013602 frames/s 59.84 ticks/s 59.84
+  completed 300 over 16.667ms 147 over 25ms 3 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 144 over 25ms 3 active over budget 8
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.67 16.663 16.975 21.673 36.475
+  receipt gaps 16.671 16.654 18.331 25.684 38.364
+  active       10.659 10.03 15.342 20.954 36.207
+  hold         4.348 4.879 7.013 7.228 7.706
+  logic        0.23 0.118 0.908 1.271 1.961
+  sk_frame     8.36 7.714 12.22 16.059 33.283
+  presentation 2.069 1.77 3.486 3.632 10.896
+timing court-native-2 775 1075 713 1013 seconds 5.009288 frames/s 59.89 ticks/s 59.89
+  completed 300 over 16.667ms 152 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 147 over 25ms 0 active over budget 5
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.668 16.8 17.502 22.583
+  receipt gaps 16.667 16.663 17.189 21.326 23.405
+  active       9.689 8.809 13.127 16.93 22.206
+  hold         5.084 5.885 7.142 7.322 7.422
+  logic        0.214 0.106 0.926 1.067 1.988
+  sk_frame     7.647 6.725 10.917 13.93 18.502
+  presentation 1.828 1.743 2.383 3.073 3.77
+pooled W+E 899 frames 900 ticks 15.028541 s 59.81951 FPS
+  active 899 10.252 9.164 14.799 22.22 42.997
+  receipt gaps 896 16.686 16.659 18.206 23.405 45.066
+  receipt gaps above 25ms 7

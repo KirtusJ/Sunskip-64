@@ -1,0 +1,33 @@
+# Sweep the opening runway from the painting without injected state.
+use motion
+fn arrive(m) {
+    mo_step(m,128)
+    for t in 0 .. 220 {
+        key = 4
+        if m[M_X] > -3110 { key = 5 }
+        if m[M_Z] >= 3450 { key += 16 }
+        mo_step(m,key)
+        if m[M_STAGE] == 0 { return 0 }
+    }
+    stop("Missed Aerie frame")
+}
+fn main() {
+    for mode in 0 .. 2 {
+        for jump in 0 .. 109 {
+            m = mo_new()
+            arrive(m)
+            for t in 0 .. 210 {
+                key = 4+16384*mode
+                if t == jump { key += 16 }
+                mo_step(m,key)
+                z = m[M_Z] y = m[M_Y]
+                if z >= 4430 { break }
+                if m[M_X] or y < 0 or (z > -1740 and z < 1100 and y < mo_height(mo_ledge(m,14),0,z)) or (z > 2440 and z < 3330 and y < mo_height(mo_ledge(m,15),0,z)) {
+                    stop("Below Aerie path, mode ",decimal(mode)," jump ",decimal(jump)," tick ",decimal(t))
+                }
+            }
+            if m[M_Z] < 4430 or m[M_FALLS] { stop("Incomplete crossing") }
+        }
+    }
+    put("PASS 218 Aerie ramp crossings from the court, walking or sprinting with a timed jump\n")
+}

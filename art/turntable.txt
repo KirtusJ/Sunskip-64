@@ -1,0 +1,48 @@
+# Turn the viewer around three immutable meshes. One turn takes 360 frames.
+# Heliograph's material strip is copied before each frame as in the court.
+use palace
+fn asset_end(bundle,p) {
+    return p+12+9*get4(bundle,p)+6*get4(bundle,p+4)
+}
+
+fn admit(b) {
+    if host(5,"helio_validate",b) != 1 { stop("Bad source mesh") }
+    t = join(b)
+    set4(t,8,1)
+    if host(5,"helio_validate",t) != 0 { stop("Accepted undersized sphere") }
+    t = join(b)
+    set2(t,12+9*get4(b,0),get4(b,0))
+    if host(5,"helio_validate",t) != 0 { stop("Accepted out-of-range index") }
+}
+
+fn main(pack,bundle,width,capture) {
+    s = hg_open(pack)
+    w = number(width) h = w*9/16
+    if w != 320 and w != 640 { stop("Use a game resolution") }
+    shots = number(capture)
+    p = asset_end(bundle,0) q = asset_end(bundle,p)
+    if asset_end(bundle,q) != len(bundle) { stop("Expected three meshes") }
+    shapes = list(3)
+    shapes[0] = bundle[0:p] shapes[1] = bundle[p:q] shapes[2] = bundle[q:len(bundle)]
+    for j in 0 .. 3 { admit(shapes[j]) }
+    c = list(11)
+    c[0] = 0 c[1] = 3120 c[2] = 6210 c[5] = 25800 c[6] = 0
+    n = w*h*4
+    blank = bytes(n*2) s[10] = bytes(n*2)
+    paint = pal_ink()
+    for i in 0 .. 360 {
+        if shots and i%30 != 0 { continue }
+        c[3] = i*1024/360
+        c[4] = -12+hg_sin(s,c[3]*2)*7/16384
+        sk_view(s,c)
+        paste(s[10],0,blank)
+        hg_camera(s[9],w,h) set4(s[9],8,w*610/640)
+        hg_rotate(s,1024,-c[3],c[4])
+        sk_paint(s,paint)
+        center = sk_at(c,0,0,0)
+        for j in 0 .. 3 { sk_lay(s,shapes[j],center,1024) }
+        if shots { put(s[10]) }
+        else { put(hg_counts(s)) }
+    }
+    return 0
+}

@@ -1,21 +1,29 @@
-# Sunskip 64
+# Sunskip 64 · Palace
 
 A little golden canary, a palace above the clouds and four paintings you can jump through. Run up the ridge, race the aurora and look behind the starting line. Some of the best jumps take you away from the finish.
 
-![Sunskip 64 in Tailorbird OS](os/evidence/title.png)
+![Concert of Swallows above the gallery](review/Palace.png)
 
-**[Download the game](https://github.com/KirtusJ/Sunskip-64/archive/refs/heads/main.zip)** · [Illustrated guide](Play.html) · [Movement notes](tests/MOTION.md) · [Measured results](review/Review.md)
+[Palace catalogue](CATALOGUE.md) · [Publication review](review/publication/README.md) · [Illustrated guide](Play.html) · [Movement notes](tests/MOTION.md) · [Measured results](review/Review.md)
 
 ## Take off
 
-1. Extract the entire ZIP to a writable folder. Install QEMU for x86-64 and Python 3.9 or newer. The matching [UEFI firmware](firmware/README.txt) is included.
+1. Clone this repository or extract the entire [source ZIP](https://github.com/KirtusJ/Sunskip-64/archive/refs/heads/main.zip) to a writable folder. Install QEMU for x86-64 and Python 3.9 or newer. The matching [UEFI firmware](firmware/README.txt) is included.
 2. Run **Play.cmd** on Windows or **sh Play.sh** on Linux. The launcher verifies the disk and expands it on first use. If needed, set `QEMU` to the full path of your QEMU executable.
-3. In Tailorbird OS, open **Menu**, type **Sunskip** and press **Enter**. Press **Enter** once more to start. The original window has the lowest display cost. **Super + Up** maximizes and **Super + Down** restores.
-4. Hold **A + W** toward the left painting. When you reach the frame, tap **Space** while moving into it. Follow the green ramp. At the second crystal, turn right for the ferry or left for the first delivery.
+3. In Tailorbird OS, open **Menu**, type **Sunskip** and press **Enter**. Press **Enter** once more to start. The original window keeps display work down. The opening panorama renders at higher resolution and runs more slowly than play. **Super + Up** maximizes and **Super + Down** restores.
+4. Hold **A + W** until you line up with the green carpet. Release **A** and keep **W** held. When you reach the frame, tap **Space** while moving into it. Follow the green ramp. At the second crystal, turn right for the ferry or left for the first delivery.
 
-The guest is offline. **F** in Sun Court replaces one manual save. **L** at the title restores it. You can close and reopen the game inside the guest. Closing QEMU discards the entire session, including the save. Postmarks, bells and companions last until you close the game.
+Tailorbird receives a private Ethernet address. The launcher gives it no Internet route. The game uses the local disk. **F** in Sun Court replaces one manual save. **L** at the title restores it. You can close and reopen the game inside the guest. Closing QEMU discards the entire session, including the save. Postmarks, bells and companions last until you close the game.
 
 Open **Play.html** locally in a browser for the field guide. The HTML pages and movies work offline. The game itself runs in Tailorbird OS.
+
+## From the orchard to the bell
+
+Stay on the title screen to watch the camera pull back over the Concert of Swallows. During play, press **C** once from the default lens, then hold **I** to take in the arcade, the western swallow vane and the observatory to the east. Hold **J** or **L** to turn toward the aqueduct behind the gallery. Cycle **C** twice to return to the regular chase distance.
+
+For a different route to Sky Post, run up the green slope on the left or the turquoise slope on the right. Follow the high edge toward the palace. Stop on the line of gold chevrons and press **Enter** to face the bell. Take a short run with **W + V**, tap **Space** for a long jump and tap again just before the apex. Release forward as you touch down. The original stepping route still works if you miss.
+
+Aerie Pass opens with a longer meadow. Use the grass as a runway. Turn the camera while you bank. A quick correction keeps the long jump's forward speed. Reverse hard if you need to brake.
 
 ## Two hands on the controls
 
@@ -34,7 +42,7 @@ Open **Play.html** locally in a browser for the field guide. The HTML pages and 
 
 **Try this on the sun mosaic.** Run, jump and keep the wingbeat in reserve. Tap jump again within 12 ticks of landing. Repeat for a higher third jump, then flap at its crest. Each moving launch builds speed. Let off the stick sooner than you think on the way down.
 
-For a controller run `python PlayPad.py` with Windows XInput or a mapped Linux SDL2 controller. Open the game, then press Start with both sticks centred. The left stick moves and the right looks. Right bumper jumps so your thumb can stay on the camera. B or right trigger acts, X zooms, Y pauses. Back disarms. The adapter sends digital holds, with different thresholds to engage and release. Linux virtual hardware has been tested. Native Windows and physical devices remain unverified.
+For a controller run `python PlayPad.py` on Windows with XInput or `python3 PlayPad.py` on Linux with a mapped SDL2 controller. Open the game, then press Start with both sticks centred. The left stick moves and the right looks. Right bumper jumps so your thumb can stay on the camera. B or right trigger acts, X zooms, Y pauses. Back disarms. The adapter sends digital holds, with different thresholds to engage and release. Linux virtual hardware has been tested. Native Windows and physical devices remain unverified.
 
 ## The paintings
 
@@ -80,9 +88,18 @@ Open these pages from the extracted folder. The embedded replays are silent host
 | [Flight School](school/Flight-School.html) | Seek to any of 54 arrivals or change the takeoff, steering and flap timing in [1,197 wind trials](school/Flight-School.html#wind) |
 | [Stick Lab](school/Stick-Lab.html) | Step through the simultaneous movement, yaw, pitch and jump inputs in six runs |
 | [Flight Atlas](tests/Flight-Atlas.html) and [Aurora Atlas](tests/Aurora-Atlas.html) | Inspect the measured routes, heights and optional branches |
+| [Palace study](review/Sunskip-64-Studio.html) | Compare the three models at 12 angles and inspect frame costs on the guest |
 | [Flight Recorder](review/load/Flight-Recorder.html) | Inspect the actual draw counters and compare two rendering resolutions with synthetic load |
 | [Guest timing](os/evidence/Timing.html) | Check measured frame intervals while orbiting, moving and jumping in Tailorbird OS |
 | [Lattice evidence](review/Board.html) | Trace the review conclusions back to their dependencies |
+
+## Palace study
+
+[Interactive palace study](review/Sunskip-64-Studio.html) · [Integration log](review/Blender.md) · [Model and measurements](art/README.md) · [Private network test](os/network/README.md) · [Independent review](review/Review.md)
+
+The [Blender scene](art/Concert.blend) contains editable models of the main dome and both arcades. Blender 4.3.2 ran on Linux. The Tailorbird guest can request a fresh export from that host in a separate test. During ordinary play Heliograph renders the indexed geometry from the local game. No Blender installation or server is needed to play.
+
+For the geometry comparison, run `python3 -B tools/tiers.py ../new-mesh-run` from this folder on x86-64 Linux. For the in-guest round trip, follow the [network experiment](os/network/README.md).
 
 ## Inside the game
 
@@ -94,6 +111,7 @@ On x86-64 Linux, use Bash, Python 3.9+ and GNU checksum tools. ZIP extractors ma
 chmod +x tools/helio tools/reference
 sh Verify.sh
 sh tests/check-stick-world.sh 8
+sh tests/check-court-view.sh all
 sh tests/review-views.sh
 python3 review/recount.py
 ```

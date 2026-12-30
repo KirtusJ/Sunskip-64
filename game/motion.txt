@@ -52,7 +52,7 @@ const M_WALL = 45      # Grace remaining for a launch from a striped face.
 const M_NORMAL = 46    # Outward heading of the last touched wall.
 const M_KICKED = 47    # A wall kick recharges at the next landing.
 const M_HEADING = 48   # Last actual direction of travel.
-const M_DASH = 49      # Heading carried through a forward jump.
+const M_DASH = 49      # Signed bank offset during a soar, locked heading in a dive.
 const M_ACTION = 50    # Copy of the action held at jump request.
 const M_FERRIES = 51   # Cached moving tile indices per room.
 # 57..71 belong to Aurora Chute. These two badges stay in memory only.
@@ -143,7 +143,16 @@ fn _bound(a,r) {
     if a < -r { return -r }
     return a
 }
+# A courtyard lawn shares a tile with its level stone border.
+# Both terrain and contact sample this same continuous 1:4 grade.
+fn mo_lawn(x) {
+    if x < 0 { x = -x }
+    if x <= 5000 { return 0 }
+    if x >= 9000 { return 1000 }
+    return (x-5000)/4
+}
 fn mo_height(p,x,z) {
+    if p[5] == 5 { return mo_lawn(x) }
     if p[5] != 4 { return p[1] }
     dx = _bound(x-p[0],p[3])
     dz = _bound(z-p[2],p[4])
@@ -178,6 +187,11 @@ fn _course(s) {
         r = list(36)
         for i in 0 .. 25 {
             r[i] = _island((i%5-2)*2000,0,(i/5-2)*2000,1000)
+            if i%5 == 0 or i%5 == 4 {
+                p = r[i]
+                p[0] = (i%5-2)*3000 p[8] = p[0]
+                p[1] = 250 p[3] = 3000 p[5] = 5
+            }
             r[i][6] = 0
         }
         # One-way balconies above the two margins of the plaza.
@@ -210,6 +224,9 @@ fn _course(s) {
         # Aerie Pass. The switchback curls across the lower approach.
         # 11, 12 and 13 form a west spur underneath the summit.
         goal = 10
+        # The first 4,300 units are continuous turf, with space
+        # to sprint, fly, or cut diagonally to the western shelf.
+        r[0] = _island(0,0,-2340,960)
         r[1] = _island(0,120,1960,850)
         r[2] = _island(-290,450,4180,1080) r[2][4] = 820
         r[3] = _island(1710,590,5130,715) r[3][7] = 1 r[3][10] = 2
@@ -270,12 +287,12 @@ fn _course(s) {
     # Each pad is a one-way shelf. The last points back to a safe drop.
     h = size-6
     if s == 0 {
-        r[h] = _spur(0,1040,-2180,492)
-        r[h+1] = _spur(-1540,2130,-3720,407)
-        r[h+2] = _spur(-3070,3260,-2190,325)
-        r[h+3] = _spur(-4510,3820,-2190,397)
-        r[h+4] = _spur(-4510,4650,-930,350)
-        r[h+5] = _spur(-3140,6340,440,383)
+        r[h] = _spur(0,1040,-4520,492)
+        r[h+1] = _spur(-1540,2130,-6060,407)
+        r[h+2] = _spur(-3070,3260,-4530,325)
+        r[h+3] = _spur(-4510,3820,-4530,397)
+        r[h+4] = _spur(-4510,4650,-3270,350)
+        r[h+5] = _spur(-3140,6340,-1900,383)
         r[h+5][12] = 13
     } else if s == 1 {
         r[h] = _spur(1500,1100,-1500,432)
@@ -367,6 +384,14 @@ fn _seal(m) {
     m[M_CLEAR] = m[M_CLEAR] | (1 << s)
     m[M_MODE] = 3 + ((m[M_CLEAR] & 7) == 7)
 }
+fn _court_bounds(m) {
+    if m[M_X] < -8800 { m[M_X] = -8800 m[M_VX] = 0 }
+    if m[M_X] > 8800 { m[M_X] = 8800 m[M_VX] = 0 }
+    back = -4800
+    if mo_open(m,4) { back = -3800 }
+    if m[M_Z] < back { m[M_Z] = back m[M_VZ] = 0 }
+    if m[M_Z] > 3800 { m[M_Z] = 3800 m[M_VZ] = 0 }
+}
 fn _court(m) {
     if m[M_FLOOR] == 27 or m[M_FLOOR] == 30 {
         bell = 1 + (m[M_FLOOR] == 30)
@@ -375,12 +400,6 @@ fn _court(m) {
             m[M_CHIME] = 120
         }
     }
-    if m[M_X] < -4800 { m[M_X] = -4800 m[M_VX] = 0 }
-    if m[M_X] > 4800 { m[M_X] = 4800 m[M_VX] = 0 }
-    back = -4800
-    if mo_open(m,4) { back = -3800 }
-    if m[M_Z] < back { m[M_Z] = back m[M_VZ] = 0 }
-    if m[M_Z] > 3800 { m[M_Z] = 3800 m[M_VZ] = 0 }
     m[M_PORTAL] = -1
     if mo_open(m,4) and m[M_Z] <= -2600 and m[M_X] >= -1350 and m[M_X] <= 1350 {
         m[M_PORTAL] = 4
@@ -507,6 +526,10 @@ fn _walk(m,keys,hit) {
         change = 8
         if mo_ledge(m,m[M_FLOOR])[7] == 3 { change = 2 }
         if run and (x or z) { m[M_FORM] = 1 speed = MO_SPRINT }
+    } else if m[M_COYOTE] and m[M_FORM] == 1 and run and (x or z) {
+        # Keep a running start through the lip grace window. Releasing
+        # the run button still brakes and walking off cannot start a sprint.
+        speed = MO_SPRINT
     } else if hit & 16384 and not (hit & 16) and m[M_AIR] and m[M_WALL] == 0 and m[M_FORM] != 2 and m[M_COYOTE] == 0 {
         # Tuck the wings for a fast, steep descent. This spends the flap.
         m[M_FORM] = 4 m[M_WIND] = 0 m[M_AIR] = 0 m[M_VY] = -15
@@ -533,12 +556,20 @@ fn _walk(m,keys,hit) {
     # Holding forward in a soaring jump tracks the active camera.
     # Steering is still live at 60 Hz. Releasing sends it into a glide.
     if m[M_FORM] == 2 {
+        # Ease the bank independently of camera motion. Six updates
+        # from neutral to a full cut and eleven for a complete reversal.
+        steer = 0
+        if run and z > 0 { steer = x*64 }
+        if m[M_DASH] != steer {
+            m[M_DASH] = _toward(m[M_DASH],steer,12)
+            change = 7
+        }
         if run and z > 0 {
-            # Bank half an octant independently of the moving camera.
-            yaw = m[M_ORBIT]+x*64
+            yaw = m[M_ORBIT]+m[M_DASH]
             m[M_HEADING] = yaw & 1023
             vx = mo_speed(yaw)*67/34 vz = mo_speed(yaw+256)*67/34
         } else if z < 0 { change = 7 }
+        else if z > 0 { change = 2 }
         else { change = 3 }
     }
     if m[M_SURGE] > 0 {
@@ -609,7 +640,7 @@ fn _lift(m) {
             yaw = m[M_ORBIT]
             along = m[M_VX]*mo_speed(yaw)+m[M_VZ]*mo_speed(yaw+256)
             if (m[M_ACTION] & 15) == 4 and along >= 1020 {
-                m[M_FORM] = 2 m[M_DASH] = yaw
+                m[M_FORM] = 2 m[M_DASH] = 0
                 m[M_VX] = mo_speed(yaw)*67/34
                 m[M_VZ] = mo_speed(yaw+256)*67/34
             } else if not (m[M_ACTION] & 15) {
@@ -653,6 +684,7 @@ fn _distance_from_edge(x,r) {
 # its 95-unit toe. In the overlap of four cells the nearer row wins.
 # If its first corner misses the circle, the next column always fits.
 fn _plaza(x,z) {
+    x = _bound(x,4800)
     col = (x+4904)/2000
     row = (z+4904)/2000
     u = x+3000-col*2000
@@ -667,7 +699,8 @@ fn _below_y(m,y) {
     if m[M_STAGE] == 3 {
         if y < 0 { return -1 }
         x = m[M_X] z = m[M_Z]
-        if x >= -5000 and x <= 5000 and z >= -5000 and z <= 5000 {
+        if x >= -9000 and x <= 9000 and z >= -5000 and z <= 5000 {
+            if y < mo_lawn(x) { return -1 }
             best = _plaza(x,z)
             if y < 500 or (y < 3290 and x > -3705 and x < 3705) { return best }
             first = 25 highest = 0
@@ -675,13 +708,15 @@ fn _below_y(m,y) {
     }
     for i in first .. len(road) {
         p = road[i]
-        if p[5] != 4 and (p[1] > y or p[1] <= highest) { continue }
+        if p[5] != 4 and p[5] != 5 and (p[1] > y or p[1] <= highest) { continue }
         a = _distance_from_edge(m[M_X]-p[0],p[3])
         b = _distance_from_edge(m[M_Z]-p[2],p[4])
         if a > 95 or b > 95 or a*a+b*b > 95*95 { continue }
         top = mo_height(p,m[M_X],m[M_Z])
         # On descent prefer solid ground to the upper deck toe margin.
-        if top <= y and (top > highest or (p[5] == 4 and best == p[12] and a == 0 and b == 0)) {
+        # A fast ascent may cross the grade between updates. The
+        # previous foot must have been above its local ramp height.
+        if (top <= y or (p[5] == 4 and mo_height(p,m[M_X]-m[M_VX],m[M_Z]-m[M_VZ]) <= y)) and (top > highest or (p[5] == 4 and best == p[12] and a == 0 and b == 0)) {
             best = i highest = top
         }
     }
@@ -708,7 +743,14 @@ fn _land(m) {
     i = -1
     step_ = 0
     if m[M_FLOOR] >= 0 and m[M_STAGE] < 2 { step_ = 70 }
-    if m[M_VY] <= 0 { i = _below_y(m,old+step_) }
+    if m[M_STAGE] == 3 and m[M_FLOOR] >= 0 and m[M_FLOOR] < 25 and (m[M_X] > 4900 or m[M_X] < -4900) { step_ = 20 }
+    if m[M_VY] <= 0 {
+        # Sweep across the grade as well as down. At high horizontal
+        # speed the new ground can be above last tick's feet.
+        ceiling = old+step_
+        if m[M_STAGE] == 3 and ceiling < mo_lawn(m[M_X]) { ceiling = mo_lawn(m[M_X]) }
+        i = _below_y(m,ceiling)
+    }
     if i >= 0 and m[M_Y]-step_ <= mo_height(mo_ledge(m,i),m[M_X],m[M_Z]) {
         p = mo_ledge(m,i)
         if m[M_FLOOR] < 0 {
@@ -789,6 +831,7 @@ fn mo_step(m,mask) {
         m[M_BEAT] -= 1
         if m[M_BEAT] == 0 { m[M_CHAIN] = 0 }
     }
+    if m[M_STAGE] == 3 { _court_bounds(m) }
     _land(m)
     if m[M_STAGE] == 3 {
         previous = m[M_PORTAL]
@@ -814,6 +857,8 @@ fn _look(m) {
     if m[M_STAGE] == 3 {
         m[M_AIM] = 0
         if mo_open(m,4) and m[M_LAST] < 25 { m[M_AIM] = 512 }
+        if m[M_X] > 5300 { m[M_AIM] = 768 }
+        if m[M_X] < -5300 { m[M_AIM] = 256 }
         return 0
     }
     if m[M_STAGE] == 1 and m[M_LAST] == 10 { m[M_AIM] = 128 return 0 }
@@ -868,6 +913,14 @@ fn mo_base(m) {
     if m[M_STAGE] == 3 {
         if m[M_LAST] >= 25 { return -61 }
         return -29
+    }
+    # Start Aerie with a longer view into the pass. Settle by the
+    # first ledge in either direction. This changes the neutral pitch
+    # only, preserving both axes of manual control and the other lenses.
+    if m[M_STAGE] == 0 and (m[M_LAST] == 0 or m[M_LAST] == 14) {
+        travel = m[M_Z]-mo_ledge(m,0)[2]
+        if travel < 0 { travel = -travel*2 }
+        if travel < 3328 { return -36-travel*53/3328 }
     }
     return -89
 }

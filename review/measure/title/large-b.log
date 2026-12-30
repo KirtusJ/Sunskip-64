@@ -1,0 +1,9 @@
+image fb7f4895bcf8acb065acf481da337b25fbde6aac93b56dc8915d1ff6f4d9f202 desktop 1280x800
+capture launcher
+capture start
+capture title
+capture title-dome
+idle reports 29 changed desktop pixels 801176
+ok ret {'mask': 128, 'frame': 580, 'stage': 4, 'mode': 1, 'x': 0, 'y': 0, 'z': -2500, 'orbit': 0, 'zoom': 0, 'clears': 0, 'floor': 7, 'air': 1, 'last': 7, 'gems': 0, 'falls': 0, 'tick': 1, 'vx': 0, 'vz': 0, 'home': 7, 'vy': 0, 'chain': 0, 'beat': 0, 'surge': 0, 'eggs': 0, 'nest': 0, 'hatch': 0, 'nova': 0, 'takeoff': 0, 'pitch': 0, 'pan': 0, 'tilt': 0, 'peek': 0, 'yaw': 0, 'angle': -29, 'glint': 0, 'prism': 0, 'carry': 0, 'seals': 0, 'leg': 0, 'timer': 0, 'news': 0, 'atlas': 0, 'bells': 0, 'tx': 0, 'tz': -2000, 'gx': 2000, 'gz': -2000}
+ok fresh start {'mask': 0, 'frame': 581, 'stage': 4, 'mode': 1, 'x': 0, 'y': 0, 'z': -2500, 'orbit': 0, 'zoom': 0, 'clears': 0, 'floor': 7, 'air': 1, 'last': 7, 'gems': 0, 'falls': 0, 'tick': 3, 'vx': 0, 'vz': 0, 'home': 7, 'vy': 0, 'chain': 0, 'beat': 0, 'surge': 0, 'eggs': 0, 'nest': 0, 'hatch': 0, 'nova': 0, 'takeoff': 0, 'pitch': 0, 'pan': 0, 'tilt': 0, 'peek': 0, 'yaw': 0, 'angle': -29, 'glint': 0, 'prism': 0, 'carry': 0, 'seals': 0, 'leg': 0, 'timer': 0, 'news': 0, 'atlas': 0, 'bells': 0, 'tx': 0, 'tz': -2000, 'gx': 2000, 'gz': -2000}
+PASS idle

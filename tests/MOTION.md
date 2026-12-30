@@ -2,7 +2,7 @@
 
 ## Your first summit
 
-Walk to the **left painting** in Sun Court and jump toward the picture as you reach the frame. On the other side, hold **W** to run up to the first two crystals. Turn right to spot the ferry. Tap **Space** to jump, then release and tap again near the top for a wingbeat. The shadow helps you judge the landing.
+Walk to the **left painting** in Sun Court and jump toward the picture as you reach the frame. On the other side, hold **W** to run up to the first two crystals. The first crystal is 4,300 units from the entrance. Follow the stepping stones between the flowers. Starting at rest, holding W collects both crystals in 161 updates. Holding V and W takes 110. The view opens on the horizon, then angles down as you climb. Turn right to spot the ferry. Tap **Space** to jump, then release and tap again near the top for a wingbeat. The shadow helps you judge the landing.
 
 | Canvas | Entry | First landmark | Maximum |
 | --- | --- | --- | ---: |
@@ -21,6 +21,12 @@ The three main seals unlock the moon painting, even if you chose the slide first
 - **V + Space** from a standstill launches a high somersault. A spring takes priority over both special jumps.
 - Tap **V** in an ordinary jump to dive along your heading. Diving spends your remaining wingbeat. If you want a longer arc, flap instead.
 - Step off a ledge and you have eight updates to jump. The game also remembers a jump pressed just before touchdown. All timings refer to simulation updates at 60 Hz.
+
+### Banking in a long jump
+
+Sprint straight ahead and jump with **V + W + Space**. Keep holding **V + W**. Press **A** or **D** to bank up to 22.5° either side of the view while looking around with **J / L** and **I / K**. Crossing from neutral to the full angle takes six updates. Reversing the bank takes eleven. Release V while holding W to glide, or hold S to brake harder.
+
+A sprint already in progress stays at its running pace for the eight-update grace period after leaving a lip. You can still jump in that window. The [bank test](bank.txt) checks the last eligible update, a glide and a reversal. It also flies 256 paths with continuous yaw, changing tilt and a wingbeat, covering 128 initial headings in each direction. During those 11,264 airborne updates the combined heading step stayed within 20 units of a 1,024-unit turn and horizontal speed stayed between 62 and 71 units per update. The bound applies to the tested input sequence.
 
 ### Building speed
 
@@ -65,7 +71,7 @@ The top of the third jump is update 36. The Vault leaves only 28 units to spare 
 
 ### Routes and side challenges
 
-**The cliff kick.** Follow the western banks from Aerie 02 through 11 and 12. Jump east into the striped face below 08, tap Space on contact and steer back toward the wall. Flap near the top. You miss the checkpoint on this shortcut. Try the full circuit first for the crystals.
+**The cliff kick.** For a shortcut, launch diagonally forward and left from the start, flap near the crest and steer straight forward for the last few steps to shelf 13. From there jump northwest to 12. For a walking approach, follow the western banks from Aerie 02 through 11 and 12. Jump east into the striped face below 08, tap Space on contact and steer back toward the wall. Flap near the top. You miss the checkpoint on this shortcut. Try the full circuit first for the crystals.
 
 **The wind crossing.** Stand near the center of Rime 10 and press Enter. Let the view finish turning. Hold V and W, run for about a sixth of a second, then tap Space. Keep V and W held. At the top of the arc, tap **Q and Space together**. The turn bends your flight into the crosswind. Release the running controls on the ice shelf and turn left again for the summit. If you land in the hollow, look for the lower springs.
 
@@ -85,7 +91,7 @@ The maps below cover the original main routes, shortcuts, ramps and court. The [
 
 Open [Flight-Atlas.html](Flight-Atlas.html) offline. Find **vault00**, then use Measure to select **vault06**. Their centers share a horizontal position at rest. In 2D with X–Y selected they coincide, while their 3D separation is 3,980 units. Rotate the view to see both heights. Find **rime10** and **rime11** to see the wind crossing above the earlier trail.
 
-The [editable workspace](flight-review.json) contains 14 design and test records, 54 recorded landmarks and 20 terrain supports. The Contract lock preserves the plan. Panorama links the updated controls, contact rules, course geometry, scoring and input trials. Contours adds independently addressable landmarks, shortcuts and supports. The Side routes lock adds both medal paths, the wind experiment, the court lookup and a test index. The Momentum lock adds the five high court shelves and refreshes movement, pilot and recovery evidence. Follow a slope's low and high links to find its two end decks.
+The [editable workspace](flight-review.json) contains 14 design and test records, 54 recorded landmarks and 20 terrain supports. The Contract lock preserves the plan. Panorama links the updated controls, contact rules, course geometry, scoring and input trials. Contours adds independently addressable landmarks, shortcuts and supports. The Side routes lock adds both medal paths, the wind experiment, the court lookup and a test index. The Momentum lock adds the five high court shelves and refreshes movement, pilot and recovery evidence. The Meadow lock records the longer opening trail, bank controls and wider court measurements. The **Uphill contact** lock pins the updated collision code and the checks for landing on a rising slope. Follow a slope's low and high links to find its two end decks.
 
 Atlas X, Y and Z correspond to game X, Z and Y so altitude points up. Coordinates use game units. The five panels have separate horizontal offsets. Compare distances within a single panel.
 
@@ -144,12 +150,14 @@ On x86-64 Linux run `sh tests/check-motion.sh` from the package root. This stage
 | [Open-loop tests](traverse.txt) and [matrix](traverse.tsv) | 29 nonwind legs, 12 starting phases, three flap offsets and three steering durations. Each script starts at rest at the center of its departure. Static surfaces repeat across phases. All 3,132 landed. On Vault 06 to 07, six early and six late releases needed another move to reach the gem. |
 | [Crosswind](gust.txt) and [matrix](gust.tsv) | Nine launch positions, 6–14 run updates and 18–36 updates from jump to flap. The same V and W line landed on 11 in 0/1,539 trials without turning and 1,539/1,539 with Q on the flap. Tapping five updates early landed 1,536 times and five late landed all 1,539. Holding Q for 18, 22 or 26 updates from the flap landed 1,539, 1,395 or 1,005 times respectively. Alternate approaches are outside this comparison. |
 | [Medals](badges.txt) | Starts in the court and uses only input masks. Both spring routes, the cliff kick, held progress, duplicate suppression, fresh-session reset and score independence. |
-| [Atlas verifier](verify-atlas.py) | When Python 3 is available, compares all 74 locations in the HTML, workspace and game surveys, including slope endpoints and current link versions. |
-| [Court lookup](plaza.txt) | Compares the direct tile index against a full circular contact scan for 10,042 corners, seams, boundaries and balcony cases. |
+| [Atlas verifier](verify-atlas.py) | When Python 3 is available, compares all 74 locations in the HTML, workspace and game surveys, including slope endpoints and current link versions. Checks the motion source digest and five files recorded under the uphill contact lock. |
+| [Court lookup](plaza.txt) | Compares the direct tile index against a full circular contact scan for 34,048 corners, seams, boundaries and balcony cases. |
+| [Court lawns](lawns.txt) | Tests 87 launch times on each side, with and without a second wingbeat. All 348 runs settled at the outer rail and returned downhill without losing contact. |
+| [Aerie approach](rampcheck.txt) | Enters through the painting, then varies jump timing over 109 starting updates at two speeds. All 218 runs crossed the two inclines without a fall or a sampled below-grade position in the checked portions of the ramps. |
 | [Banks](walk.txt) and [matrix](walk.tsv) | All nine inclines, both directions, three lateral tracks, sprint and walk. All 108 stayed grounded. |
 | [Held inputs](variation.txt) and [data](variation.tsv) | One baseline plus 64 seeds per hold cap. The pilot keeps each sampled input for one to the selected cap of ticks. Trials have 6,600 calls to finish. These are synthetic delays. |
 
-The clean trace reaches all forty crystals in 4,204 calls, including three card dismissals, and advances the game clock by 4,201 ticks. The pilot moves through 303 airborne updates while yaw changes outside the slide. Three of these updates hold movement and a turn key simultaneously. An orbit tap continues to animate after release. Under a seven-tick input cap, all 64 delayed trials finished and 59 scored forty. At a 25-tick cap, 60 finished and two scored forty without falling.
+The clean trace reaches all forty crystals in 4,204 calls, including three card dismissals, and advances the game clock by 4,201 ticks. The pilot moves through 308 airborne updates while yaw changes outside the slide. Three of these updates hold movement and a turn key simultaneously. An orbit tap continues to animate after release. Under a seven-tick input cap, all 64 delayed trials finished and 59 scored forty. At a 25-tick cap, 60 finished, five scored forty and one scored forty without falling. Across those 64 trials the pilot fell 81 times.
 
 
 ### How much farther can you jump?
@@ -187,11 +195,9 @@ sh tests/check-stick-world.sh
 
 The [response check](stick-response.txt) renders 224 consecutive updates at each of three lens settings in Sun Court, Aerie, Rime and Vault. With no prior camera motion, the first right-and-down input changes the rendered camera by 2 yaw units and −1 pitch unit in the **same simulation update**. One turn is 1,024 units. Full rates of 8 and 4 arrive on the fourth update. Releasing both axes at speed gives a final step of 4 and 2, then rest. A hard reversal passes through zero on update four, changes sign on five and reaches full opposite speed on eight. A full orbit at speed takes 128 updates. This checks input masks through the renderer. Measuring physical controller latency, display lag or frame pacing in a virtual machine requires separate instrumentation.
 
-The [spiral check](stick-view.txt) runs the same 300-update climb at each lens distance. Movement and both camera axes are held together on 195 consecutive updates. During flight both rendered angles change on 173, 174 and 174 updates respectively. The largest single-update steps are 8 yaw units and 4 pitch units. The lowest bird depth-write ratios are 925, 921 and 929 per thousand. The projected centre stays within x 300–338 and y 131–255 on the 640 × 360 display.
+The [spiral check](stick-view.txt) runs the same 300-update climb at each lens distance. Movement and both camera axes are held together on 195 consecutive updates. It checks projected position, depth writes and simultaneous changes to yaw and pitch during flight.
 
-The [expert route check](stick-expert.txt) measures 1,154 updates over the eighteen night shelves, from each course entrance through its Nova. The bird remains in frame throughout. The lowest depth-write ratio is 626 per thousand at Aerie update 205 as the bird approaches the egg. The test draws the controlled bird separately so a visible companion or halo cannot hide a failed check.
-
-The [Sky Post check](stick-roof.txt) samples all 720 updates of the court circuit. The lowest depth-write ratio is 889 per thousand in the last dive at frame 623. The center stays within x 307–334 and y 162–307. The rendered yaw and pitch both change on 214 airborne updates.
+The [expert route check](stick-expert.txt) follows the eighteen night shelves, from each course entrance through its Nova. It draws the controlled bird separately so a visible companion or halo cannot hide a failed check. The [Sky Post check](stick-roof.txt) samples all 720 updates of the court circuit, including the last dive. See [moving camera results](stick-view.log) for the measured ranges and weakest views.
 
 The [endpoint sweep](stick-world.txt) sets up 102 deck or court positions at ground level and 1,405 units higher, requests both pitch limits, and tests all three lenses at 128 bearings. Each ramp adds eight off-centre samples at the shallow limit. The camera steepens where the uphill part of a ramp would hide the bird. The [endpoint results](../review/logs/endpoints.log) cover 184,320 poses. The [moving camera results](stick-view.log) cover the response test, spiral, expert routes and court circuit.
 
@@ -209,7 +215,7 @@ Run `python3 tests/meter-motion.py` from the package root to print the current [
 
 | Location | Full scan | Indexed | Units |
 | --- | ---: | ---: | --- |
-| Sun Court | 214 | 106 | Humboldt steps per update |
-| Aerie Pass | 363 | 278 | Humboldt steps per update |
+| Sun Court | 258 | 121 | Humboldt steps per update |
+| Aerie Pass | 374 | 289 | Humboldt steps per update |
 
 These are simulation costs. The workload excludes drawing, presentation, keyboard delivery and emulation. Use the guest measurements for frame rate.

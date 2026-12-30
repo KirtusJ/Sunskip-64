@@ -1,0 +1,11 @@
+image 24ea17dd2613d00dd967f614dde46f8e23b4efb06625094abddfcc2b27070f62 desktop 1280x800
+capture launcher
+capture start
+capture title
+ok ret {'mask': 128, 'frame': 66, 'stage': 4, 'mode': 1, 'x': 0, 'y': 0, 'z': -2500, 'orbit': 0, 'zoom': 0, 'clears': 0, 'floor': 7, 'air': 1, 'last': 7, 'gems': 0, 'falls': 0, 'tick': 1, 'vx': 0, 'vz': 0, 'home': 7, 'vy': 0, 'chain': 0, 'beat': 0, 'surge': 0, 'eggs': 0, 'nest': 0, 'hatch': 0, 'nova': 0, 'takeoff': 0, 'pitch': 0, 'pan': 0, 'tilt': 0, 'peek': 0, 'yaw': 0, 'angle': -29, 'glint': 0, 'prism': 0, 'carry': 0, 'seals': 0, 'leg': 0, 'timer': 0, 'news': 0, 'atlas': 0, 'bells': 0, 'tx': 0, 'tz': -2000, 'gx': 2000, 'gz': -2000}
+ok start {'mask': 0, 'frame': 69, 'stage': 4, 'mode': 1, 'x': 0, 'y': 0, 'z': -2500, 'orbit': 0, 'zoom': 0, 'clears': 0, 'floor': 7, 'air': 1, 'last': 7, 'gems': 0, 'falls': 0, 'tick': 4, 'vx': 0, 'vz': 0, 'home': 7, 'vy': 0, 'chain': 0, 'beat': 0, 'surge': 0, 'eggs': 0, 'nest': 0, 'hatch': 0, 'nova': 0, 'takeoff': 0, 'pitch': 0, 'pan': 0, 'tilt': 0, 'peek': 0, 'yaw': 0, 'angle': -29, 'glint': 0, 'prism': 0, 'carry': 0, 'seals': 0, 'leg': 0, 'timer': 0, 'news': 0, 'atlas': 0, 'bells': 0, 'tx': 0, 'tz': -2000, 'gx': 2000, 'gz': -2000}
+capture hub
+timing court-native-0 119 419 54 354 seconds 5.006958 frames/s 59.92 ticks/s 59.92
+timing court-native-1 449 755 384 690 seconds 5.087558 frames/s 60.15 ticks/s 60.15
+timing court-native-2 785 1085 720 1020 seconds 5.007929 frames/s 59.91 ticks/s 59.91
+PASS orbit

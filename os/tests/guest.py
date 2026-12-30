@@ -51,7 +51,8 @@ p = subprocess.Popen([
     '-serial', 'file:' + str(serial), '-qmp', 'stdio', '-no-reboot',
     '-drive', f'format=raw,file={image},if=none,id=d0,snapshot=on',
     '-device', 'virtio-blk-pci,drive=d0,bootindex=0',
-    '-nic', 'none'
+    '-netdev', 'user,id=lan,restrict=on,ipv6=off',
+    '-device', 'virtio-net-pci,netdev=lan,romfile='
 ], stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
 
 
@@ -110,6 +111,11 @@ def wait(msg, offset=0):
 def capture(name):
     f = work / (name + '.ppm')
     send('screendump', filename=str(f))
+    finish_capture(name)
+
+
+def finish_capture(name):
+    f = work / (name + '.ppm')
     pic = Image.open(f)
     if pic.size != (xres, yres):
         raise ValueError(('unexpected guest size', pic.size, display))
@@ -379,11 +385,13 @@ def chute_camera():
     b = expect('downhill look',lambda s:s['peek']>56 and s['angle'] < a['angle']-10)
     if b['floor']>=0 or b['spin'] or (b['yaw']-b['orbit']) % 1024 != b['peek']%1024:
         raise ValueError(('spin or heading error',b))
-    capture('slide-pan')
     change('s','i','j')
     c = expect('reverse both slide axes',lambda s:s['pan']==-8 and s['tilt']==4 and s['peek']<b['peek'])
     if c['spin'] or c['chdist']<=b['chdist'] or c['floor']>=0:
         raise ValueError(('late slide camera reversal',c))
+    # The full-resolution PNG encoder can take longer than the jump.
+    # Observe both camera axes first. Save the raw frame and encode at the finish.
+    send('screendump', filename=str(work / 'slide-pan.ppm'))
     change('s','ret')
     expect('centre slide',lambda s:s['mask']==136)
     change('s')
@@ -656,7 +664,7 @@ def prism():
                 raise ValueError(('unearned prism',r))
             break
         a = r['orbit'] * math.tau/1024
-        dx, dz = -3070-r['x'], -2190-r['z']
+        dx, dz = -3070-r['x'], -4530-r['z']
         keys = steer(dx*math.cos(a)-dz*math.sin(a),dx*math.sin(a)+dz*math.cos(a))
         if r['glint']<4:
             keys.update(('k','l'))
@@ -676,7 +684,7 @@ def prism():
 def nova():
     """Three successive launches with no flap until the final climb."""
     s = expect('ready on nest',lambda s:s['floor']==20 and not s['vx'] and not s['vz'])
-    for j,(x,z) in enumerate([(-4510,-2190), (-4510,-930), (-3140,440)], 1):
+    for j,(x,z) in enumerate([(-4510,-4530), (-4510,-3270), (-3140,-1900)], 1):
         keys = steer(x-s['x'], z-s['z'])
         change(*keys, 'spc')
         launch = expect('nova launch',lambda r:r['floor']<0 and r['mask'] & 16)
@@ -708,7 +716,7 @@ def nova():
 
 def night_nest():
     """Climb the three shelves behind the Aerie entrance."""
-    for i, (x, z) in enumerate([(0,-2180), (-1540,-3720), (-3070,-2190)], 1):
+    for i, (x, z) in enumerate([(0,-4520), (-1540,-6060), (-3070,-4530)], 1):
         s = expect('stationary', lambda s: s['stage']==1 and s['floor']>=0 and not s['vx'] and not s['vz'])
         if i == 3:
             s = prism()
@@ -818,6 +826,16 @@ def flight(stage, checkpoint, stop_at=None):
             prev = i
             jumped = None
         x, z = s['x'], s['z']
+        # The two grassy ramps in Aerie have no crystals. The serial
+        # target is the next storage slot, not the ramp's destination.
+        # Walk both ramps on the recovery run, and keep moving if a
+        # normal approach happens to step onto one between observations.
+        if stage == 1 and (i in (14, 15) or (checkpoint and i in (0, 1))):
+            if i in (0, 14) or s['gems'] == 0:
+                change(*steer(-x, 1960-z))
+            else:
+                change(*steer(-290-x, 4180-z))
+            continue
         dx, dz = s['gx'] - x, s['gz'] - z
         cx, cz = x - s['tx'], z - s['tz']
         if s['floor'] >= 0 and s['gems'] < i:
@@ -1378,6 +1396,7 @@ try:
             painting(3)
             chute_camera()
             slalom()
+            finish_capture('slide-pan')
             press('ret',128)
             expect('back from slide',lambda s:s['stage'] == 4 and s['clears'] == 4)
             press('f',4096)

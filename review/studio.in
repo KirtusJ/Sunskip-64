@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sunskip 64 • Palace study</title>
+<style>
+*{box-sizing:border-box} :root{--ink:#122a47;--blue:#1b5676;--foam:#e2eee8;--paper:#faf8f1;--sun:#ffcf55}
+body{margin:0;color:var(--ink);background:var(--paper);font:17px/1.55 system-ui,sans-serif}main,header,footer{max-width:1200px;margin:auto;padding:0 4%}
+header,footer,.row,.cap,.spin{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header,footer{padding-block:22px}
+b,small,.label,.cap,footer,header{font:600 13px/1.5 ui-monospace,Consolas,monospace;letter-spacing:.05em} header,footer,.label,.cap{text-transform:uppercase}header i{color:#dc701c;font-size:23px;vertical-align:-2px}
+section{border-top:1px solid #9aada9;padding:36px 0}h1,h2{margin:10px 0 16px;font-family:Georgia,serif;font-weight:normal;line-height:1.04;letter-spacing:-.046em}h1{font-size:clamp(48px,6.4vw,82px)}h2{font-size:clamp(33px,4.5vw,54px)}
+p{margin:8px 0 20px;max-width:74ch}a{color:inherit;text-underline-offset:4px}.hero,.duo,.notes{display:grid;gap:24px;grid-template-columns:1fr 1fr}.hero{align-items:center}.hero img{width:100%;border-radius:3px;image-rendering:pixelated}.label{color:#1e685b}
+.duo{gap:2px}.panel{background:#071528;color:white;overflow:hidden}.cap{padding:16px 20px;color:#ffe791}.panel img{width:100%;display:block;image-rendering:pixelated}.stats{display:grid;grid-template-columns:repeat(3,1fr);padding:18px 20px;gap:6px;font-size:13px;color:#b2ccc9}.stats strong{display:block;color:white;font-size:clamp(18px,2vw,25px);font-weight:600;font-variant-numeric:tabular-nums}
+button,select{background:#fffef9;color:var(--ink);border:1px solid #98adaa;padding:8px 12px;font:600 15px system-ui;border-radius:5px;cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}button:hover,select:hover{outline:2px solid #de942d}
+.spin{background:var(--foam);padding:14px 20px;margin-bottom:15px}input{flex:1;min-width:80px;accent-color:var(--blue);cursor:grab}output{width:62px;font:600 18px monospace;text-align:right}
+.line{margin-bottom:18px}.scroll{overflow:auto;margin:18px 0}
+table{font-size:15px;width:100%;font-variant-numeric:tabular-nums;border-collapse:collapse;text-align:right;white-space:nowrap}th,td{border-bottom:1px solid #c7d1cb;padding:10px 11px}th{font-size:13px;color:#395570}td:first-child,th:first-child{text-align:left;padding-left:0}tr:last-child td{border-bottom:0}
+.muted,figcaption{color:#415a6b;font-size:15px}details{border-top:1px solid #a6b2a9;padding:14px 0}summary{cursor:pointer;font-weight:bold}
+.bar{display:flex;height:25px;gap:0;position:relative;background:#e2e7e1;align-items:stretch}.bar:after{position:absolute;left:41.6667%;content:"";border-left:2px dashed #0c2337;top:-3px;bottom:-3px}.bar i{display:block}.key i{display:inline-block;width:12px;height:12px;margin:0 6px 0 0}.key{margin:15px 0;font-size:14px}.logic{background:#d86d44}.render{background:#207b7e}.present{background:#edb638}.cost{display:grid;grid-template-columns:minmax(135px,1fr) 3fr 100px;gap:14px;align-items:center;font-size:15px;margin:12px 0}.cost b{text-align:right}
+article{background:var(--foam);padding:20px 24px}h3{margin:0 0 9px;font-size:22px;line-height:1.15}article p{margin:0;font-size:16px}
+footer{background:var(--ink);color:white}code{overflow-wrap:anywhere;font-size:14px}
+@media(max-width:760px){.hero,.notes{grid-template-columns:1fr}.duo{gap:3px}.stats{grid-template-columns:1fr;padding:10px 12px;font-size:12px}.stats strong{display:inline;font-size:15px}.cap{display:block;padding:10px}.cap select{width:100%;margin:5px 0;font-size:14px}.cap span{font-size:11px}.cost{grid-template-columns:100px auto 70px;gap:8px;font-size:13px}.cost b{font-size:12px}.spin{padding:10px;gap:6px}.spin button{padding:7px}section{padding:23px 0}header{font-size:11px}.hero{gap:5px}}
+</style>
+<header><span><i>✦</i> Sunskip 64 &nbsp; / &nbsp; Art &amp; engineering</span><a href="#timing">Guest timing ↓</a></header>
+<main>
+<section class="hero"><div><div class="label">Blender 4.3.2 &nbsp; · &nbsp; Heliograph</div><h1>Concert of<br>Swallows</h1>
+<p>At a distance the eye follows the three blue roofs. Up close, the western vane points across the gilded dome toward an observatory. How much of that silhouette survives a smaller triangle budget?</p></div>
+<img alt="Sunskip title view of the palace, with the dome directly over the three paintings" src="%%PANORAMA%%"></section>
+<section><div class="label">01 &nbsp; / &nbsp; Turntable</div><h2>Look along the roofline</h2>
+<p>Compare two exports at the same angle. Watch the ribs of the dome and the gaps in the arches as you turn. These isolated Heliograph captures omit the lower gallery, hillside and paintings.</p>
+<div class="row line"><div><button id="small" aria-pressed="false">320 × 180</button> <button id="big" aria-pressed="true">640 × 360</button></div><small>12 sampled views per model</small></div>
+<div class="duo" id="duo"></div><div class="spin"><button id="prev" aria-label="Previous view">←</button><input id="view" aria-label="Turntable position" type="range" min="0" max="11" step="1" value="0"><button id="next" aria-label="Next view">→</button><output id="deg" for="view">0°</output></div>
+<p class="muted">The dial shows nominal angles. Heliograph rounds yaw to 1 of 1,024 directions. The camera also varies its elevation. A depth write counts every accepted sample, including samples a nearer face later covers.</p>
+<div class="notes"><article><h3>Gallery in motion</h3><p>2,130 triangles carry the silhouette through the playable court. The renderer can skip a whole wing when it leaves the view. The on-screen triangle count changes as the camera turns.</p></article><article><h3>Festival on the title</h3><p>6,128 triangles keep the flags, telescope and balcony detail visible as the view opens. The panorama pays a measurable cost for full resolution and more geometry.</p></article></div></section>
+<section id="timing"><div class="label">02 &nbsp; / &nbsp; Tailorbird OS 2.0 · QEMU TCG</div><h2>The cost of the view</h2>
+<p>The running game draws the world at 320 × 180 and expands it before applying the interface. The opening panorama draws at 640 × 360. The same disk was tested at the original window size and with the title maximized on a 1280 × 800 desktop.</p>
+<div class="key"><i class="logic"></i>Logic &nbsp; <i class="render"></i>Frame drawing &nbsp; <i class="present"></i>Presentation &nbsp; ┆ 16.67 ms budget</div>
+<div id="bars"></div>
+<p class="muted">Mean active work per frame on a 40 ms scale. Frame drawing includes game code, Heliograph, memory copies and the interface. Presentation includes waiting for the display service to reply. A stall can occur in either interval.</p>
+<div class="scroll"><table><thead><tr><th>Final disk</th><th>Frames</th><th>FPS¹</th><th>Draw ms</th><th>Present ms</th><th>p95 gap</th><th>Worst gap</th><th>Over 25 ms</th></tr></thead><tbody id="finals"></tbody></table></div>
+<p class="muted">¹ Guest clock from consecutive frame starts. Each title sample spans approximately 6.5 seconds of the moving panorama. Gameplay samples cover three five-second windows each. Gaps measure time between compositor replies, in milliseconds. The separate wall-clock gameplay rates were 59.93 during orbit, 59.87 while steering with both camera axes and 59.94 with jumps added. The display hardware was outside the test.</p>
+</section>
+<section><div class="label">03 &nbsp; / &nbsp; Controlled comparisons</div><h2>What changed with the mesh?</h2>
+<p>Three preliminary disks each used one level of detail throughout. They differed only in the imported architecture. The running camera followed W + E. Each preliminary title camera followed the same path. The final camera starts moving earlier and follows a wider arc, so compare within each group. Each group ran in forward and reverse order.</p>
+<div class="row"><div><button id="run" aria-pressed="true">Running orbit</button> <button id="idle" aria-pressed="false">Title panorama</button></div><small>Original window size</small></div>
+<div class="scroll"><table><thead><tr><th>Collection</th><th>Triangles</th><th>Frames</th><th>FPS¹</th><th>Draw ms</th><th>Active ms</th><th>p95 gap</th><th>Over budget²</th></tr></thead><tbody id="pilot"></tbody></table></div>
+<p class="muted">² Active frame work exceeding 1/60 second. The 60 Hz cap can conceal the cost of extra triangles. Two runs per level are too few to establish a causal explanation for the worst stalls. Later camera, collision and scenery adjustments separate these trials from the released disk.</p>
+<h3>One more test on the final camera</h3>
+<p>Would simpler buildings alone get the title to 60 FPS? In one temporary build we replaced Festival with Gallery. In another we kept Festival and rendered the world through the gameplay path. Only the second approach came close to the frame budget. It also changes the sky, caching and final expansion, so this comparison cannot isolate pixel count alone.</p>
+<div class="scroll"><table><thead><tr><th>Title path</th><th>Triangles</th><th>Frames</th><th>FPS¹</th><th>Draw ms</th><th>Active ms</th><th>p95 gap</th><th>Over budget²</th></tr></thead><tbody id="variants"></tbody></table></div>
+<p class="muted">The game retains the full-resolution panorama for inspecting the model. Only the final disk went through the full campaign. The two controls went through title and start checks.</p>
+<details><summary>Host replay with the final scenery</summary><p>These Linux batches use the same input for all three collections. The turn holds L while stationary. The flight uses a moving route. Each time is the median of three process-level averages, including startup and trace output.</p>
+<div class="scroll"><table><thead><tr><th>Collection</th><th>Width</th><th>Route</th><th>Frames</th><th>Mean triangles</th><th>Peak triangles</th><th>ms / frame</th></tr></thead><tbody id="host"></tbody></table></div></details>
+<details><summary>What Blender and the guest actually did</summary><p>Blender ran on the Linux host. Tailorbird runs Emperor EH02 programs. This image supplied neither a compatible Blender build nor a Linux application runtime. Tailorbird requested the central Gallery mesh on a private virtual LAN with no internet route. Host Blender reopened the scene and exported the component in 1.220 seconds including startup. Its 16,680 bytes matched the guest readback.</p><p>The game uses the same asset embedded in its executable. The network experiment proves transfer and readback. It does not demonstrate live model replacement or native Blender editing. Colours come from face materials and a palette. The bird and landscape are separate procedural geometry.</p>
+<p>Expanded disk SHA-256<br><code id="disk"></code></p></details></section>
+</main><footer><span>Sunskip 64 · Palace study</span><a href="#">Back to the roofline ↑</a></footer>
+<script>
+const data=%%DATA%%;
+const $=id=>document.getElementById(id),names=['Flight','Gallery','Festival'],fmt=n=>n.toLocaleString('en-US'),num=n=>n.toFixed(2);
+let width=640;
+for(let i=0;i<2;i++){
+ $('duo').insertAdjacentHTML('beforeend','<div class="panel"><div class="cap"><select id="lod'+i+'" aria-label="Model '+(i+1)+'">'+names.map((n,j)=>'<option value="'+j+'">'+n+'</option>').join('')+'</select><span id="size'+i+'"></span></div><img id="shot'+i+'" alt="Palace turntable"><div class="stats" id="stats'+i+'"></div></div>');
+ $('lod'+i).value=i+1;$('lod'+i).onchange=draw;
+}
+function draw(){
+ const j=+$('view').value;
+ $('deg').textContent=(j*30)+'°';
+ for(let i=0;i<2;i++){
+  const k=+$('lod'+i).value,d=data.visuals[k+'-'+width];
+  $('size'+i).textContent=fmt(d.size)+' bytes';
+  $('shot'+i).src=d.images[j];$('shot'+i).alt=names[k]+' at '+j*30+' degrees';
+  $('stats'+i).innerHTML=[[d.triangles,'triangles'],[d.vertices,'vertices'],[d.writes[j],'depth writes']].map(p=>'<span><strong>'+fmt(p[0])+'</strong> '+p[1]+'</span>').join('');
+ }
+}
+function mark(a,b,flag){$(a).setAttribute('aria-pressed',flag);$(b).setAttribute('aria-pressed',!flag)}
+$('view').oninput=draw;
+$('next').onclick=()=>{$('view').value=(+$('view').value+1)%12;draw()};
+$('prev').onclick=()=>{$('view').value=(+$('view').value+11)%12;draw()};
+$('small').onclick=()=>{width=320;mark('small','big',true);draw()};
+$('big').onclick=()=>{width=640;mark('small','big',false);draw()};
+draw();
+function table(id,vals){$(id).innerHTML=vals.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')}
+const order=['orbit','diagonal','airtime','release-a','release-b','large-a','large-b'];
+const tags=['Run + orbit','Both axes','Axes + jump','Title A','Title B','Max. title A','Max. title B'];
+const finalRows=order.map(k=>data.guest.find(t=>t.run===k));
+table('finals',finalRows.map((r,i)=>[tags[i],r.frames,num(r.guest_fps),num(r.frame_ms),num(r.present_ms),num(r.p95_ms),num(r.max_ms),r.gaps_over_25+' / '+r.gaps]));
+$('disk').textContent=finalRows[0].image;
+$('bars').innerHTML=finalRows.map((r,i)=>'<div class="cost"><span>'+tags[i]+'</span><div class="bar">'+[['logic',r.logic_ms],['render',r.frame_ms],['present',r.present_ms]].map(v=>'<i class="'+v[0]+'" style="width:'+v[1]*2.5+'%"></i>').join('')+'</div><b>'+num(r.active_ms)+' ms</b></div>').join('');
+function pilot(idle){
+ mark('run','idle',!idle);
+ table('pilot',data.guest.filter(r=>r.scene===(idle?'title':'running')&&/^[012][ab]$/.test(r.run.replace('geo-',''))).sort((a,b)=>a.run.localeCompare(b.run)).map(r=>{
+  const t=r.run.slice(-2),k=+t[0];
+  return [names[k]+' '+t[1].toUpperCase(),fmt(data.visuals[k+'-640'].triangles),fmt(r.frames),num(r.guest_fps),num(r.frame_ms),num(r.active_ms),num(r.p95_ms),r.active_over_budget]
+ }));
+}
+$('run').onclick=()=>pilot(false);$('idle').onclick=()=>pilot(true);pilot(false);
+table('variants',['release-a','release-b','gallery-a','gallery-b','small-a','small-b'].map(k=>{
+ const r=data.guest.find(row=>row.run===k),s=k.startsWith('small'),g=k.startsWith('gallery');
+ return [(s?'320 · Festival':g?'640 · Gallery':'640 · Festival')+' '+k.slice(-1).toUpperCase(),g?'2,130':'6,128',r.frames,num(r.guest_fps),num(r.frame_ms),num(r.active_ms),num(r.p95_ms),r.active_over_budget];
+}));
+table('host',data.host.map(r=>[names[r.level],r.width,r.course,r.frames,fmt(Math.round(r.mean_submitted)),fmt(r.peak_submitted),r.median_ms.toFixed(3)]));
+</script></html>

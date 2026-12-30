@@ -6,7 +6,7 @@
 header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}header{justify-content:space-between;color:#ffd25a;font-weight:750;letter-spacing:.09em;font-size:14px}
 a{color:#79f3df}h1{font-size:clamp(30px,5vw,52px);line-height:1;margin:26px 0 20px;letter-spacing:-.04em}
 nav{margin-bottom:20px}button,select{background:#223258;border:1px solid #40547e;color:inherit;font:inherit;cursor:pointer;padding:7px 13px;border-radius:7px}button[aria-pressed=true],#play{background:#ffd25a;color:#17213b;border-color:transparent;font-weight:bold}button:hover{border-color:white}
-.grid{display:grid;grid-template-columns:2.3fr 1fr;gap:22px}video{background:#17213b;display:block;width:100%;aspect-ratio:16/9;image-rendering:pixelated;border-radius:10px}
+.grid{display:grid;grid-template-columns:2.3fr 1fr;gap:22px}video{background:#17213b;display:block;width:100%;aspect-ratio:640/456;image-rendering:pixelated;border-radius:10px}
 aside{background:#172346;border-radius:12px;padding:18px 21px;min-width:0}#readout,.keys,output,.mono{font:600 14px/1.5 Consolas,monospace}
 #readout{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:8px 0}input{width:100%;margin:16px 0 9px;accent-color:#75f6de;cursor:pointer}#time{margin-left:auto;font-size:15px;color:#bfcceb}
 .keys{display:flex;gap:5px;align-items:center;flex-wrap:wrap;margin:5px 0 16px}kbd{display:inline-grid;place-items:center;min-width:30px;height:32px;padding:0 7px;background:#293b65;border-radius:5px;border-bottom:3px solid #091730;font:inherit}kbd.on{background:#ffd25a;color:#12223e;border-bottom-color:#daa730}kbd.look.on{background:#79f3df;border-bottom-color:#45b69e}
@@ -36,7 +36,7 @@ h2{font-size:22px;line-height:1.16;margin:3px 0 15px}.mono{color:#9db5d9;letter-
 const $=id=>document.getElementById(id),v=$('v'),s=$('slider'),g=$('chart').getContext('2d'),names=['Bell spiral','Aerie Pass','Rime Crown','Starfall Vault','Eclipse','Solstice'];
 const notes=['Watch the camera rotate through the entire approach. Two quick rebounds lead into a high flap above the last balcony.','Turn behind the starting island. Aim up through the gold star, flap, then turn down through the blue one. A landing on the egg locks in the halo.','The second shelf moves underfoot. Watch the steering change to match the orbit. Let the first two rebounds build height before flapping.','The last pad sits 1,944 units above the previous one. The triple needs an almost perfectly timed flap.','Find all thirteen crystals and clear three high arches. Q and E start spins over breaks while the camera stick stays free.','Look for the high branch. A spin near the bridge lights the comet. Steering at the higher speed costs less time than grinding the edge.'];
 const keys=[];
-for(const [box,items] of Object.entries({move:{W:4,A:1,S:8,D:2},look:{I:32768,J:131072,K:65536,L:262144},action:{Space:16,V:16384,Q:256,E:512,Enter:128,R:32}})){
+for(const [box,items] of Object.entries({move:{W:4,A:1,S:8,D:2},look:{I:32768,J:131072,K:65536,L:262144,C:1024},action:{Space:16,V:16384,Q:256,E:512,Enter:128,R:32}})){
 for(const [key,mask] of Object.entries(items)){let e=document.createElement('kbd');e.textContent=key;$(box).append(e);keys.push([e,mask,box])}}
 const starts=[];let yaws=[];
 for(let i=0;i<T.length;i++){
@@ -64,11 +64,11 @@ function draw(i){
  g.putImageData(base,0,0);g.fillStyle='#fff';g.fillRect(1800*(i-starts[j])/(starts[j+1]-starts[j]),0,3,230)
 }
 function seek(i){v.pause();i=Math.max(0,Math.min(T.length-1,i));v.currentTime=(i+.22)/60;draw(i)}
-$('chart').onclick=e=>{let b=e.currentTarget.getBoundingClientRect();seek(starts[clip]+Math.floor((e.clientX-b.left)/b.width*(starts[clip+1]-starts[clip])))};
+$('chart').onclick=e=>{let b=e.currentTarget.getBoundingClientRect();const a=starts[clip],last=starts[clip+1]-1;seek(Math.max(a,Math.min(last,a+Math.floor((e.clientX-b.left)/b.width*(last-a+1)))))};
 s.oninput=()=>seek(+s.value);$('prev').onclick=()=>seek(at-1);$('next').onclick=()=>seek(at+1);
 $('jump').onclick=()=>{for(let i=at+1;i<T.length;i++)if((T[i][0]&16)&&!(T[i-1][0]&16)){seek(i);return}seek(0)};
 $('speed').onchange=e=>v.playbackRate=+e.target.value;
-$('play').onclick=()=>v.paused?v.play():v.pause();v.onplay=()=>$('play').textContent='Pause';v.onpause=()=>$('play').textContent='Play';
+$('play').onclick=()=>v.paused?v.play():v.pause();v.onplay=()=>$('play').textContent='Pause';v.onpause=()=>$('play').textContent='Play';v.onended=()=>draw(T.length-1);
 document.addEventListener('keydown',e=>{if(['INPUT','SELECT'].includes(e.target.tagName))return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();seek(at+(e.key==='ArrowLeft'?-1:1))}});
 function update(_,info){if(!v.paused)draw(Math.round(info.mediaTime*60));v.requestVideoFrameCallback(update)}
 if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(update);else v.ontimeupdate=()=>{if(!v.paused)draw(Math.floor(v.currentTime*60))};

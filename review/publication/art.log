@@ -1,0 +1,51 @@
+sun-0.hg     9 solids    476 verts    348 tris  10663 radius  6661 local
+east-0.hg     8 solids    424 verts    272 tris  11366 radius  4309 local
+west-0.hg     8 solids    417 verts    270 tris  11525 radius  4309 local
+sun-1.hg    19 solids   1244 verts    912 tris  10658 radius  6661 local
+east-1.hg    17 solids    889 verts    602 tris  11387 radius  4315 local
+west-1.hg    20 solids    915 verts    616 tris  11512 radius  4315 local
+sun-2.hg    65 solids   3352 verts   2644 tris  10655 radius  6661 local
+east-2.hg    43 solids   2491 verts   1856 tris  11395 radius  4359 local
+west-2.hg    45 solids   2230 verts   1628 tris  11512 radius  4359 local
+Detail 0 totals 17229 bytes.
+Detail 1 totals 40248 bytes.
+Detail 2 totals 109461 bytes.
+Verified all 9 meshes byte for byte.
+Blender 4.3.2
+Read blend: "GAME/art/Concert.blend"
+
+Blender quit
+sun-0.hg     9 solids    476 verts    348 tris  10663 radius  6661 local
+Wrote sun-0.hg 6384 bytes
+Blender 4.3.2
+Read blend: "GAME/art/Concert.blend"
+
+Blender quit
+Info: Saved "new.blend"
+Blender 4.3.2
+
+Blender quit
+sun-0.hg     9 solids    476 verts    348 tris  10663 radius  6661 local
+east-0.hg     8 solids    424 verts    272 tris  11366 radius  4309 local
+west-0.hg     8 solids    417 verts    270 tris  11525 radius  4309 local
+sun-1.hg    19 solids   1244 verts    912 tris  10658 radius  6661 local
+east-1.hg    17 solids    889 verts    602 tris  11387 radius  4315 local
+west-1.hg    20 solids    915 verts    616 tris  11512 radius  4315 local
+sun-2.hg    65 solids   3352 verts   2644 tris  10655 radius  6661 local
+east-2.hg    43 solids   2491 verts   1856 tris  11395 radius  4359 local
+west-2.hg    45 solids   2230 verts   1628 tris  11512 radius  4359 local
+Detail 0 totals 17229 bytes.
+Detail 1 totals 40248 bytes.
+Detail 2 totals 109461 bytes.
+Verified all 9 meshes byte for byte.
+Blender 4.3.2
+Read blend: "GAME/art/.readback.zYEHwz/new.blend"
+
+Blender quit
+0-320 890 triangles, 1317 vertices 
+0-640 890 triangles, 1317 vertices 
+1-320 2130 triangles, 3048 vertices 
+1-640 2130 triangles, 3048 vertices 
+2-320 6128 triangles, 8073 vertices 
+2-640 6128 triangles, 8073 vertices 
+Verified 2160 frame counters and 72 colour/depth snapshots.

@@ -1,0 +1,14 @@
+game.hb: 239721 bytes
+desktop.hb: 33333 bytes
+PASS Sunskip 64 image, 239721 HB03 bytes, 1056964 EH02 bytes, 85 library sources, modified screen source, pack, icon and manifests
+input fb7f4895bcf8acb065acf481da337b25fbde6aac93b56dc8915d1ff6f4d9f202
+matched build.txt 841def5780545b2700b8a0c772fb987070e85a6994ca36fbe7952057b9460fe2
+matched kernel.canary cbe3317f1a165371f5e2e5a55aed8edb7abad4cf4de0f256d80690a2eaf6f2dd
+matched hall 3abad9e465ff330f5311db0a1575aec57fde3e277e7c8fc581a27a28d9c45938
+PASS byte-identical unmodified rebuild
+PASS truncated reference rejected with Sunskip bytecode mismatch
+PASS truncated reference rejected with Sunskip executable mismatch
+PASS independent window service compilation including pressed and released keys
+PASS unchanged data and machine code for 303 other parts
+EH02 SHA256 b66c4934da9bc6be0e22ed1dce196a47db873142d937bc7a06117eb9730e2b1a
+fb7f4895bcf8acb065acf481da337b25fbde6aac93b56dc8915d1ff6f4d9f202  Sunskip-64.iso

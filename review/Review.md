@@ -1,70 +1,67 @@
-# Sunskip 64 · Release review
+# Sunskip 64 · Palace experiment
 
-**Disposition.** The game and its test tooling are ready for a public baseline. A fresh Tailorbird guest finished all four paintings without a fall. A separate playthrough delivered every letter and climbed to Sky Post. The native window ran close to 60 FPS. A strict 16.67 ms frame deadline failed in every timing group.
+**Disposition** · A playable experimental build for Tailorbird OS 2.0. The disk runs on x86-64 QEMU. The full-resolution intro misses the 60 FPS target. Blender editing is available on the Linux host only. No native Tailorbird Blender installation was achieved.
 
-[Play guide](../Play.html) · [Guest evidence](../os/evidence/README.md) · [Frame timing](../os/evidence/Timing.html) · [Flight Recorder](load/Flight-Recorder.html) · [Lattice board](Board.html)
+[Open the model comparison](Sunskip-64-Studio.html) · [Read the Blender log](Blender.md) · [Inspect guest observations](../os/evidence/README.md) · [Open the Lattice report](Board.html)
 
-## The release under test
+## What changed
 
-The [expanded disk digest](../os/evidence/SHA256SUMS) is `26dc2c8cbc5cf65bfb3ce7f1d8786b708352d30bd7f683f060db1bc0b6889464`. The repository contains the compressed disk, its sources, build and test tools, recorded observations and the field guide. The reference renderer is a differential test oracle. It has no separate launcher or campaign.
+The original release at 13c6052 served as the control. The new court has an observatory, a gilded drum and a western arcade modelled in Blender. A pair of sloped lawns makes the existing bell mission reachable from a running start. Aerie opens with a longer run on grass. The controls keep momentum during a small course correction and allow deliberate braking on a stronger reversal. These changes serve the four existing paintings, the rooftop route, the eggs and the deliveries. The gallery and hills have their own geometry. The building is ornamental above the playable surfaces. Collision follows authored platforms, slopes and bounds.
 
-[Native inspection](../os/evidence/native.log) found an x86-64 PE32+ EFI application and a 1,018,478-byte EH02 game executable. The [builder](../os/refresh.py) recompiled Sunskip, checked the desktop input changes and reproduced the image exactly from the included disk and sources. This test inherits the stock OS parts from that disk. It does not independently bootstrap every compiler, firmware component and system program. See [upstream build instructions](../os/README.md).
+The package contains one game disk, one source tree, the editable Blender scene, the three detail collections and verification material. Earlier disks and the two experimental title controls are omitted. The two films under school are offline demonstrations of this source. The game itself is silent.
 
-## What survived review
+## Checks that could have contradicted the result
 
-Kirtus Justus’s Adversarial Claim Review informed how we tested the release. Movement, rendering, slide and guest work had separate review passes. A second reviewer challenged the mail routes and the stress-test interpretation. These were AI-assisted software checks with a shared workspace. No external human playtest or third-party certification took place.
-
-| Question | Test that could overturn the claim | Result and boundary |
+| Question | What we checked | Finding |
 | --- | --- | --- |
-| Can the game be completed using controls alone? | Boot a new guest and drive it with keyboard events. Inspect banked totals and fall counts after every finish. | [Flight](../os/evidence/flight.log) reached 9 + 11 + 13 + 7. No falls. The driver reads game state, so this shows reachability under feedback. |
-| Are the mail challenges independent of the crown? | Take the side routes, abandon the Vault after the drop and return to court. | [Postmaster](../os/evidence/mail.log) reached floor 33 with reward mask 59 and 33 banked crystals. The last seven had not been banked. Both bell approaches worked. |
-| Does a faster jump always help? | Replay the same button sequence before and after adding carry. | [Measurements](../tests/momentum.tsv) show more reach and a cost. First-jump drift rose from 128 to 156 units. Holding the old line overshoots an Aerie shelf. Release 15 updates earlier to recover it. Only the current build and a temporary no-carry control run by default. The historical rows are comparison data. |
-| Can the player steer and move the camera in flight? | Count movement and both look inputs only when position and both view angles actually change in the air. | [Sky Post](../tests/stick-view.log) had 214 such updates in 720. The [guest](../os/evidence/observations.log) sampled 190 overlapping intervals during the double-jump trials. Serial observations are sparser than frame-by-frame host traces. |
-| Can scenery completely hide the bird? | Compare depth writes for the same pose in the full scene and with an empty depth buffer. | [184,320 endpoint probes](logs/endpoints.log) had no zero-write cases. The weakest ratio was 597 per thousand at Vault 02, close lens, pitch −133, yaw 384. [39,168 fixed and 15,312 moving probes](logs/visibility.log) had minima of 676 and 667. Writes can overlap. These ratios cannot measure unique visible pixels or visual comfort. |
-| Can a failed delivery leak into a new try? | Pause during Wind Express. Try R, X, P and Enter. Test timer expiry and a late flap separately. | Retry and exit used to retain a 221-tick timer. Both now clear the timer, leg and message. Ordinary resume preserves them. [Negative tests](../tests/check-post.txt) also reject flapping between the drop hoops. |
-| Can a slower player earn the slide reward? | Light three windows while deliberately braking. Try the opposite bank and a short charge. | [Lantern Run](../tests/chute-check.log) took 1,722 ticks, 13 crystals and 96 rush ticks. Opposite bank and short charge failed. [318 camera trials](../tests/chute-views.log) covered 408,498 poses, including repeat runs with the kites. |
-| Are render optimizations changing pixels? | Compare colour, depth and counters using the optimized and reference renderers. Invalidate caches at sampled campaign poses. | [Host log](logs/host.log) shows matching 36,866,880-byte streams across 80 views and matching warm and cold frames. Finite comparisons cannot establish equivalence for all possible inputs. |
+| Did Blender supply the visible building? | Reopen the original, reconstruct it from the modelling script, compare nine exports, inspect [bytecode](logs/chunks.log), switch detail for identical host inputs and compare colour and depth with the reference renderer. | The exported bytes agreed. At 640 wide the host flight trace peaked at 6,548, 7,788 and 11,786 submitted triangles. The three imported buildings account for the difference. |
+| Could the engine silently cull a valid tower? | Compare every packed vertex with the actual game boxes. Move a vertex outside the box while keeping it inside the radial bound. Corrupt an index, vertex count, sphere and swatch separately. | All nine supplied parts fit. All five altered inputs were rejected. The host checks complement runtime mesh validation. |
+| Does the released OS actually receive game geometry? | Boot the release, request a live Blender export on the private LAN, write the reply, digest it and send the bytes back. Repeat with stored and freshly exported Festival data. | The [Gallery centre](../os/network/evidence/receipt.txt) and [full 109,461-byte palace](transfer/README.md) matched. This proves transport under the fixture conditions. Playing the game uses local compiled data. |
+| Can the campaign be played with keys? | Drive the real guest with QEMU key events and check serial state. Repeat failed approaches. | [Four clears](../os/evidence/flight.log), 40 crystals, zero falls in one run. A separate recovery run deliberately fell once. A driver mistook sloping grass for a collectible. The [failure, retry and fix](../os/evidence/approach/README.md) are retained. |
+| Can the two sticks work together? | Look for motion, changed yaw and pitch, and airborne state at both ends of a sampled interval. Reverse both axes during the slide. Disconnect a virtual controller. | 190 simultaneous airborne intervals, 11 takeoffs and 10 flaps. Slide reversal observed at 1280 × 800 and 1920 × 1080. [Linux SDL probe](logs/pad.log) passed. Physical hardware and Windows remain untested. |
+| Is 60 FPS continuous? | Record elapsed host time and compositor intervals independently. Include the opening panorama. | No. Gameplay averaged close to 60 in the three controlled workloads. The full-resolution title is substantially slower. |
+| Is the render path correct? | Compare the optimized and reference paths over [4,000 game views](logs/renderer.log), plus 72 isolated colour and depth samples. | The outputs agreed on these samples. Both paths can share scene construction mistakes. |
 
-## Pacing and memory
+## Timing and interpretation
 
-Each row combines three independent measurement windows in one headless QEMU session. Rates divide completed frames by elapsed host monotonic time. Gaps use successive compositor receipts within each window. The native game window measures 640 × 360 on a 1280 × 800 virtual desktop. A physical monitor, controller latency and keyboard rollover are outside this measurement.
+A [longer running orbit](long-run/README.md) provides 36 additional windows on the extracted game under changing host load. Its data remains separate from the controlled trial below.
 
-| Native-window activity | Frames | FPS | Median gap | 95th | 99th | Worst | Over 25 ms |
-| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| [Running and turning](../os/evidence/orbit-pace.log) | 900 | 59.913 | 16.65 ms | 17.76 | 22.58 | 51.77 | 6 / 897 |
-| [Running with both camera axes](../os/evidence/diagonal-pace.log) | 906 | 59.958 | 16.66 ms | 16.95 | 19.27 | 37.36 | 2 / 903 |
-| [Moving jumps with both axes](../os/evidence/airtime-pace.log) | 911 | 59.811 | 16.67 ms | 17.14 | 22.11 | 38.83 | 8 / 908 |
+The [recount](logs/recount.log) uses host elapsed seconds for throughput. Intervals below use the guest compositor clock. Receipt gaps omit the first frame in each window. The [cost table](measure/costs.csv) additionally gives the rate measured between frame starts by the guest. A movie encoded at 60 Hz cannot establish either rate.
 
-The [independent recount](logs/recount.log) reconstructs those figures from the compressed serial logs. In a separate [seven-window comparison](../os/evidence/bench-pace.log), maximized running rotation delivered 299 frames over 300 ticks. The simulation can advance without presenting each step. The largest single stall deserves further profiling under controlled host scheduling.
+| Final disk, original window | Frames | Host FPS | Median gap | p95 gap | Worst gap | Above 25 ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Running orbit | 900 | 59.93 | 16.66 ms | 17.86 ms | 33.81 ms | 1 / 897 |
+| Steering and turning both axes | 900 | 59.87 | 16.66 ms | 17.50 ms | 35.47 ms | 4 / 897 |
+| Same exercise with jumps | 911 | 59.94 | 16.67 ms | 17.11 ms | 26.49 ms | 1 / 908 |
 
-We found a lifetime issue when turning changed the instruction banner. Caching a freshly allocated surface in a long-lived list repeatedly retained storage. The HUD now repaints fixed buffers. The [8 MB test](../os/evidence/plates.log) changed prompts 4,096 times. In the [guest residency check](../os/evidence/residency.log), free pages declined by one during 1,800 standing frames and one during 1,800 turning frames. The earlier yaw trial lost 257 pages. These are whole-system counters over a bounded interval.
+The full-resolution title reached 44.53–46.01 FPS in the original window and 33.33–35.81 maximized, by the guest clock. A matched title control keeping all 6,128 triangles on the 320-wide game path averaged 60 twice with uneven intervals. Reducing geometry alone reached 48.17–48.56. At this scale, test the full-frame rendering and presentation paths before cutting the swallow and telescope from the model. See the [run log](Blender.md) for the differing sky, memory and resolution costs.
 
-## Stress beyond gameplay
+The earlier [control data](measure/control) uses the published disk. The [three-tier trials](measure/tiers) varied only the imported meshes on a preliminary scene. The final camera and terrain differ from both. The high-detail tier had greater mean draw cost but the longest running-orbit stall among the three tiers occurred at low detail. No single unexplained stall is attributed to Blender, networking or Heliograph.
 
-The [recorder](load/Flight-Recorder.html) plots 11,144 frames across 18 cases. The traces were identical across three batches per case. [Batch times](load/profile.json) include process startup, asset loading, simulation, rendering and trace output. Other host tasks ran concurrently. The frame counter percentiles describe geometry or writes. They do not describe elapsed time.
+## Movement, visibility and limits
 
-The actual game uses the smaller internal buffer. At 320 × 180 the 1,024-model trial took a median **30.19 ms per frame** across batch averages. At 640 × 360 it took **56.53 ms**. The busiest frame submitted **475,546 triangles**. Each added bird submits 460 triangles to the existing depth buffer after the game frame. The synthetic pass is discarded. Even though the four-model trial submitted 110,400 extra triangles over 60 frames, it produced zero additional depth writes. Submission and on-screen visibility are different quantities. The load test demonstrates an overload point, not a playable crowd size.
+A sprint jump originally passed through rising ground during its last horizontal move. The revised contact test accounts for changing surface height. The [host suite](logs/host.log) covers 348 uphill launches, 218 Aerie crossings, timing boundaries and midair banking. Both lawns have 258 successful timings in the 690 tested per side. A trial scores by landing floor so an earlier bell cannot produce a false pass.
 
-## What inspired the choices
+The [guest shortcut pilot](garden-guest.py) also landed on [Citron’s bell](bell-27.png) and [Coral’s bell](bell-30.png) on the same boot. The [key observations](logs/guest-gardens.log) and [raw guest log](logs/guest-gardens-serial.log.gz) record the landings. Earlier driver attempts stopped after the first bell because a local variable shadowed the key helper. From the game root, run `python3 -B review/garden-guest.py ../garden-check` after expanding the disk.
 
-* [Nintendo’s garden discussion](https://iwataasks.nintendo.com/interviews/wii/mario25th/3/1/) describes players returning to the courtyard to invent movement challenges. Here, a delivery can begin before the first painting. The bell balconies meet above the palace.
-* [The designers’ 1996 interview](https://shmuplations.com/mario64/) discusses depth judgment and building the terrain through play. The Rime hollow catches a missed jump and also starts an optional route back to the ice.
-* [Miyamoto on the feel of a turn](https://iwataasks.nintendo.com/interviews/wii/zelda-skyward-sword/7/22/) motivated comparing stopping distance and redirection alongside running speed. No physical equivalence with another game is claimed.
+The [endpoint sweep](logs/endpoints.log) tested 184,320 camera poses. The [extended lawn sweep](logs/gardens.log) tested 87,552 static poses and 15,872 observations in 64 drops. No sampled pose lost all avatar depth writes. Partial occlusion remains possible. At x = −8,800, z = 3,800, lens 1, pitch −25 and yaw 864, one elevated pose retained only 114 writes per thousand relative to the isolated bird. This ratio can include repeated writes. It is not a percentage of visible pixels. The worst ratio in the moving drop test was 826 per thousand. The probes do not establish human comfort, accessibility or playability at every angle.
 
-## Reproduce or challenge the results
+## Reproduction and review boundary
 
-From the extracted project root, follow the [Linux setup](../README.md#inside-the-game). Run the following with Python 3.9+, Node.js, GNU binutils and FFmpeg installed. The guest tests require QEMU and the included firmware.
+Start with [the player guide](../README.md). Run the checks below in a fresh extraction on x86-64 Linux. Python, FFmpeg, Node, Pillow and Blender are used by different checks. The independent image rebuild uses the packaged kernel, Hall and builder. It does not bootstrap those components from scratch.
 
 ```sh
 sh Verify.sh
+python3 -B review/expedition.py
 python3 -B os/tests/evidence.py
-python3 -B os/tests/native.py Sunskip-64.iso.gz
-python3 review/recount.py
+python3 -B review/recount.py
+python3 -B tests/pad.py
+sh art/verify.sh
+node tests/studio.cjs
 node tests/stick-lab.cjs
 node tests/load-lab.cjs
-sh tests/check-stick-world.sh 8
-sh tests/review-views.sh
 ```
 
-To audit changes, use a working copy of the [release workspace](Sunskip.json) with [Lattice](https://github.com/KirtusJ/Lattice). Run `python3 review/expedition.py --cli /path/to/lattice --db /path/to/copy.json verify` on the clean tree. After an edit, `scan` revises affected input records and lists observations needing review. Rerun those checks and inspect their logs before recording a new conclusion. The [packet](release.packet) and [offline board](Board.html) freeze this handoff. File hashes detect drift from the recorded inputs. They are not signatures.
+The review separates construction from attempts to disprove the claims. Kirtus Justus created Adversarial Claim Review and Lattice. The [workspace](Sunskip.json) retains superseded observations. Its release record pins the dependencies used to make this disposition. The [packet](release.packet) and HTML report are exports. The local Python checker verifies pinned versions, dependencies and file hashes. It does not certify a complete operating system, supply-chain provenance or an independent third-party audit.
 
+Replays and the three interactive data views were tested with simulated document controls. A local Chromium launcher was present without its executable. Live browser layout, native Windows startup, real-controller response and actual monitor refresh were not verified.

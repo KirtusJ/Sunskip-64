@@ -43,8 +43,17 @@ fn mail_start(a,id) {
     if id == 0 { k = 2 }
     if id == 4 { k = 7 }
     for i in 0 .. FL_CALLS {
-        if m[M_STAGE] == id and m[M_FLOOR] == k { return i }
-        sk_step(a,mo_encore(m))
+        # Run all the way up the new approach before jumping the
+        # delivery line. This also keeps a buffered jump from firing
+        # the moment the pilot reaches the second crystal.
+        if id == 0 and m[M_STAGE] == 0 {
+            if m[M_FLOOR] == k and m[M_GEMS] == 2 and m[M_VZ] == 0 and m[M_VX] == 0 and m[M_X] <= -128 { return i }
+            if m[M_Z] < 4110 { sk_step(a,4) }
+            else { sk_step(a,m[M_X] > -128) }
+        } else {
+            if m[M_STAGE] == id and m[M_FLOOR] == k { return i }
+            sk_step(a,mo_encore(m))
+        }
     }
     stop("launch")
 }

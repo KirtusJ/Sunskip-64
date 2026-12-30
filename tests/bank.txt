@@ -1,0 +1,92 @@
+# Exercise forward soars through a panorama. The opposing deflection
+# starts before the wingbeat. All 128 starting directions in both senses.
+use motion
+fn check(value,name) { if not value { stop("Failed ",name) } }
+fn bias(t,sign) {
+    if t >= 4 and t < 16 { return sign }
+    if t >= 16 and t < 29 { return -sign }
+    return 0
+}
+fn buttons(t,sign,want) {
+    mask = 16388+131072+131072*(sign>0)+32768
+    if t >= 20 { mask += 32768 }
+    if want { mask += 1+(want>0) }
+    if t == 27 { mask += 16 }
+    return mask
+}
+fn orbit(sign,i) {
+    m = mo_new()
+    m[M_Z] = 0 m[M_ORBIT] = i*8 m[M_AIM] = i*8
+    for j in 0 .. 8 { mo_step(m,16388) }
+    mo_step(m,16404)
+    check(m[M_FORM] == 2,"soar")
+    bank = 0
+    for t in 1 .. 45 {
+        want = bias(t,sign)
+        last = m[M_HEADING] yaw = m[M_ORBIT] pitch = m[M_PITCH]
+        mo_step(m,buttons(t,sign,want))
+        check(m[M_FORM] == 2 and m[M_FLOOR] < 0,"still soaring")
+        check(m[M_AIR] == (t<27),"wingbeat")
+        pan = ((m[M_ORBIT]-yaw+512) & 1023)-512
+        check(sign*pan > 0 and sign*pan <= 8,"pan")
+        change = ((m[M_HEADING]-last+512) & 1023)-512
+        check(change <= 20 and change >= -20,"heading step")
+        pitch = m[M_PITCH]-pitch
+        check(pitch <= 4 and pitch >= -4,"tilt")
+        a = ((m[M_HEADING]-m[M_ORBIT]+512) & 1023)-512
+        check(a >= -64 and a <= 64,"bank")
+        check(a-bank <= 12 and a-bank >= -12,"offset step")
+        if t == 9 or t == 26 or t >= 34 { check(a == want*64,"full cut or centre") }
+        bank = a
+        v = m[M_VX]*m[M_VX]+m[M_VZ]*m[M_VZ]
+        check(v >= 62*62 and v <= 71*71,"speed envelope")
+    }
+}
+fn lip() {
+    m = mo_new()
+    m[M_X] = -3200 m[M_Z] = 3800 m[M_Y] = 270 m[M_VY] = 4
+    mo_step(m,128)
+    check(m[M_STAGE] == 0,"Aerie")
+    m[M_AIM] = 256 m[M_ORBIT] = 256
+    for t in 0 .. 30 {
+        mo_step(m,16388)
+        if m[M_COYOTE] { break }
+    }
+    check(m[M_COYOTE] == 8,"walk off")
+    for t in 0 .. 7 {
+        mo_step(m,16388)
+        check(m[M_VX] == MO_SPRINT,"carry sprint off lip")
+    }
+    mo_step(m,16404)
+    check(m[M_FORM] == 2 and m[M_VX] == 67,"late soar")
+    mo_step(m,4)
+    check(m[M_VX] == 65,"run release")
+    mo_step(m,8)
+    check(m[M_VX] == 58,"countersteer")
+}
+# No warp to the footpath. Walk from the court through the first canvas.
+fn approach(run) {
+    m = mo_new()
+    for i in 0 .. 100 { mo_step(m,1) }
+    for j in 0 .. 210 { mo_step(m,4) }
+    for k in 0 .. 7 { mo_step(m,16) }
+    check(m[M_STAGE] == 0 and m[M_FLOOR] == 0,"entry")
+    first = 100-run*32 second = 161-run*51
+    prior = mo_base(m)
+    check(prior == -36,"long view")
+    for t in 1 .. second+1 {
+        mo_step(m,4+run*16384)
+        check(m[M_FLOOR] >= 0,"continuous turf")
+        check(m[M_GEMS] == (t>=first)+(t>=second),"pickup pace")
+        base = mo_base(m)
+        check(base <= prior and base >= prior-2,"gradual neutral pitch")
+        prior = base
+    }
+    check(prior == -89,"normal pitch at fork")
+}
+fn main() {
+    for i in 0 .. 128 { orbit(1,i) orbit(-1,i) }
+    lip() approach(0) approach(1)
+    put("PASS Aerie approach on foot in 161 updates or a sprint in 110, continuous contact and neutral pitch steps at most two\n")
+    put("PASS 256 soars, 11264 bank updates with pan, tilt and a flap, eight-tick running start at the lip\n")
+}

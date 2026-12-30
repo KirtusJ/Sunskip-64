@@ -1,7 +1,7 @@
-Image 26dc2c8cbc5cf65bfb3ce7f1d8786b708352d30bd7f683f060db1bc0b6889464
-orbit 900 900 15.021833 s 59.91279 FPS median / p95 / p99 / max ms [16.654, 17.756, 22.583, 51.77] above 25 ms 6 of 897
-diagonal 906 906 15.110542 s 59.95814 FPS median / p95 / p99 / max ms [16.657, 16.954, 19.266, 37.36] above 25 ms 2 of 903
-airtime 911 911 15.231347 s 59.81086 FPS median / p95 / p99 / max ms [16.666, 17.137, 22.112, 38.827] above 25 ms 8 of 908
+Image fb7f4895bcf8acb065acf481da337b25fbde6aac93b56dc8915d1ff6f4d9f202
+orbit 900 900 15.018450 s 59.92629 FPS median / p95 / p99 / max ms [16.662, 17.857, 18.983, 33.812] above 25 ms 1 of 897
+diagonal 900 900 15.033822 s 59.86502 FPS median / p95 / p99 / max ms [16.66, 17.501, 19.676, 35.472] above 25 ms 4 of 897
+airtime 911 911 15.197318 s 59.94479 FPS median / p95 / p99 / max ms [16.666, 17.11, 18.702, 26.485] above 25 ms 1 of 908
 ORBIT frames / net yaw / max yaw step / max pitch step / simultaneous airborne input and motion 300 1552 8 4 173
 AERIE frames / net yaw / max yaw step / max pitch step / simultaneous airborne input and motion 438 918 8 4 32
 RIME frames / net yaw / max yaw step / max pitch step / simultaneous airborne input and motion 428 -362 8 4 25

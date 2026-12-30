@@ -3,7 +3,14 @@ Copyright (c) 2003-2025 Fabrice Bellard and the QEMU Project developers
 624e06de18b4fa535e90db7160d00d3d07d206422b89999bf1e27d920264e4e0  firmware/OVMF_CODE_4M.fd
 5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e  firmware/OVMF_VARS_4M.fd
 0f3818fe0e6560e7bf1e0e2b175d6269b3631f1abf9365fcc66ecae6a8397d42  tools/helio
-99deb01f2ca15846ac8475b90c8108786d4dc3cba8368d2f5ff383a069dec7b7  os/tests/guest.py
+5f3a009522079f463178c8aa7dab02c563e5ec05eeaa81c8c63ef52d4ef1518f  os/tests/guest.py
 29ff3d99e68c0ecb6de71aba8e4aae661540c6c404aac076c8037afb5a84b872  os/tests/pace.py
+a265eacfb81bb827b4be36f0cba25d4fbf671c46f188395b347a63656671ff3e  os/tests/evidence.py
+5ecb702c196afadbe630017a90e299e9f2fd3f2bab44e7dac8b2d9c555ff3e3e  os/tests/native.py
+14b6c60b69db1bf76b384fbd13fca0955203f9864f709a856729330ae88db615  os/tests/timing.py
+53f20410728bb83b72c1d602e28a4cc630dd0f1bd3946ef9398420ca789e1992  os/tests/timing.template
 GNU objdump (GNU Binutils for Debian) 2.44
 Python 3.12.16
+Driver before the ramp correction (all accepted runs except checkpoint and lab)
+Earlier digest 7d2e7c7771518e44df5a95bbe9e4c1452b4478a49d1e84367f11c06b93bf30f8
+Only the flight function in the keyboard driver changed. See approach/walk.patch.

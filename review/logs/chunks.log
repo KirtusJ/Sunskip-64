@@ -1,0 +1,6 @@
+east-1.hg 11625 cbade4eb8a4fbc187ea91d2248f30e50b0ee43e3b9730bce9d87eade36ffcf84 PASS exact chunks in compiled bytecode
+sun-1.hg 16680 e2c9bc7573594ed96d8883f7d854c156a4c53d6afdfbcf3ae221bc5e62c82b5c PASS exact chunks in compiled bytecode
+west-1.hg 11943 c0e071c271a63e5941e9aa342c9f1b22e7aa2e28aaf291b4096fe52894db4f82 PASS exact chunks in compiled bytecode
+east-2.hg 33567 e39b9bb9a3eff88269803e1365c4eab0624150e25131937ce60710eca57ca532 PASS exact chunks in compiled bytecode
+sun-2.hg 46044 5494cf5e913b3dd34909c75c05e11b9410134a890c7b648b763ff387692cc55c PASS exact chunks in compiled bytecode
+west-2.hg 29850 280bdea548654bec1060cce786218658cf6fb5d031ccdd589492808505ff7c73 PASS exact chunks in compiled bytecode

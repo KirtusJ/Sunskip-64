@@ -81,7 +81,7 @@ figure,div,dl,article{min-width:0}
 <h2>Air Mail</h2>
 <p>Climb above the clouds, turn into a crosswind and race the aurora down a ribbon of ice. Four paintings hide the forty crystals of the Sun Crown.</p>
 <a href="#play">Start in Tailorbird OS ↓</a></div>
-<figure><img src="os/evidence/title.png" alt="The canary stands before a gallery of three paintings in Sun Court"><figcaption>Sun Court &nbsp; / &nbsp; Captured inside Tailorbird OS</figcaption></figure>
+<figure><img src="review/Palace.png" alt="Twin towers, a swallow crest and three paintings above the garden slopes"><figcaption>Concert of Swallows &nbsp; / &nbsp; Sun Court</figcaption></figure>
 </section>
 <section id="play"><p class="small">01 &nbsp; / &nbsp; Launch</p><h2>From the desktop to Sun Court</h2>
 <div class="steps">
@@ -91,10 +91,10 @@ figure,div,dl,article{min-width:0}
 <div class="tabs" role="radiogroup" aria-label="Host computer">
 <input type="radio" name="host" id="win" checked><label for="win">Windows</label>
 <input type="radio" name="host" id="linux"><label for="linux">Linux</label>
-<article class="win"><p>Run <code>Play.cmd</code>. It looks in Program Files and on PATH. You can set <code>QEMU</code> to the full path of <code>qemu-system-x86_64.exe</code>. The launch command was checked with Wine. Native Windows remains untested.</p></article>
+<article class="win"><p>Run <code>Play.cmd</code>. It looks in Program Files and on PATH. You can set <code>QEMU</code> to the full path of <code>qemu-system-x86_64.exe</code>. Native Windows remains untested.</p></article>
 <article class="linux"><p>Run <code>sh Play.sh</code> from the extracted folder. The script also looks in <code>/usr/share/OVMF</code> for firmware. Set <code>QEMU</code> to the full path of the emulator if needed.</p></article>
 </div>
-<p class="tip">The verified disk stays in this folder. Each run uses a temporary overlay. The guest runs offline. Closing QEMU discards the session, including any saved game.</p>
+<p class="tip">The verified disk stays in this folder. Each run uses a temporary overlay. The guest has private Ethernet and no public Internet route. Closing QEMU discards the session, including any saved game.</p>
 </div>
 <div><h3>Find the first painting</h3>
 <ol><li>When the desktop appears, click Menu or press <kbd>Super</kbd>. Type <strong>Sunskip</strong> and press <kbd>Enter</kbd>.</li>
@@ -125,6 +125,10 @@ figure,div,dl,article{min-width:0}
 <figure><img src="os/evidence/pause.png" alt="Pause map with the current position and the painting ledger"><figcaption>Press P to see your route and best haul in each painting.</figcaption></figure>
 <p class="tip"><strong>First jump</strong> &nbsp;Walk forward a few steps before tapping Space. Save your flap until the top of the jump. Centre the shadow over the next island. The radar rotates with the camera. Gold marks the next ordinary island or goal and red marks the flag.</p>
 </div></div></section>
+<section><p class="small">Sun Court &nbsp; / &nbsp; The long way round</p><h2>From the orchard to the bell</h2>
+<div class="steps"><figure><img loading="lazy" src="review/Walk.png" alt="Gold markings on Coral Walk point back to the bell"><figcaption>The same shortcut works from Citron Walk.</figcaption></figure>
+<div><h3>Start beyond the balconies</h3><p>Sprint up either lawn. Follow the high edge towards the towers until you reach three gold chevrons. Stand on the uphill end and press Enter to face the bell.</p><p>Take a few running steps with W and V. Jump from the arrows and flap just before the apex. Let go as the bell rings.</p>
+<p class="tip">For a view across the whole court, press C once from the default camera and hold I. Look for a swallow in the west and a telescope in the east.</p></div></div></section>
 <section id="courses"><p class="small">03 &nbsp; / &nbsp; Paintings</p>
 <h2>Follow the sun rings</h2>
 <p>Reach the ring or slide finish to bank your crystals. You can clear a painting without collecting them all. Red flags mark checkpoints. A fall keeps the crystals from this attempt.</p>
@@ -163,7 +167,7 @@ figure,div,dl,article{min-width:0}
 <div><h3>Take the west spur</h3><p>From the Aerie launch pad, jump west, then northwest to the flags. Turn east, jump into the striped wall, and tap Space as you touch it. Land on top to claim Cliff Kick.</p>
 <h3>Escape the hollow</h3><p>On Rime Crown, head northwest from the start. Follow the lower trail east to a spring. Jump southeast and flap onto the high ridge. Rescue also works from the second spring to the south.</p>
 <p>The atlas lights each medal in gold for this session. The manual save keeps your crystal scores separately.</p></div></div></details>
-<details><summary>Cross the Sun Bridge</summary><div class="steps"><figure><img loading="lazy" src="school/bridge.png" alt="High alternate branch and a bend in the slide"></figure><div><h3>Choose a line</h3><p>Brake ahead of the fork. After the tenth crystal, follow the gold track above the second break. You can finish without jumping that gap. Take the lower ice for a shot at both stunt stars.</p><p>For the Aurora award, earn Gold and land both spins on the same run.</p></div></div></details>
+<details><summary>Cross the Sun Bridge</summary><div class="steps"><figure><img loading="lazy" src="school/bridge.png" alt="High alternate branch and a bend in the slide"></figure><div><h3>Choose a line</h3><p>Brake ahead of the fork. After the ninth crystal, start leaning right onto the gold track above the second break. You can finish without jumping that gap. Take the lower ice for a shot at both stunt stars.</p><p>For the Aurora award, earn Gold and land both spins on the same run.</p></div></div></details>
 <details><summary>Open the hidden painting</summary>
 <div class="steps"><figure><img loading="lazy" src="os/evidence/moon.png" alt="Crescent moon gateway at the back of the courtyard"></figure><div>
 <h3>Starfall Vault</h3><p class="small">Rear &nbsp; / &nbsp; 7 crystals</p>
@@ -181,5 +185,5 @@ figure,div,dl,article{min-width:0}
 <p>Reopen the game and press L at the title screen. You return to the court with your clear flags, banked scores, elapsed time, falls and lens setting. The launchers discard this slot when the VM closes.</p></div>
 <figure><img loading="lazy" src="os/evidence/continue.png" alt="The load command appears on the title screen after saving"><figcaption>L appears when Tailorbird has a valid save for the game.</figcaption></figure></div></section>
 </main>
-<footer><span>Sunskip 64 &nbsp; / &nbsp; Canary + Humboldt</span><a href="README.md">Source</a><a href="os/README.md">Rebuild</a><a href="review/load/Flight-Recorder.html">Flight Recorder</a><a href="os/evidence/Timing.html">Frame timing</a><a href="review/Review.md">Claim review</a><a href="review/Board.html">Lattice board</a></footer>
+<footer><span>Sunskip 64 &nbsp; / &nbsp; Canary + Humboldt</span><a href="review/Sunskip-64-Studio.html">Compare palace models</a><a href="review/Blender.md">Blender log</a><a href="README.md">Source</a><a href="os/README.md">Rebuild</a><a href="review/load/Flight-Recorder.html">Flight Recorder</a><a href="os/evidence/Timing.html">Frame timing</a><a href="review/Review.md">Claim review</a><a href="review/Board.html">Lattice board</a></footer>
 </body></html>

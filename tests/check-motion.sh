@@ -8,17 +8,20 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
 trap 'exit 1' HUP INT TERM
 cp "$root"/game/motion.txt "$root"/game/chute.txt "$stage/"
-for test in flight2 chutepilot badges plaza check-motion check-motion-air check-carry check-stick spiral route replay-motion landings survey variation traverse gust walk; do
+for test in flight2 chutepilot badges plaza lawns rampcheck check-motion check-motion-air check-carry bank check-stick spiral route replay-motion landings survey variation traverse gust walk; do
     cp "$root/tests/$test.txt" "$stage/"
 done
 "$runner" run "$stage/check-motion.txt" --output "$stage/motion.log"
 "$runner" run "$stage/check-motion-air.txt" >> "$stage/motion.log"
 "$runner" run "$stage/check-carry.txt" >> "$stage/motion.log"
+"$runner" run "$stage/bank.txt" >> "$stage/motion.log"
 "$runner" run "$stage/check-stick.txt" >> "$stage/motion.log"
 cmp "$stage/motion.log" "$root/tests/motion.log"
 cat "$stage/motion.log"
 "$runner" run "$stage/badges.txt"
 "$runner" run "$stage/plaza.txt"
+"$runner" run "$stage/lawns.txt" --steps 5000000000
+"$runner" run "$stage/rampcheck.txt" --steps 5000000000
 if command -v python3 >/dev/null 2>&1; then
     python3 -B "$root/tests/verify-atlas.py"
     python3 -B "$root/tests/check-momentum.py" --runner "$runner"

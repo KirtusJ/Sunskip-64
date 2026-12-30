@@ -52,6 +52,8 @@ fn sk_world_ink(stage) {
     set4(b,272,0x207dbb) set4(b,276,0x489ee9) set4(b,280,0x6ff9ff)
     set4(b,284,0x8582f3) set4(b,288,0xbca7ff) set4(b,292,0xeeebff) set4(b,296,0xfffaff)
     if stage == 0 {
+        set4(b,300,0xd99371) set4(b,304,0xc27566) set4(b,308,0xab6370)
+        set4(b,312,0x895b79) set4(b,316,0x6b577b) set4(b,320,0x554e81)
         set4(b,40,0x956461) set4(b,44,0x795767) set4(b,48,0x75536a)
         set4(b,52,0x4f4771) set4(b,56,0x4b5380)
         set4(b,188,0x0c615f) set4(b,192,0x168263) set4(b,196,0x59b847)
@@ -215,6 +217,7 @@ fn sk_island(s,road,id,stage) {
     if id >= len(road)-6 { return nt_isle(o,p,id >= len(road)-3) }
     if p[5] == 4 {
         rp_slope(o,p)
+        if stage == 0 and (id == 14 or id == 15) { rp_meadow(o,p) }
         span_ = list(4)
         span_[0] = sk_finish(o,6000)
         span_[1] = 0 span_[2] = 0 span_[3] = 0
@@ -317,7 +320,6 @@ fn rp_rug(o,p) {
 fn rp_mass(o,p,id,stage) {
     rp_rug(o,p)
     for j in 0 .. 4 {
-        h = 155+(id*19+j*73)%125
         top = rp_ridge(p,j,0,100)
         cap = rp_ridge(p,j,-85,100)
         rp_drop(o,7,top,cap)
@@ -342,6 +344,10 @@ fn rp_mass(o,p,id,stage) {
         } else {
             # Recurring basalt ribs taper to blue in the mist.
             mid = rp_ridge(p,j,-835-id%4*95,87)
+            if stage == 0 {
+                rp_spire(o,p,j,level)
+                continue
+            }
             base = rp_ridge(p,j,-3150,67)
             rp_drop(o,10+j%3,level,mid)
             rp_drop(o,13+j%2,mid,base)
@@ -496,4 +502,57 @@ fn nt_egg() {
     nt_band(o,159,98,sk_point(45,164,21))
     nt_band(o,98,0,sk_point(164,222,21))
     return sk_finish(o,350)
+}
+
+# Place the footpath on the exact grade of the long green saddle.
+fn rp_lane(p,x,z,h) {
+    return sk_point(x,h+z*p[14]/1024,z)
+}
+fn rp_meadow(o,p) {
+    steps = p[4]/145
+    for i in 0 .. steps {
+        z = (2*i+1-steps)*144
+        x = (i%2*2-1)*84
+        # Flat split slate. Alternate each pair and keep a grass border.
+        ink = 7
+        if i%3 == 1 { ink = 20 }
+        n = sk_face(o,ink,rp_lane(p,x-117,z-96,12),rp_lane(p,x-145,z+73,12))
+        sk_quad(o,n,rp_lane(p,x+99,z+97,12),rp_lane(p,x+144,z-41,12))
+    }
+    for i in 0 .. steps+1 {
+        side = (i%2)*2-1
+        z = (2*i-steps)*119
+        x = side*(p[3]-63-(i*23)%79)
+        a = rp_lane(p,x,z,0)
+        y = a[1]
+        n = sk_face(o,18,sk_point(x-20,y,z),sk_point(x+20,y,z))
+        sk_triangle(o,n,sk_point(x+side*75,y+157,z-18),18)
+        n = sk_face(o,17,sk_point(x,y,z-9),sk_point(x,y,z+25))
+        sk_triangle(o,n,sk_point(x-side*109,y+86,z-42),17)
+        if i%3 != 2 {
+            bloom = rp_lane(p,x+side*70,z-20,159)
+            sk_bloom(o,bloom,21+3*(i%3==0))
+        }
+    }
+}
+
+# Fan each outside face into natural facets. Adjacent faces share
+# their corner positions. The underside closes at a common tip.
+fn rp_spire(o,p,j,top) {
+    depth = 1430
+    if p[1] > 1800 { depth = 944 }
+    row = rp_ridge(p,j,-depth,63)
+    rise = rp_ridge(p,j,-depth*59/100,91)
+    lip = rp_seam(rise,38+12*(j%2),-depth*59/100)
+    k = 75+j%2
+    n = sk_face(o,k,top[0],top[1])
+    sk_triangle(o,n,lip,k)
+    n = sk_face(o,k+2,top[0],lip)
+    sk_triangle(o,n,row[0],k+2)
+    n = sk_face(o,k+1,top[1],lip)
+    sk_triangle(o,n,row[1],k+1)
+    n = sk_face(o,k+3,row[0],lip)
+    sk_triangle(o,n,row[1],k+3)
+    n = sk_face(o,k+4,row[0],row[1])
+    sk_triangle(o,n,sk_point(0,-depth*9/5,0),k+4)
 }

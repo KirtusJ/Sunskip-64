@@ -170,7 +170,7 @@ fn ps_draw(s,c,m,kit) {
         if m[PS_SEALS] == 59 { count = 3 }
         for j in 0 .. count {
             p = sk_at(c,hg_sin(s,t+j*336)/2,4860+hg_sin(s,t*2+j*230)/26,hg_sin(s,t+j*336+256)/2)
-            bn_place(s,kit[4],p,680)
+            if not sk_covers(b[0],p,790,1320) { bn_place(s,kit[4],p,680) }
         }
     }
     if m[PS_SEALS] & (1 << id) { return 0 }

@@ -30,15 +30,21 @@ def verify(folder):
     require((folder/'SHA256SUMS').read_text().split() == [iso, 'Sunskip-64.iso'], 'different disk image')
     print('image',iso)
     names = sorted({p.name.split('-serial.log')[0] for p in folder.glob('*-serial.log*')})
-    for name in (*WINDOWS,'flight','act','camera','slide','controls','slot','nest','residency','bells','mail'):
+    for name in (*WINDOWS, 'flight', 'act', 'camera', 'slide', 'slide1080', 'controls',
+                 'slot', 'nest', 'residency', 'bells', 'mail', 'checkpoint', 'endurance',
+                 'lab', 'idle', 'gutter'):
         require(name in names,'missing '+name)
     for name in names:
         logfile, serial = folder/(name+'.log'), folder/(name+'-serial.log')
         lines = logfile.read_text().splitlines()
         require(lines[0].startswith('image '+iso+' desktop '), 'stale run '+name)
-        label = 'controls' if name in ('small','full') else name
+        label = {'small':'controls', 'full':'controls', 'slide1080':'slide'}.get(name, name)
+        if label == 'slide':
+            resolution = '1920x1080' if name == 'slide1080' else '1280x800'
+            require(lines[0].endswith('desktop '+resolution), 'slide desktop '+name)
         require('PASS '+label in lines, 'incomplete run '+name)
         raw = serial_text(serial)
+        require('network address 10.0.2.15' in raw.splitlines(), 'DHCP '+name)
         require('SUNSKIP ready' in raw and 'SUNSKIP exit' in raw and 'stopped:' not in raw, 'guest exit '+name)
         states = set()
         samples = []
@@ -75,10 +81,31 @@ def verify(folder):
             require(ledges==[25,26,27,35,34,33,28,29,30,31,32,33], ('roof paths',ledges))
             require(samples[-1]['seals']&32 and samples[-1]['bells']==3, 'bells and rooftop')
             print('verified both roof paths',*ledges)
-        if name == 'slide':
+        if label == 'slide':
+            turns = []
+            for tag in ('ok downhill look ', 'ok reverse both slide axes '):
+                hits = [ast.literal_eval(line[len(tag):]) for line in lines if line.startswith(tag)]
+                require(len(hits)==1, 'missing camera input '+name)
+                turns.append(hits[0])
+            a,b = turns
+            require(a['stage']==b['stage']==3 and a['floor']==b['floor']==-1 and
+                    a['tick'] < b['tick'] and a['chdist'] < b['chdist'] and
+                    a['pan']>0>b['pan'] and a['tilt']<0<b['tilt'] and
+                    a['peek']>b['peek'] and not (a['spin'] or b['spin']), 'slide reversal '+name)
+            print('verified airborne reversal',resolution,a['tick'],b['tick'])
             require(any(s['stage']==3 and s['mode']>=3 and s['halos']==7 and s['stars']==3
                         and s['gems']==13 and not s['falls'] for s in samples), 'slide finish')
             require('SUNSKIP loaded clears=4 gems=13' in raw, 'restore after slide')
+        if name == 'checkpoint':
+            trail = [ast.literal_eval(line[5:])['floor'] for line in lines if line.startswith('land ')]
+            require(trail[:5] == [0,14,1,15,2], ('Aerie ramp test',trail))
+            require(any(s['stage']==1 and s['falls']==1 and s['home']>0 and
+                        s['floor']==s['home']==s['gems'] for s in samples),
+                    'missing checkpoint recovery')
+            require(any(s['stage']==1 and s['mode']>=3 and s['falls']==1 and
+                        s['gems']==9 and s['clears']==1 for s in samples),
+                    'missing checkpoint finish')
+            print('verified both Aerie ramps, one fall and a nine-crystal recovery')
         if name == 'residency':
             readings = {int(i):int(n) for i,n in re.findall(r'SUNSKIP sample=(\d+) freepages=(\d+)',raw)}
             for label,start,mask in (('standing',180,0),('yaw',2100,262144)):

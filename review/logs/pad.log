@@ -1,5 +1,6 @@
-ISO 26dc2c8cbc5cf65bfb3ce7f1d8786b708352d30bd7f683f060db1bc0b6889464
+qemu-system-x86_64: terminating on signal 15 from pid 165 (python3)
+ISO fb7f4895bcf8acb065acf481da337b25fbde6aac93b56dc8915d1ff6f4d9f202
 mask 20 tick 1 floor -1 air 1 yaw 0 angle -29
 mask 294932 tick 10 floor -1 air 0 yaw 2 angle -28
-mask 196609 tick 31 floor -1 air 0 yaw 108 angle -29
+mask 196609 tick 30 floor -1 air 0 yaw 100 angle -29
 PASS virtual SDL controller, jump, two-axis flap, reversal, disconnect

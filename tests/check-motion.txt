@@ -181,9 +181,9 @@ fn check_contacts() {
     assert_eq("supported toe",mo_below(m),0)
     m[M_X] -= 1
     assert_eq("outside toe",mo_below(m),-1)
-    m[M_X] = -1020 m[M_Z] = 1020
+    m[M_X] = -1020 m[M_Z] = mo_ledge(m,0)[2]+1020
     assert_eq("rounded corner",mo_below(m),0)
-    m[M_X] = -1035 m[M_Z] = 1035
+    m[M_X] = -1035 m[M_Z] = mo_ledge(m,0)[2]+1035
     assert_eq("corner beyond reach",mo_below(m),-1)
     m[M_X] = 0 m[M_Z] = 1960 m[M_FLOOR] = -1
     m[M_Y] = 150 m[M_VY] = -71
@@ -200,7 +200,7 @@ fn check_contacts() {
     m[M_Y] = 119 m[M_VY] = -1
     mo_step(m,0)
     assert_eq("falling below ledge",m[M_FLOOR],-1)
-    m[M_Y] = 500 m[M_Z] = -1056
+    m[M_Y] = 500 m[M_Z] = mo_ledge(m,0)[2]-1056
     assert_eq("missing island in depth",mo_below(m),-1)
     m = fixture(4)
     m[M_Y] = 3979
@@ -537,7 +537,8 @@ fn main() {
 }
 fn west_line(t) {
     keys = 0
-    if t < 51 { keys = 1 }
+    if t < 71 { keys = 5 }
+    if t >= 71 and t < 79 { keys = 4 }
     if t >= 98 and t < 134 { keys = 5 }
     if t >= 134 and t < 160 { keys = 4 }
     if t >= 197 and t < 214 { keys = 10 }

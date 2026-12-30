@@ -1,0 +1,28 @@
+# Pin the input replay only through the first touchdown on Sky Post.
+# Pan, tilt upward and test a drop through the whole height of the court.
+fn sky_probe(pack,trial) {
+    a = sk_new(pack)
+    sk_step(a,128)
+    m = a[SK_M]
+    sk_step(a,0)
+    for t in 0 .. 491 { sk_step(a,sky_keys(m,t)) }
+    if m[M_FLOOR] != 33 { stop("Sky Post approach changed") }
+    yaw = 131072
+    if trial & 1 { yaw = 262144 }
+    for i in 0 .. 248 {
+        k = yaw+32768
+        if i == 0 { k += 1024 }
+        if i >= (trial/2%16)*8 and i < (trial/2%16)*8+39 {
+            k += 16388
+            if i == (trial/2%16)*8+5 and trial >= 32 { k += 16 }
+        }
+        sk_step(a,k)
+        if m[M_ZOOM] != 1 { stop("Expected wide lens") }
+        r = sight(a,m,a[SK_SCENE])
+        c = a[SK_CAM]
+        put(decimal(trial)," ",decimal(i)," ",decimal(m[M_X])," ",decimal(m[M_Y])," ",decimal(m[M_Z])," ",decimal(m[M_FLOOR])," ",decimal(c[3])," ",decimal(c[4])," ",decimal(c[5])," ",decimal(r),"\n")
+    }
+}
+fn main(pack) {
+    for trial in 0 .. 64 { sky_probe(pack,trial) }
+}

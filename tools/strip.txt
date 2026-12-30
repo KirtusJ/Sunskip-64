@@ -30,12 +30,18 @@ fn key(k,b,colour) {
     if k & b { return colour }
     return 0
 }
+fn small_key(f,x,text,k) {
+    paper = HG_PAPER
+    if k { paper = PANEL } else { k = 0x35446d }
+    tile(f,61*640+x,14+6*len(text)+19*1024,k)
+    hg_caption(f,hg_type(x+7,67,1),text,paper)
+}
 fn gauges(f,row,last,t) {
     mask = row[1]
     hg_line(f,0,640*96,PANEL)
     hg_line(f,0,640,0x405588)
     hg_line(f,0,640*(t+1)/last,HONEY)
-    hg_caption(f,hg_type(15,14,1),"SUNSKIP 64  /  AIR MAIL",SURF)
+    hg_caption(f,hg_type(15,14,1),"SUNSKIP 64 / AIR MAIL / 60 HZ",SURF)
     name = "BELL SPIRAL"
     if row[2] == 0 { name = "AERIE PASS" }
     if row[2] == 1 { name = "RIME CROWN" }
@@ -49,7 +55,9 @@ fn gauges(f,row,last,t) {
         if row[2] == 4 { name = "METEOR DROP" }
     }
     hg_caption(f,hg_type(15,33,2),name,HG_PAPER)
-    hg_caption(f,hg_type(15,65,1),"60 HZ   /   BUTTON REPLAY",MUTED)
+    small_key(f,15,"C ZOOM",key(mask,1024,SURF))
+    small_key(f,70,"R RETRY",key(mask,32,HONEY))
+    small_key(f,131,"ENTER",key(mask,128,SURF))
     hg_caption(f,hg_type(228,15,1),"MOVE",HONEY)
     hg_caption(f,hg_type(398,15,1),"CAMERA",SURF)
     p = 31*640+201
@@ -74,8 +82,8 @@ fn gauges(f,row,last,t) {
     hg_caption(f,hg_type(480,15,1),"YAW",SURF)
     hg_caption(f,hg_type(480,38,1),"PITCH",SURF)
     hg_caption(f,hg_type(480,61,1),"LIFT",HONEY)
-    hg_caption(f,hg_type(591,15,1),decimal(row[6]*360/1024),HG_PAPER)
-    hg_caption(f,hg_type(591,38,1),decimal(row[7]*360/1024),HG_PAPER)
+    hg_caption(f,hg_type(591,15,1),decimal(((row[6]*360+512)/1024)%360),HG_PAPER)
+    hg_caption(f,hg_type(591,38,1),decimal((row[7]*360+512+360*1024)/1024-360),HG_PAPER)
     hg_caption(f,hg_type(591,61,1),decimal(row[9]),HG_PAPER)
     for j in 0 .. 3 {
         at = p+40+j*23*640

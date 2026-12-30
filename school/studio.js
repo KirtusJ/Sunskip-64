@@ -7,6 +7,13 @@ const group = i => {
   return stage===3 ? (frames[t][2]<28?4:5) : stage===4?3:stage;
 };
 groups.forEach((name,g)=>route.add(new Option(name,g)));
+// Derive arrivals in the court from this exact pilot. A longer approach
+// can move every later chapter even when the film keeps the same length.
+const openings = [];
+frames.forEach((f,i)=>{
+  const prev=frames[i-1];
+  if(f[1]===3 && f[9]===1 && (!prev || prev[9]!==1 || prev[1]!==3 || f[3]<prev[3])) openings.push(i);
+});
 const keys = [[256,"Q"],[512,"E"],[1,"A"],[4,"W"],[8,"S"],[2,"D"],[16384,"V"],[16,"Space"],[128,"Enter"],[2048,"X"]];
 keys.forEach(([b,label])=>{
   const node=document.createElement("span");
@@ -66,7 +73,7 @@ function play() {
   request();
 }
 const notes={
- aerie01:"Try running up the sloped path. The pilot takes the same hill in a single leap.",
+ aerie01:"Run the length of the grass ramp to the first crystal. The pilot takes a shortcut with a jump and a wingbeat as the camera tips toward the ground.",
  aerie03:"Watch the heading turn 45 degrees as the bird approaches the ferry. Adjust your approach to its movement.",
  aerie07:"Jump from the red spring and look toward the striped wall. The other side of that wall hides the Cliff Kick route.",
  rime01:"Ice carries momentum. Watch the pilot ease off the direction keys just before touchdown.",
@@ -83,7 +90,7 @@ function select(i) {
   which=i;
   const [id,t,surface,role]=targets[i],g=group(i),tile=frames[t][2];
   const opening=i===0||group(i-1)!==g;
-  start=opening?[120,1347,2756,4050,5100,5550][g]:targets[i-1][1];
+  start=opening?openings[g]:targets[i-1][1];
   end=t;
   route.value=g;
   dial.min=start;dial.max=end;
@@ -97,7 +104,7 @@ function select(i) {
   ui("prev").disabled=i===0;ui("next").disabled=i===targets.length-1;
   const type=g===2?(tile===0?"Start gate":tile===14?"Finish":tile===7?"Checkpoint":"Slalom gate"):role===1?"Through the painting":role===3?"Sun ring":role===2?"Checkpoint":g>=4?(tile%3===0?"Bell tower":"Balcony"):["Island","Moving ferry","Spring pad","Ice"][surface];
   ui("name").textContent=id.slice(-2)+"  /  "+type;
-  ui("why").textContent=notes[id]||(g===2?"V tucks the wings for speed. Read the next curve and start leaning before the crystal reaches you.":role===1?"Follow the carpet, approach the frame and jump into the picture. Let go of the direction keys as you cross.":role===2?"Land on the flagged island to set the checkpoint. A fall now returns you here.":role===3?"Get your feet onto the last island to bank your crystals. The ring marks the goal.":g>=4?(opening?"Run to the side rail. Line up with the first red platform, then jump through it.":tile%3===0?"This step rises 900 units. Keep your flap for the climb to the bell.":"Stay on the line between the three red balconies. Check the shadow as you land."):[
+  ui("why").textContent=notes[id]||(g===2?"V tucks the wings for speed. Read the next curve and start leaning before the crystal reaches you.":role===1?"Follow the carpet, approach the frame and jump into the picture. Let go of the direction keys as you cross.":role===2?"Land on the flagged island to set the checkpoint. A fall now returns you here.":role===3?"Get your feet onto the last island to bank your crystals. The ring marks the goal.":g>=4?(opening?"Run toward the lawn. Line up under the first red platform, then jump through it.":tile%3===0?"This step rises 900 units. Keep your flap for the climb to the bell.":"Stay on the line between the three red balconies. Check the shadow as you land."):[
     "Watch the shadow and the pilot’s steering corrections as the bird descends.",
     "Aim for the moving deck. It will carry you until you jump again.",
     "Land on the sunburst to power your next jump. Select the next landing to see the boost.",

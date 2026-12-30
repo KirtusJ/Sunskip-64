@@ -9,10 +9,16 @@ fn _full(m) {
     best = -1 level = -100000
     for i in 0 .. len(m[M_ROAD]) {
         p = mo_ledge(m,i)
-        if p[1] <= level or p[1] > m[M_Y] { continue }
+        top = p[1]
+        if p[5] == 5 {
+            u = _gap(m[M_X],5000)
+            if u > 4000 { u = 4000 }
+            top = u/4
+        }
+        if top <= level or top > m[M_Y] { continue }
         a = _gap(m[M_X]-p[0],p[3])
         b = _gap(m[M_Z]-p[2],p[4])
-        if a*a+b*b <= 95*95 { best = i level = p[1] }
+        if a*a+b*b <= 95*95 { best = i level = top }
     }
     return best
 }
@@ -52,5 +58,12 @@ fn main() {
             }
         }
     }
-    put("PASS court grid against full circular contact scan at 10042 positions\n")
+    for side in 0 .. 2 {
+        for x in 5000 .. 9001 {
+            for y in 0 .. 3 {
+                _trial(m,(2*side-1)*x,(x-5000)/4-1+y,x%8000-4000)
+            }
+        }
+    }
+    put("PASS court grid against full circular contact scan at 34048 positions\n")
 }

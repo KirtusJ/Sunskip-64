@@ -1,0 +1,400 @@
+timing court-native-0 115 415 53 353 seconds 5.009129 frames/s 59.89 ticks/s 59.89
+  completed 300 over 16.667ms 146 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 132 over 25ms 0 active over budget 1
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.664 17.273 18.04 18.156
+  receipt gaps 16.666 16.638 18.472 19.506 19.557
+  active       9.843 9.44 13.371 15.575 17.34
+  hold         5.129 5.492 6.991 7.214 7.574
+  logic        0.248 0.129 0.892 1.49 1.769
+  sk_frame     7.479 6.932 10.55 11.963 13.108
+  presentation 2.116 1.732 3.444 4.278 4.813
+timing court-native-1 445 745 383 683 seconds 5.013538 frames/s 59.84 ticks/s 59.84
+  completed 300 over 16.667ms 145 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 147 over 25ms 0 active over budget 5
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.665 16.663 16.779 17.842 20.188
+  receipt gaps 16.66 16.662 17.012 19.333 22.095
+  active       9.454 9.094 13.057 16.805 17.585
+  hold         5.237 5.579 7.126 7.441 10.696
+  logic        0.233 0.12 0.875 1.15 2.281
+  sk_frame     7.443 6.997 10.484 13.42 13.889
+  presentation 1.778 1.684 2.116 3.34 3.55
+timing court-native-2 775 1075 713 1013 seconds 5.011297 frames/s 59.86 ticks/s 59.86
+  completed 300 over 16.667ms 150 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 149 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.667 16.765 17.497 18.441
+  receipt gaps 16.666 16.667 17.011 19.138 20.014
+  active       9.011 8.48 11.752 13.078 14.46
+  hold         5.661 6.195 7.101 7.237 7.275
+  logic        0.226 0.121 0.908 1.118 1.852
+  sk_frame     7.011 6.343 9.458 10.771 11.238
+  presentation 1.774 1.695 2.02 3.35 4.537
+timing court-native-3 1105 1405 1043 1343 seconds 5.011624 frames/s 59.86 ticks/s 59.86
+  completed 300 over 16.667ms 142 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 147 over 25ms 1 active over budget 2
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.668 16.664 16.927 18.288 50.934
+  receipt gaps 16.672 16.666 17.731 19.129 54.45
+  active       9.648 9.074 12.951 15.392 50.761
+  hold         5.149 5.617 7.047 7.314 9.294
+  logic        0.259 0.132 0.937 1.28 4.096
+  sk_frame     7.51 6.934 10.04 11.49 48.335
+  presentation 1.878 1.724 3.123 3.706 4.354
+timing court-native-4 1435 1735 1373 1673 seconds 5.009543 frames/s 59.89 ticks/s 59.89
+  completed 300 over 16.667ms 140 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 144 over 25ms 0 active over budget 1
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.662 17.057 18.209 22.602
+  receipt gaps 16.665 16.659 17.793 19.961 21.153
+  active       9.162 8.561 12.186 14.208 17.649
+  hold         5.658 6.236 7.251 7.519 8.859
+  logic        0.242 0.12 0.924 1.557 1.973
+  sk_frame     6.973 6.321 9.199 11.474 14.25
+  presentation 1.947 1.722 3.296 4.442 4.912
+timing court-native-5 1765 2065 1703 2003 seconds 5.009853 frames/s 59.88 ticks/s 59.88
+  completed 300 over 16.667ms 151 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 145 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.668 16.764 17.824 20.695
+  receipt gaps 16.666 16.661 16.952 18.206 22.678
+  active       8.981 8.545 11.022 12.661 12.862
+  hold         5.665 6.104 7.103 7.318 7.811
+  logic        0.28 0.123 1.566 1.861 2.905
+  sk_frame     6.919 6.359 8.952 9.117 9.538
+  presentation 1.781 1.715 2.026 3.186 6.751
+timing court-native-6 2095 2395 2033 2333 seconds 5.006802 frames/s 59.92 ticks/s 59.92
+  completed 300 over 16.667ms 147 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 151 over 25ms 0 active over budget 1
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.666 16.755 16.907 17.655
+  receipt gaps 16.666 16.671 17.377 18.517 19.259
+  active       9.051 8.737 11.49 12.437 16.999
+  hold         5.649 6.017 7.18 7.38 7.5
+  logic        0.243 0.118 0.924 1.061 1.806
+  sk_frame     7.018 6.468 9.098 10.307 14.5
+  presentation 1.79 1.689 2.273 3.398 3.835
+timing court-native-7 2425 2725 2363 2663 seconds 5.012931 frames/s 59.85 ticks/s 59.85
+  completed 300 over 16.667ms 148 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 144 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.666 16.993 17.905 26.267
+  receipt gaps 16.666 16.661 18.384 18.906 22.338
+  active       9.334 8.975 12.126 14.718 16.362
+  hold         5.467 5.809 7.138 7.414 9.828
+  logic        0.231 0.115 0.899 1.279 1.916
+  sk_frame     7.15 6.722 9.474 10.63 14.556
+  presentation 1.953 1.706 3.404 3.654 4.399
+timing court-native-8 2755 3055 2693 2993 seconds 5.010928 frames/s 59.87 ticks/s 59.87
+  completed 300 over 16.667ms 145 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 148 over 25ms 1 active over budget 3
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.661 16.909 19.63 24.818
+  receipt gaps 16.667 16.666 18.285 21.658 26.635
+  active       9.649 9.401 12.815 16.412 24.663
+  hold         5.135 5.426 7.05 7.204 7.424
+  logic        0.222 0.116 0.897 1.04 2.174
+  sk_frame     7.511 7.265 9.865 13.157 22.311
+  presentation 1.917 1.701 3.236 4.26 7.878
+timing court-native-9 3085 3385 3023 3323 seconds 5.008798 frames/s 59.89 ticks/s 59.89
+  completed 300 over 16.667ms 143 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 142 over 25ms 0 active over budget 11
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.664 16.66 17.504 19.089 21.219
+  receipt gaps 16.667 16.647 18.686 20.878 23.176
+  active       9.828 9.029 15.077 18.732 20.885
+  hold         5.151 5.757 7.142 7.324 8.515
+  logic        0.245 0.121 0.964 1.816 2.25
+  sk_frame     7.469 6.762 10.767 14.363 16.048
+  presentation 2.114 1.717 3.547 4.56 5.051
+timing court-native-10 3415 3715 3353 3653 seconds 5.012567 frames/s 59.85 ticks/s 59.85
+  completed 300 over 16.667ms 149 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 151 over 25ms 0 active over budget 6
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.665 16.833 17.812 19.128
+  receipt gaps 16.667 16.672 18.302 19.59 20.916
+  active       9.713 9.124 13.629 16.946 18.93
+  hold         5.124 5.646 7.079 7.294 7.468
+  logic        0.256 0.131 0.959 1.851 2.06
+  sk_frame     7.533 7.076 11.716 13.843 15.367
+  presentation 1.923 1.723 3.275 3.589 4.682
+timing court-native-11 3745 4045 3683 3983 seconds 5.011387 frames/s 59.86 ticks/s 59.86
+  completed 300 over 16.667ms 147 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 148 over 25ms 1 active over budget 2
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.664 16.815 17.602 28.177
+  receipt gaps 16.666 16.662 17.806 18.859 29.937
+  active       9.214 8.701 11.55 13.205 27.936
+  hold         5.571 6.146 7.053 7.262 9.848
+  logic        0.242 0.132 0.938 1.076 1.888
+  sk_frame     7.119 6.421 9.323 10.236 25.777
+  presentation 1.854 1.76 2.634 3.317 3.43
+timing court-native-12 4075 4375 4013 4313 seconds 5.010992 frames/s 59.87 ticks/s 59.87
+  completed 300 over 16.667ms 150 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 153 over 25ms 0 active over budget 3
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.668 16.667 16.937 18.604 23.992
+  receipt gaps 16.673 16.669 18.323 20.352 22.927
+  active       9.426 8.622 13.525 15.399 21.98
+  hold         5.426 5.984 7.179 7.339 7.433
+  logic        0.221 0.111 0.913 1.022 1.557
+  sk_frame     7.209 6.522 10.201 12.647 14.205
+  presentation 1.996 1.672 3.574 5.062 7.911
+timing court-native-13 4405 4705 4343 4643 seconds 5.015923 frames/s 59.81 ticks/s 59.81
+  completed 300 over 16.667ms 151 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 133 over 25ms 0 active over budget 6
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.679 16.668 16.961 19.313 24.838
+  receipt gaps 16.683 16.653 18.693 21.004 24.975
+  active       9.56 9.118 14.112 18.44 22.954
+  hold         5.263 5.67 7.13 7.315 7.458
+  logic        0.209 0.105 0.908 1.036 1.653
+  sk_frame     7.434 6.97 10.873 14.671 21.013
+  presentation 1.917 1.668 3.469 4.505 6.494
+timing court-native-14 4735 5035 4673 4973 seconds 5.007549 frames/s 59.91 ticks/s 59.91
+  completed 300 over 16.667ms 143 over 25ms 2 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 142 over 25ms 1 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.664 16.764 20.048 28.54
+  receipt gaps 16.667 16.657 17.052 21.788 25.125
+  active       8.807 8.301 11.258 12.783 15.283
+  hold         5.822 6.353 7.213 7.389 13.235
+  logic        0.206 0.105 0.846 1.129 1.634
+  sk_frame     6.834 6.27 8.998 9.548 10.437
+  presentation 1.767 1.667 2.121 3.391 6.234
+timing court-native-15 5065 5365 5003 5303 seconds 5.009612 frames/s 59.88 ticks/s 59.88
+  completed 300 over 16.667ms 146 over 25ms 5 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 149 over 25ms 5 active over budget 9
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.663 17.552 28.077 40.454
+  receipt gaps 16.666 16.666 18.496 32.674 40.409
+  active       10.743 10.377 15.462 26.328 40.175
+  hold         4.348 4.392 7.042 7.276 7.411
+  logic        0.284 0.141 0.956 1.797 7.274
+  sk_frame     8.181 7.828 11.909 15.498 28.82
+  presentation 2.278 1.811 3.449 4.371 23.635
+timing court-native-16 5395 5695 5333 5633 seconds 5.000877 frames/s 59.99 ticks/s 59.99
+  completed 300 over 16.667ms 139 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 148 over 25ms 0 active over budget 2
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.647 16.664 16.864 17.832 26.579
+  receipt gaps 16.666 16.665 18.174 20.458 23.996
+  active       9.268 8.64 12.668 14.846 22.795
+  hold         5.497 6.047 7.174 7.51 8.27
+  logic        0.217 0.121 0.835 1.03 1.762
+  sk_frame     7.158 6.532 9.774 12.146 18.532
+  presentation 1.893 1.706 3.187 4.255 5.468
+timing court-native-17 5725 6025 5663 5963 seconds 5.010234 frames/s 59.88 ticks/s 59.88
+  completed 300 over 16.667ms 143 over 25ms 2 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 138 over 25ms 2 active over budget 4
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.666 16.831 18.374 38.602
+  receipt gaps 16.666 16.653 17.215 19.852 39.189
+  active       9.189 8.383 12.288 17.0 37.92
+  hold         5.534 6.3 7.183 7.356 7.556
+  logic        0.23 0.11 0.912 1.924 1.991
+  sk_frame     7.142 6.301 9.216 13.849 32.513
+  presentation 1.817 1.686 2.817 3.593 6.889
+timing court-native-18 6055 6355 5993 6293 seconds 5.009495 frames/s 59.89 ticks/s 59.89
+  completed 300 over 16.667ms 147 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 151 over 25ms 0 active over budget 5
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.665 16.817 19.721 22.753
+  receipt gaps 16.666 16.671 18.276 21.357 24.585
+  active       9.512 8.594 13.933 19.092 21.704
+  hold         5.343 6.14 7.114 7.359 7.461
+  logic        0.209 0.114 0.599 1.693 1.95
+  sk_frame     7.346 6.501 10.722 14.813 17.523
+  presentation 1.957 1.704 3.304 3.965 9.655
+timing court-native-19 6385 6685 6323 6623 seconds 5.008650 frames/s 59.90 ticks/s 59.90
+  completed 300 over 16.667ms 145 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 149 over 25ms 0 active over budget 6
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.663 16.847 18.239 24.067
+  receipt gaps 16.666 16.664 18.195 20.124 23.593
+  active       9.692 9.137 13.363 17.74 21.727
+  hold         5.203 5.706 6.938 7.127 8.529
+  logic        0.245 0.129 0.999 1.138 3.369
+  sk_frame     7.463 6.88 10.419 14.364 16.731
+  presentation 1.984 1.761 3.257 4.182 4.698
+timing court-native-20 6715 7015 6653 6953 seconds 5.012610 frames/s 59.85 ticks/s 59.85
+  completed 300 over 16.667ms 153 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 147 over 25ms 0 active over budget 5
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.669 17.065 18.756 19.388
+  receipt gaps 16.66 16.664 18.242 20.073 21.01
+  active       10.115 9.862 14.696 16.851 18.589
+  hold         4.81 4.821 7.002 7.204 7.539
+  logic        0.246 0.133 0.905 1.576 1.934
+  sk_frame     7.854 7.714 11.446 14.019 14.777
+  presentation 2.015 1.758 3.334 4.402 6.322
+timing court-native-21 7045 7345 6983 7283 seconds 5.011071 frames/s 59.87 ticks/s 59.87
+  completed 300 over 16.667ms 145 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 156 over 25ms 0 active over budget 6
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.666 16.929 18.221 19.299
+  receipt gaps 16.666 16.676 18.454 19.236 21.13
+  active       9.368 8.466 12.941 17.958 18.991
+  hold         5.514 6.358 7.101 7.314 7.405
+  logic        0.226 0.12 0.85 1.864 1.96
+  sk_frame     7.159 6.278 10.471 13.966 15.09
+  presentation 1.983 1.718 3.383 4.222 5.454
+timing court-native-22 7375 7675 7313 7613 seconds 5.010987 frames/s 59.87 ticks/s 59.87
+  completed 300 over 16.667ms 146 over 25ms 2 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 140 over 25ms 2 active over budget 2
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.664 16.827 18.772 48.183
+  receipt gaps 16.667 16.655 17.473 19.829 50.01
+  active       9.361 8.813 11.506 16.32 47.989
+  hold         5.359 5.837 7.114 7.348 7.497
+  logic        0.215 0.11 0.892 1.058 2.802
+  sk_frame     7.318 6.834 9.219 11.347 36.115
+  presentation 1.828 1.699 2.493 3.897 11.79
+timing court-native-23 7705 8005 7643 7943 seconds 5.012033 frames/s 59.86 ticks/s 59.86
+  completed 300 over 16.667ms 145 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 145 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.664 16.775 17.585 19.022
+  receipt gaps 16.667 16.663 17.098 18.497 20.56
+  active       8.871 8.38 10.979 11.683 16.169
+  hold         5.823 6.326 7.129 7.379 8.029
+  logic        0.225 0.112 0.978 1.129 1.936
+  sk_frame     6.868 6.326 8.955 9.4 11.707
+  presentation 1.778 1.703 2.093 3.42 3.832
+timing court-native-24 8035 8335 7973 8273 seconds 5.010309 frames/s 59.88 ticks/s 59.88
+  completed 300 over 16.667ms 146 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 143 over 25ms 2 active over budget 2
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.666 16.77 17.317 25.842
+  receipt gaps 16.666 16.663 17.331 18.707 25.866
+  active       9.038 8.54 11.42 14.748 25.639
+  hold         5.649 6.067 7.154 7.45 7.561
+  logic        0.232 0.106 0.974 1.637 2.728
+  sk_frame     7.039 6.312 9.304 11.737 20.6
+  presentation 1.767 1.683 2.311 3.319 4.725
+timing court-native-25 8365 8665 8303 8603 seconds 5.009890 frames/s 59.88 ticks/s 59.88
+  completed 300 over 16.667ms 140 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 144 over 25ms 0 active over budget 1
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.66 16.763 17.218 21.048
+  receipt gaps 16.666 16.663 17.148 18.878 20.645
+  active       9.19 8.816 11.624 14.254 17.822
+  hold         5.491 5.876 7.148 7.282 8.418
+  logic        0.233 0.109 0.926 1.267 3.251
+  sk_frame     7.185 6.598 9.2 12.076 13.488
+  presentation 1.772 1.701 2.015 3.007 4.779
+timing court-native-26 8695 8995 8633 8933 seconds 5.011116 frames/s 59.87 ticks/s 59.87
+  completed 300 over 16.667ms 148 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 149 over 25ms 0 active over budget 1
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.664 16.789 17.239 20.759
+  receipt gaps 16.666 16.666 18.386 19.52 22.491
+  active       9.215 8.781 12.198 13.727 17.351
+  hold         5.634 5.945 7.111 7.29 11.584
+  logic        0.218 0.113 0.831 1.152 2.033
+  sk_frame     7.057 6.507 9.184 10.402 12.762
+  presentation 1.939 1.677 3.453 3.677 4.427
+timing court-native-27 9025 9325 8963 9263 seconds 5.009867 frames/s 59.88 ticks/s 59.88
+  completed 300 over 16.667ms 143 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 144 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.664 16.757 16.824 20.065
+  receipt gaps 16.666 16.663 16.895 17.513 18.487
+  active       8.94 8.682 10.84 12.049 13.604
+  hold         5.634 5.854 7.201 7.419 7.654
+  logic        0.196 0.096 0.898 1.001 1.099
+  sk_frame     7.074 6.641 8.974 9.499 11.664
+  presentation 1.67 1.632 1.847 2.059 3.65
+timing court-native-28 9355 9655 9293 9593 seconds 5.010140 frames/s 59.88 ticks/s 59.88
+  completed 300 over 16.667ms 153 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 154 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.668 16.796 17.069 17.556
+  receipt gaps 16.665 16.673 16.988 17.602 18.75
+  active       8.714 8.409 10.672 11.085 12.624
+  hold         5.915 6.267 7.162 7.312 7.477
+  logic        0.227 0.112 0.953 1.648 2.038
+  sk_frame     6.758 6.231 8.692 9.012 10.563
+  presentation 1.728 1.688 2.01 2.464 2.913
+timing court-native-29 9685 9985 9623 9923 seconds 5.011293 frames/s 59.86 ticks/s 59.86
+  completed 300 over 16.667ms 144 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 148 over 25ms 0 active over budget 1
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.664 16.786 16.977 18.109
+  receipt gaps 16.667 16.666 17.402 19.052 20.068
+  active       9.3 8.859 12.594 14.581 17.68
+  hold         5.429 5.854 7.067 7.212 8.986
+  logic        0.213 0.117 0.87 1.026 1.234
+  sk_frame     7.27 6.841 9.411 11.466 13.723
+  presentation 1.818 1.688 3.024 3.786 4.653
+timing court-native-30 10015 10315 9953 10253 seconds 5.012611 frames/s 59.85 ticks/s 59.85
+  completed 300 over 16.667ms 155 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 144 over 25ms 0 active over budget 1
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.671 16.762 17.017 18.663
+  receipt gaps 16.666 16.662 17.701 18.72 20.629
+  active       9.042 8.37 11.778 14.658 17.642
+  hold         5.711 6.265 7.159 7.36 7.598
+  logic        0.215 0.113 0.903 1.203 1.839
+  sk_frame     6.988 6.358 9.055 10.741 13.351
+  presentation 1.839 1.699 2.908 3.56 5.484
+timing court-native-31 10345 10645 10283 10583 seconds 5.011463 frames/s 59.86 ticks/s 59.86
+  completed 300 over 16.667ms 138 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 152 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.659 16.78 16.883 17.217
+  receipt gaps 16.666 16.669 16.965 17.747 18.788
+  active       8.808 8.356 10.947 11.6 13.299
+  hold         5.82 6.381 7.161 7.319 7.465
+  logic        0.23 0.102 0.978 1.688 1.884
+  sk_frame     6.86 6.217 8.957 9.158 11.325
+  presentation 1.719 1.673 1.963 2.754 3.919
+timing court-native-32 10675 10975 10613 10913 seconds 5.009236 frames/s 59.89 ticks/s 59.89
+  completed 300 over 16.667ms 145 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 148 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.665 16.766 17.021 18.155
+  receipt gaps 16.667 16.667 17.005 17.565 19.06
+  active       8.924 8.55 11.052 12.168 14.371
+  hold         5.703 6.057 7.147 7.395 7.624
+  logic        0.208 0.1 0.89 1.085 1.838
+  sk_frame     6.995 6.433 8.953 9.702 11.964
+  presentation 1.721 1.666 1.992 2.557 4.197
+timing court-native-33 11005 11305 10943 11243 seconds 5.010234 frames/s 59.88 ticks/s 59.88
+  completed 300 over 16.667ms 143 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 147 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.663 16.747 16.839 16.989
+  receipt gaps 16.666 16.66 16.953 17.766 18.251
+  active       8.777 8.156 11.048 13.049 13.741
+  hold         5.852 6.472 7.094 7.304 7.572
+  logic        0.212 0.099 0.907 1.719 1.936
+  sk_frame     6.844 6.259 9.037 9.664 11.495
+  presentation 1.72 1.677 1.937 2.677 3.848
+timing court-native-34 11335 11635 11273 11573 seconds 5.012761 frames/s 59.85 ticks/s 59.85
+  completed 300 over 16.667ms 155 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 142 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.67 16.779 16.908 16.986
+  receipt gaps 16.666 16.661 18.147 18.624 18.842
+  active       9.422 9.123 12.074 13.576 15.022
+  hold         5.382 5.66 7.104 7.337 7.717
+  logic        0.216 0.11 0.915 1.032 1.845
+  sk_frame     7.307 7.062 9.516 10.615 11.992
+  presentation 1.899 1.708 3.405 3.654 3.82
+timing court-native-35 11665 11965 11603 11903 seconds 5.009712 frames/s 59.88 ticks/s 59.88
+  completed 300 over 16.667ms 148 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 138 over 25ms 0 active over budget 2
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.667 16.796 17.351 18.899
+  receipt gaps 16.667 16.66 17.082 19.087 20.233
+  active       9.008 8.44 11.874 14.026 17.16
+  hold         5.68 6.271 7.109 7.438 7.803
+  logic        0.221 0.111 0.838 1.731 2.103
+  sk_frame     7.007 6.344 9.258 12.202 15.404
+  presentation 1.78 1.7 2.207 3.517 4.488
+pooled W+E 10800 frames 10800 ticks 180.377062 s 59.87458 FPS
+  active 10800 9.31 8.76 12.547 16.166 50.761
+  receipt gaps 10764 16.667 16.663 17.974 19.259 54.45
+  receipt gaps above 25ms 15

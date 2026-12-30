@@ -1,37 +1,37 @@
-timing diagonal-native-0 104 404 41 341 seconds 5.005717 frames/s 59.93 ticks/s 59.93
-  completed 300 over 16.667ms 148 over 25ms 1 acknowledgements {2: 300}
-  receipt gaps 299 over 16.667ms 140 over 25ms 1 active over budget 3
+timing diagonal-native-0 103 403 41 341 seconds 5.008599 frames/s 59.90 ticks/s 59.90
+  completed 300 over 16.667ms 147 over 25ms 2 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 142 over 25ms 2 active over budget 1
   ms             mean  p50    p95    p99    worst
-  start gaps   16.666 16.666 16.777 19.057 37.885
-  receipt gaps 16.667 16.65 16.963 21.466 37.36
-  active       7.489 7.147 9.535 12.266 21.611
-  hold         7.181 7.548 8.716 8.926 9.009
-  logic        0.26 0.101 0.968 1.755 4.666
-  sk_frame     5.407 5.087 7.228 8.437 12.058
-  presentation 1.822 1.735 1.996 3.386 9.795
-timing diagonal-native-1 410 710 347 647 seconds 5.006558 frames/s 59.92 ticks/s 59.92
-  completed 300 over 16.667ms 154 over 25ms 0 acknowledgements {2: 300}
-  receipt gaps 299 over 16.667ms 146 over 25ms 0 active over budget 1
+  start gaps   16.666 16.665 16.811 17.274 30.112
+  receipt gaps 16.671 16.658 18.304 22.385 31.015
+  active       9.015 8.559 12.12 14.326 28.432
+  hold         5.834 6.211 7.568 7.85 12.037
+  logic        0.259 0.105 0.957 1.513 4.429
+  sk_frame     6.806 6.45 8.879 10.455 24.663
+  presentation 1.949 1.718 3.235 3.835 6.668
+timing diagonal-native-1 409 709 347 647 seconds 5.012875 frames/s 59.85 ticks/s 59.85
+  completed 300 over 16.667ms 152 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 141 over 25ms 1 active over budget 1
   ms             mean  p50    p95    p99    worst
-  start gaps   16.678 16.669 16.768 17.838 21.413
-  receipt gaps 16.683 16.662 16.954 19.136 22.053
-  active       7.231 6.772 9.3 13.28 16.77
-  hold         7.507 7.941 8.828 8.987 9.239
-  logic        0.24 0.094 0.94 1.125 1.716
-  sk_frame     5.18 4.641 7.158 8.145 11.333
-  presentation 1.811 1.723 2.039 4.288 5.363
-timing diagonal-native-2 716 1022 653 959 seconds 5.098267 frames/s 60.02 ticks/s 60.02
-  completed 306 over 16.667ms 153 over 25ms 0 acknowledgements {2: 306}
-  receipt gaps 305 over 16.667ms 143 over 25ms 1 active over budget 1
+  start gaps   16.666 16.67 16.78 17.775 32.131
+  receipt gaps 16.666 16.657 17.221 19.676 33.998
+  active       8.844 8.343 11.51 14.855 31.797
+  hold         5.876 6.31 7.464 7.652 7.718
+  logic        0.3 0.103 1.614 1.878 1.993
+  sk_frame     6.707 6.214 9.065 11.891 28.684
+  presentation 1.837 1.725 2.487 3.732 4.824
+timing diagonal-native-2 715 1015 653 953 seconds 5.012348 frames/s 59.85 ticks/s 59.85
+  completed 300 over 16.667ms 140 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 152 over 25ms 1 active over budget 2
   ms             mean  p50    p95    p99    worst
-  start gaps   16.666 16.667 16.753 17.698 23.623
-  receipt gaps 16.666 16.658 16.931 19.266 25.498
-  active       7.567 7.28 10.023 12.993 23.411
-  hold         7.122 7.445 8.757 9.031 9.203
-  logic        0.226 0.094 0.936 1.019 1.101
-  sk_frame     5.576 5.314 7.597 8.696 21.305
-  presentation 1.765 1.704 1.956 2.779 5.619
-pooled W+L+alternating-I/K 906 frames 906 ticks 15.110542 s 59.95814 FPS
-  active 906 7.43 7.087 9.595 13.257 23.411
-  receipt gaps 903 16.672 16.657 16.954 19.266 37.36
-  receipt gaps above 25ms 2
+  start gaps   16.666 16.665 16.774 18.144 34.424
+  receipt gaps 16.666 16.672 17.105 19.854 35.472
+  active       8.981 8.341 11.512 15.273 33.786
+  hold         5.739 6.293 7.425 7.699 9.392
+  logic        0.282 0.107 1.081 1.776 2.222
+  sk_frame     6.919 6.339 9.061 12.252 29.95
+  presentation 1.78 1.712 2.078 2.684 4.433
+pooled W+L+alternating-I/K 900 frames 900 ticks 15.033822 s 59.86502 FPS
+  active 900 8.947 8.409 11.82 14.863 33.786
+  receipt gaps 897 16.668 16.66 17.501 19.676 35.472
+  receipt gaps above 25ms 4

@@ -66,7 +66,8 @@ fn check_badges() {
 fn main() { check_badges() }
 fn west_line(t) {
     keys = 0
-    if t < 51 { keys = 1 }
+    if t < 71 { keys = 5 }
+    if t >= 71 and t < 79 { keys = 4 }
     if t >= 98 and t < 134 { keys = 5 }
     if t >= 134 and t < 160 { keys = 4 }
     if t >= 197 and t < 214 { keys = 10 }

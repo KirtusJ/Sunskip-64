@@ -1,0 +1,37 @@
+timing airtime-native-0 105 407 41 343 seconds 5.036509 frames/s 59.96 ticks/s 59.96
+  completed 302 over 16.667ms 148 over 25ms 0 acknowledgements {2: 302}
+  receipt gaps 301 over 16.667ms 142 over 25ms 0 active over budget 0
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.666 17.292 17.927 22.559
+  receipt gaps 16.664 16.661 18.269 19.271 21.935
+  active       8.361 7.799 12.424 15.436 16.143
+  hold         6.523 6.887 8.8 8.95 9.283
+  logic        0.326 0.136 1.086 2.346 2.874
+  sk_frame     5.981 5.743 9.189 10.652 12.011
+  presentation 2.055 1.748 3.473 4.547 6.418
+timing airtime-native-1 413 717 349 653 seconds 5.072245 frames/s 59.93 ticks/s 59.93
+  completed 304 over 16.667ms 148 over 25ms 0 acknowledgements {2: 304}
+  receipt gaps 303 over 16.667ms 142 over 25ms 0 active over budget 1
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.66 16.844 18.7 20.44
+  receipt gaps 16.665 16.654 18.218 19.078 20.51
+  active       7.923 7.023 12.444 13.997 19.245
+  hold         6.921 7.64 8.832 9.117 9.256
+  logic        0.286 0.118 1.008 1.698 2.537
+  sk_frame     5.654 4.867 9.339 10.451 11.255
+  presentation 1.984 1.747 3.408 3.816 9.819
+timing airtime-native-2 723 1028 659 964 seconds 5.108946 frames/s 59.70 ticks/s 59.70
+  completed 305 over 16.667ms 153 over 25ms 1 acknowledgements {2: 305}
+  receipt gaps 304 over 16.667ms 150 over 25ms 1 active over budget 11
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.726 16.668 17.753 22.032 34.805
+  receipt gaps 16.713 16.664 19.016 23.801 30.786
+  active       9.138 8.533 15.791 20.364 22.5
+  hold         6.012 6.501 8.684 9.091 15.615
+  logic        0.273 0.144 0.93 1.189 1.806
+  sk_frame     6.601 6.056 11.904 16.138 17.022
+  presentation 2.264 1.802 3.6 6.487 8.597
+pooled W+L+alternating-I/K+double-jumps 911 frames 911 ticks 15.217700 s 59.86450 FPS
+  active 911 8.475 7.815 13.383 18.742 22.5
+  receipt gaps 908 16.681 16.66 18.409 20.51 30.786
+  receipt gaps above 25ms 1

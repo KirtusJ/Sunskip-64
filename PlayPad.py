@@ -108,7 +108,9 @@ class Guest:
                 '-drive','if=none,id=d0,format=raw,snapshot=on,file=Sunskip-64.iso',
                 '-device','virtio-blk-pci,drive=d0,bootindex=0','-vga','none',
                 '-device','VGA,edid=on,xres=1280,yres=800,vgamem_mb=64',
-                '-nic','none','-serial',serial,'-qmp','stdio']
+                '-netdev','user,id=lan,restrict=on,ipv6=off',
+                '-device','virtio-net-pci,netdev=lan,romfile=',
+                '-serial',serial,'-qmp','stdio']
         if headless: args += ['-display','none']
         self.p = subprocess.Popen(args, cwd=HERE, stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         self.held = set()

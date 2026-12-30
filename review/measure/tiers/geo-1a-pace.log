@@ -1,0 +1,37 @@
+timing court-native-0 117 416 55 355 seconds 5.004621 frames/s 59.74 ticks/s 59.94
+  completed 299 over 16.667ms 139 over 25ms 3 acknowledgements {2: 299}
+  receipt gaps 298 over 16.667ms 146 over 25ms 3 active over budget 6
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.722 16.661 16.892 29.141 32.124
+  receipt gaps 16.724 16.661 17.823 29.255 41.596
+  active       9.469 8.599 13.508 23.991 29.001
+  hold         5.346 6.152 7.218 7.442 7.564
+  logic        0.252 0.128 0.987 1.721 2.592
+  sk_frame     7.285 6.519 10.491 16.567 18.041
+  presentation 1.932 1.727 3.068 4.591 12.096
+timing court-native-1 446 746 385 685 seconds 5.003446 frames/s 59.96 ticks/s 59.96
+  completed 300 over 16.667ms 143 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 143 over 25ms 1 active over budget 5
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.663 17.206 20.975 29.309
+  receipt gaps 16.667 16.658 18.165 23.032 29.655
+  active       10.054 9.642 14.074 17.984 28.036
+  hold         4.816 5.154 6.917 7.668 8.415
+  logic        0.301 0.172 1.014 1.759 4.164
+  sk_frame     7.73 7.323 10.673 14.382 16.894
+  presentation 2.023 1.827 3.361 4.113 9.49
+timing court-native-2 776 1076 715 1015 seconds 5.006556 frames/s 59.92 ticks/s 59.92
+  completed 300 over 16.667ms 145 over 25ms 1 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 139 over 25ms 2 active over budget 3
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.664 16.895 18.394 28.649
+  receipt gaps 16.666 16.648 18.059 20.671 27.469
+  active       9.754 9.244 12.689 16.66 26.654
+  hold         5.198 5.571 7.077 7.452 14.671
+  logic        0.251 0.147 0.922 1.186 2.088
+  sk_frame     7.442 6.932 10.309 12.761 21.272
+  presentation 2.061 1.829 3.377 3.977 5.035
+pooled W+E 899 frames 900 ticks 15.014623 s 59.87496 FPS
+  active 899 9.76 9.14 13.366 18.449 29.001
+  receipt gaps 896 16.686 16.656 18.007 22.62 41.596
+  receipt gaps above 25ms 6

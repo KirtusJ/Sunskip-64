@@ -1,5 +1,5 @@
 #!/bin/sh
-# Start an isolated Tailorbird guest. The extracted image is always opened as a snapshot.
+# Start Tailorbird on a private virtual LAN. The extracted image is always opened as a snapshot.
 set -eu
 cd "$(dirname "$0")"
 QEMU=${QEMU:-}
@@ -24,4 +24,4 @@ exec "$QEMU" -machine q35 -m 1024 -smp 2 -accel tcg,thread=multi -cpu max \
   -drive if=none,id=d0,format=raw,snapshot=on,file=Sunskip-64.iso \
   -device virtio-blk-pci,drive=d0,bootindex=0 \
   -vga none -device VGA,edid=on,xres=1280,yres=800,vgamem_mb=64 \
-  -nic none -serial stdio
+  -netdev user,id=lan,restrict=on,ipv6=off -device virtio-net-pci,netdev=lan,romfile= -serial stdio

@@ -1,0 +1,37 @@
+timing court-native-0 116 416 53 353 seconds 5.008628 frames/s 59.90 ticks/s 59.90
+  completed 300 over 16.667ms 148 over 25ms 2 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 146 over 25ms 2 active over budget 2
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.664 17.463 21.164 26.472
+  receipt gaps 16.666 16.654 18.367 24.171 28.193
+  active       8.252 7.3 12.685 15.534 25.649
+  hold         6.675 7.455 8.921 9.146 12.103
+  logic        0.267 0.138 1.074 1.612 2.104
+  sk_frame     5.918 5.024 9.677 11.988 23.334
+  presentation 2.067 1.818 3.355 5.024 9.501
+timing court-native-1 446 746 383 683 seconds 5.010523 frames/s 59.87 ticks/s 59.87
+  completed 300 over 16.667ms 142 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 156 over 25ms 0 active over budget 3
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.66 16.877 18.188 22.925
+  receipt gaps 16.667 16.681 17.806 20.527 23.914
+  active       8.558 8.101 12.904 15.825 19.379
+  hold         6.331 6.799 8.917 9.149 9.444
+  logic        0.261 0.129 1.02 1.843 2.046
+  sk_frame     6.343 5.757 10.239 13.201 15.398
+  presentation 1.954 1.833 2.749 3.761 9.34
+timing court-native-2 776 1076 713 1013 seconds 5.006082 frames/s 59.93 ticks/s 59.93
+  completed 300 over 16.667ms 148 over 25ms 0 acknowledgements {2: 300}
+  receipt gaps 299 over 16.667ms 155 over 25ms 0 active over budget 3
+  ms             mean  p50    p95    p99    worst
+  start gaps   16.666 16.666 17.425 18.904 19.453
+  receipt gaps 16.665 16.685 18.079 20.0 20.668
+  active       8.257 7.47 12.609 16.231 19.331
+  hold         6.629 7.421 8.829 9.117 10.506
+  logic        0.288 0.153 1.01 1.813 4.107
+  sk_frame     6.005 5.046 10.085 13.441 17.402
+  presentation 1.965 1.822 2.735 4.625 5.142
+pooled W+E 900 frames 900 ticks 15.025233 s 59.89924 FPS
+  active 900 8.356 7.543 12.773 15.825 25.649
+  receipt gaps 897 16.666 16.674 18.018 20.668 28.193
+  receipt gaps above 25ms 2

@@ -1,0 +1,223 @@
+# The lawns climb one unit every four. The painted running line is part
+# of the slope mesh, with one set of edges shared by adjacent strips.
+use motion,land,palace
+data LAWN_PAL =
+    0a 5f 5c  14 87 68  2b ae 72  54 c6 6d  85 d9 67  af ea 76  cf f7 83  ed fb b2
+    21 49 76  2b 67 83  28 98 9e  34 b4 aa  46 ca b7  6b dd c5  90 ea cb  c8 f9 cf
+    51 29 71  82 3b 86  b0 49 7c  e5 62 69  ff 95 58  ff cd 6a  ff e8 8d  ff f9 c5
+    42 41 82  61 64 a6  7a 83 c4  93 ad d5  a2 c7 e7  b1 de f0  cb f5 f7  ff fb dc
+fn tr_colors(b) {
+    for i in 0 .. 32 {
+        set4(b,4*(48+i),LAWN_PAL[3*i]*65536+LAWN_PAL[3*i+1]*256+LAWN_PAL[3*i+2])
+    }
+}
+fn tr_sward(o,k,a,b) {
+    # a and b are the inner and outer boundary coordinates at the
+    # lower x. Each stores the change in depth along its own edge.
+    n = sk_face(o,k,sk_point(a[0],mo_lawn(a[0]),a[1]),sk_point(a[0],mo_lawn(a[0]),b[1]))
+    sk_vertex(o,sk_point(b[0],mo_lawn(b[0]),b[2]),k)
+    sk_vertex(o,sk_point(b[0],mo_lawn(b[0]),a[2]),k)
+    rp_pair(o,n)
+}
+fn tr_bend(x) {
+    if x < 0 { x = -x }
+    return (x-7000)*(x-7000)/4100-975
+}
+fn tr_clover(o,x,j,base) {
+    # Tiny clumps of contrasting clover, kept below foot height.
+    for i in 0 .. 4 {
+        cx = x+117+i*87
+        z = -4110+(j*181+i*137)%2380
+        if i & 1 { z += 5210 }
+        u = sk_point(cx-45,z,z+9)
+        tr_sward(o,base+5+(i+j)%3,u,sk_point(cx+66,z+62,z+43))
+        for f in o[2]-4 .. o[2] {
+            set2(o[0],f*9+2,get2(o[0],f*9+2)+12)
+        }
+    }
+}
+fn tr_grass(s,side) {
+    o = sk_mesh()
+    base = 48
+    if side > 0 { base = 56 }
+    for j in 0 .. 8 {
+        x = 5000+j*500
+        if side < 0 { x = -9000+j*500 }
+        w = x+500
+        a = tr_bend(x) b = tr_bend(w)
+        u = sk_point(x,-5000,-5000)
+        for i in 0 .. 9 {
+            v = sk_point(w,a-440,b-440)
+            if i == 0 { v = sk_point(w,-3400,-3400) }
+            if i == 1 { v = sk_point(w,a-1630,b-1630) }
+            if i == 3 { v = sk_point(w,a-350,b-350) }
+            if i == 4 { v = sk_point(w,a+350,b+350) }
+            if i == 5 { v = sk_point(w,a+440,b+440) }
+            if i == 6 { v = sk_point(w,a+1760,b+1760) }
+            if i == 7 { v = sk_point(w,2770,2770) }
+            if i == 8 { v = sk_point(w,4560,4560) }
+            k = base+3+(i+j)%2
+            if i == 0 or i == 8 { k -= 1 }
+            if i == 3 or i == 5 { k = 70 }
+            if i == 4 { k = 36+j%2 }
+            tr_sward(o,k,u,v)
+            u = sk_point(x,v[1],v[2])
+        }
+        tr_clover(o,x,j,base)
+    }
+    tr_jump(o,side)
+    return sk_finish(o,11000)
+}
+# Axis-symmetric sections with shared seams. Supply lower/upper
+# radius and height change. Six facets are enough for a cypress.
+fn tr_p(s,p,a,r) {
+    return sk_point(p[0]+hg_sin(s,a)*r/16384,p[1],p[2]+hg_sin(s,a+256)*r/16384)
+}
+fn tr_tier(o,s,p,b) {
+    r = b[0] cap = b[1] k = b[2]/10000 dy = b[2]%10000
+    for j in 0 .. 6 {
+        u = j*1024/6 v = (j+1)*1024/6
+        tone = k+1
+        if j == 1 or j == 2 { tone = k }
+        if j == 3 or j == 4 { tone = k+2 }
+        n = sk_face(o,tone,tr_p(s,p,u,r),tr_p(s,p,v,r))
+        p[1] += dy
+        sk_vertex(o,tr_p(s,p,v,cap),tone)
+        if cap {
+            sk_vertex(o,tr_p(s,p,u,cap),tone)
+            rp_pair(o,n)
+        } else {
+            tr_tri(o,n)
+        }
+        p[1] -= dy
+    }
+    p[1] += dy
+}
+fn tr_tree(o,s,p,style) {
+    k = style/10000 r = style%10000
+    tr_tier(o,s,p,sk_point(r/3,r/4,100000+r*2))
+    tr_tier(o,s,p,sk_point(r/3,r,k*10000+r))
+    tr_tier(o,s,p,sk_point(r,r*3/4,(k+1)*10000+r*2))
+    tr_tier(o,s,p,sk_point(r*3/4,0,(k+2)*10000+r*3))
+}
+fn tr_orchard(s,side) {
+    o = sk_mesh()
+    k = 48
+    if side > 0 { k = 65 }
+    # Outside the running boundary. Each color identifies one balcony.
+    x = side*9400
+    for i in 0 .. 6 {
+        z = i*1610-4150
+        h = 235+(i*97+side*20)%173
+        tr_tree(o,s,sk_point(x+side*220,805,z),k*10000+h)
+    }
+    pa_block(o,37,sk_point(x-385,-300,-5000),sk_point(x+385,1140,4460))
+    pa_block(o,41,sk_point(x-400,1130,-5000),sk_point(x+400,1200,4460))
+    return sk_finish(o,12300)
+}
+fn tr_tri(o,n) {
+    t = o[1] at = o[3]*6
+    set2(t,at,n) set2(t,at+2,n+1) set2(t,at+4,n+2)
+    o[3] += 1
+}
+# The Sky Weir lies across the valley below the south edge. Its arches
+# have open centres. The two lips throw water down the outside piers.
+fn tr_arch(o,s,x,z) {
+    for j in 0 .. 8 {
+        a = j*64-256
+        ax = x+hg_sin(s,a)*1820/16384
+        ay = hg_sin(s,a+256)*1720/16384-730
+        bx = x+hg_sin(s,a+64)*1820/16384
+        by = hg_sin(s,a+320)*1720/16384-730
+        k = 74+j%2
+        n = sk_face(o,k,sk_point(ax,ay,z),sk_point(bx,by,z))
+        sk_vertex(o,sk_point(bx,1530,z),k)
+        sk_vertex(o,sk_point(ax,1530,z),k)
+        rp_pair(o,n)
+        n = sk_face(o,73,sk_point(ax,ay,z),sk_point(ax,ay,z-640))
+        sk_quad(o,n,sk_point(bx,by,z-640),sk_point(bx,by,z))
+    }
+}
+fn tr_spill(o,x,z) {
+    for j in 0 .. 4 {
+        a = x-436+j*218
+        k = 58+j%3
+        n = sk_face(o,k,sk_point(a,1620,z),sk_point(a+218,1620,z))
+        sk_quad(o,n,sk_point(a+218,1100,z+461),sk_point(a,1100,z+461))
+        n = sk_face(o,k+1,sk_point(a,1100,z+461),sk_point(a+218,1100,z+461))
+        sk_quad(o,n,sk_point(a+250,-4400,z+590),sk_point(a-32,-4400,z+590))
+    }
+}
+fn tr_weir(s) {
+    o = sk_mesh()
+    z = -10200
+    for j in 0 .. 5 { tr_arch(o,s,(j-2)*4400,z) }
+    for j in 0 .. 6 {
+        x = j*4400-11000
+        pa_block(o,74,sk_point(x-380,-4310,z-670),sk_point(x+380,1550,z+12))
+        pa_flat(o,74,sk_point(x-380,-4310,z+12),sk_point(x+380,1540,z+12))
+        pa_block(o,75,sk_point(x-566,880,z-682),sk_point(x+566,1560,z+81))
+        pa_flat(o,76,sk_point(x-566,880,z+81),sk_point(x+566,1560,z+81))
+        if j == 1 or j == 4 {
+            tr_spill(o,x,z+99)
+        } else {
+            p = sk_point(x,1600,z-240)
+            tr_tier(o,s,p,sk_point(568,465,740000+960))
+            tr_tier(o,s,p,sk_point(606,80,720000+1420))
+            tr_tier(o,s,p,sk_point(85,0,680000+344))
+        }
+    }
+    pa_flat(o,78,sk_point(-11400,1530,z+16),sk_point(11400,1660,z+16))
+    pa_block(o,76,sk_point(-11400,1530,z-667),sk_point(11400,1660,z+16))
+    return sk_finish(o,18200)
+}
+# Lower rim of the courtyard. The gold band turns the corner with
+# the lawns. The rear rail is interrupted by the moon gate.
+fn tr_edge(o,a,b,k) {
+    n = sk_face(o,k,a,b)
+    sk_quad(o,n,sk_point(b[0],b[1]-138,b[2]),sk_point(a[0],a[1]-138,a[2]))
+    n = sk_face(o,74,sk_point(a[0],a[1]-138,a[2]),sk_point(b[0],b[1]-138,b[2]))
+    sk_quad(o,n,sk_point(b[0],b[1]-1200,b[2]),sk_point(a[0],a[1]-1200,a[2]))
+}
+fn tr_skirt(s) {
+    o = sk_mesh()
+    for j in 0 .. 3 {
+        x = -9000 w = -5000
+        if j == 1 { x = -5000 w = 5000 }
+        if j == 2 { x = 5000 w = 9000 }
+        tr_edge(o,sk_point(x,mo_lawn(x),-5000),sk_point(w,mo_lawn(w),-5000),41)
+    }
+    for k in 0 .. 2 {
+        h = k*2-1
+        tr_edge(o,sk_point(h*9000,1000,-5000),sk_point(h*9000,1000,4560),41)
+        tr_edge(o,sk_point(h*5000,0,4560),sk_point(h*9000,1000,4560),41)
+    }
+    return sk_finish(o,11000)
+}
+
+# Twin approach markings on the slopes. A brief downhill run followed
+# by a long leap and an early wingbeat reaches the top chime directly.
+fn tr_arrow(side,x,z,y) {
+    return sk_point(side*x,mo_lawn(x)+y,1800+z)
+}
+fn tr_chevron(o,side,u,k) {
+    for i in 0 .. 2 {
+        d = i*2-1
+        n = sk_face(o,k,tr_arrow(side,u,0,25),tr_arrow(side,u+215,320*d,25))
+        sk_quad(o,n,tr_arrow(side,u+379,320*d,25),tr_arrow(side,u+164,0,25))
+    }
+}
+fn tr_jump(o,side) {
+    x = 8180
+    for i in 0 .. 2 {
+        k = 45
+        if i { k = 41 }
+        h = 510-i*68
+        y = 10-i*5
+        n = sk_face(o,k,tr_arrow(side,x-935+i*77,0,y),tr_arrow(side,x-440,h,y))
+        sk_quad(o,n,tr_arrow(side,x+544,h,y),tr_arrow(side,x+544,-h,y))
+        n = sk_face(o,k,tr_arrow(side,x-935+i*77,0,y),tr_arrow(side,x+544,-h,y))
+        sk_triangle(o,n,tr_arrow(side,x-440,-h,y),k)
+    }
+    for i in 0 .. 3 { tr_chevron(o,side,7630+321*i,41) }
+}

@@ -1,0 +1,39 @@
+876edf12486f897c5a7bbbdd1fc4e9d4afc7ab3218bd9722b89b25318e189ee2  Sunskip-64.iso
+24ea17dd2613d00dd967f614dde46f8e23b4efb06625094abddfcc2b27070f62  Sunskip-64.iso
+4f03491735455673cbcc0b5172984e5e441936e628d2ca9cf8b863ab7ea50dad  Sunskip-64.iso
+pooled W+E 898 frames 900 ticks 15.017164 s 59.79824 FPS
+  active 898 9.36 8.78 13.341 18.088 47.137
+  receipt gaps 895 16.703 16.662 17.882 22.328 49.208
+  receipt gaps above 25ms 4
+PASS orbit
+Wed Dec 30 19:53:54 UTC 2026
+pooled W+E 899 frames 900 ticks 15.014623 s 59.87496 FPS
+  active 899 9.76 9.14 13.366 18.449 29.001
+  receipt gaps 896 16.686 16.656 18.007 22.62 41.596
+  receipt gaps above 25ms 6
+PASS orbit
+Wed Dec 30 19:54:21 UTC 2026
+pooled W+E 899 frames 900 ticks 15.028541 s 59.81951 FPS
+  active 899 10.252 9.164 14.799 22.22 42.997
+  receipt gaps 896 16.686 16.659 18.206 23.405 45.066
+  receipt gaps above 25ms 7
+PASS orbit
+Wed Dec 30 19:54:47 UTC 2026
+pooled W+E 906 frames 906 ticks 15.117077 s 59.93222 FPS
+  active 906 10.632 9.856 16.84 20.892 28.486
+  receipt gaps 903 16.678 16.66 18.957 22.361 29.595
+  receipt gaps above 25ms 2
+PASS orbit
+Wed Dec 30 19:55:13 UTC 2026
+pooled W+E 906 frames 906 ticks 15.102445 s 59.99029 FPS
+  active 906 10.401 9.868 15.054 19.474 31.736
+  receipt gaps 903 16.651 16.651 18.702 21.386 31.947
+  receipt gaps above 25ms 6
+PASS orbit
+Wed Dec 30 19:55:40 UTC 2026
+pooled W+E 900 frames 900 ticks 15.010534 s 59.95789 FPS
+  active 900 9.088 8.514 11.866 18.268 28.785
+  receipt gaps 897 16.666 16.656 17.938 20.362 29.827
+  receipt gaps above 25ms 3
+PASS orbit
+Wed Dec 30 19:56:06 UTC 2026

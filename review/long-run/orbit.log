@@ -1,0 +1,44 @@
+image fb7f4895bcf8acb065acf481da337b25fbde6aac93b56dc8915d1ff6f4d9f202 desktop 1280x800
+capture launcher
+capture start
+capture title
+ok ret {'mask': 128, 'frame': 63, 'stage': 4, 'mode': 1, 'x': 0, 'y': 0, 'z': -2500, 'orbit': 0, 'zoom': 0, 'clears': 0, 'floor': 7, 'air': 1, 'last': 7, 'gems': 0, 'falls': 0, 'tick': 1, 'vx': 0, 'vz': 0, 'home': 7, 'vy': 0, 'chain': 0, 'beat': 0, 'surge': 0, 'eggs': 0, 'nest': 0, 'hatch': 0, 'nova': 0, 'takeoff': 0, 'pitch': 0, 'pan': 0, 'tilt': 0, 'peek': 0, 'yaw': 0, 'angle': -29, 'glint': 0, 'prism': 0, 'carry': 0, 'seals': 0, 'leg': 0, 'timer': 0, 'news': 0, 'atlas': 0, 'bells': 0, 'tx': 0, 'tz': -2000, 'gx': 2000, 'gz': -2000}
+ok start {'mask': 0, 'frame': 65, 'stage': 4, 'mode': 1, 'x': 0, 'y': 0, 'z': -2500, 'orbit': 0, 'zoom': 0, 'clears': 0, 'floor': 7, 'air': 1, 'last': 7, 'gems': 0, 'falls': 0, 'tick': 3, 'vx': 0, 'vz': 0, 'home': 7, 'vy': 0, 'chain': 0, 'beat': 0, 'surge': 0, 'eggs': 0, 'nest': 0, 'hatch': 0, 'nova': 0, 'takeoff': 0, 'pitch': 0, 'pan': 0, 'tilt': 0, 'peek': 0, 'yaw': 0, 'angle': -29, 'glint': 0, 'prism': 0, 'carry': 0, 'seals': 0, 'leg': 0, 'timer': 0, 'news': 0, 'atlas': 0, 'bells': 0, 'tx': 0, 'tz': -2000, 'gx': 2000, 'gz': -2000}
+capture hub
+timing court-native-0 115 415 53 353 seconds 5.009129 frames/s 59.89 ticks/s 59.89
+timing court-native-1 445 745 383 683 seconds 5.013538 frames/s 59.84 ticks/s 59.84
+timing court-native-2 775 1075 713 1013 seconds 5.011297 frames/s 59.86 ticks/s 59.86
+timing court-native-3 1105 1405 1043 1343 seconds 5.011624 frames/s 59.86 ticks/s 59.86
+timing court-native-4 1435 1735 1373 1673 seconds 5.009543 frames/s 59.89 ticks/s 59.89
+timing court-native-5 1765 2065 1703 2003 seconds 5.009853 frames/s 59.88 ticks/s 59.88
+timing court-native-6 2095 2395 2033 2333 seconds 5.006802 frames/s 59.92 ticks/s 59.92
+timing court-native-7 2425 2725 2363 2663 seconds 5.012931 frames/s 59.85 ticks/s 59.85
+timing court-native-8 2755 3055 2693 2993 seconds 5.010928 frames/s 59.87 ticks/s 59.87
+timing court-native-9 3085 3385 3023 3323 seconds 5.008798 frames/s 59.89 ticks/s 59.89
+timing court-native-10 3415 3715 3353 3653 seconds 5.012567 frames/s 59.85 ticks/s 59.85
+timing court-native-11 3745 4045 3683 3983 seconds 5.011387 frames/s 59.86 ticks/s 59.86
+timing court-native-12 4075 4375 4013 4313 seconds 5.010992 frames/s 59.87 ticks/s 59.87
+timing court-native-13 4405 4705 4343 4643 seconds 5.015923 frames/s 59.81 ticks/s 59.81
+timing court-native-14 4735 5035 4673 4973 seconds 5.007549 frames/s 59.91 ticks/s 59.91
+timing court-native-15 5065 5365 5003 5303 seconds 5.009612 frames/s 59.88 ticks/s 59.88
+timing court-native-16 5395 5695 5333 5633 seconds 5.000877 frames/s 59.99 ticks/s 59.99
+timing court-native-17 5725 6025 5663 5963 seconds 5.010234 frames/s 59.88 ticks/s 59.88
+timing court-native-18 6055 6355 5993 6293 seconds 5.009495 frames/s 59.89 ticks/s 59.89
+timing court-native-19 6385 6685 6323 6623 seconds 5.008650 frames/s 59.90 ticks/s 59.90
+timing court-native-20 6715 7015 6653 6953 seconds 5.012610 frames/s 59.85 ticks/s 59.85
+timing court-native-21 7045 7345 6983 7283 seconds 5.011071 frames/s 59.87 ticks/s 59.87
+timing court-native-22 7375 7675 7313 7613 seconds 5.010987 frames/s 59.87 ticks/s 59.87
+timing court-native-23 7705 8005 7643 7943 seconds 5.012033 frames/s 59.86 ticks/s 59.86
+timing court-native-24 8035 8335 7973 8273 seconds 5.010309 frames/s 59.88 ticks/s 59.88
+timing court-native-25 8365 8665 8303 8603 seconds 5.009890 frames/s 59.88 ticks/s 59.88
+timing court-native-26 8695 8995 8633 8933 seconds 5.011116 frames/s 59.87 ticks/s 59.87
+timing court-native-27 9025 9325 8963 9263 seconds 5.009867 frames/s 59.88 ticks/s 59.88
+timing court-native-28 9355 9655 9293 9593 seconds 5.010140 frames/s 59.88 ticks/s 59.88
+timing court-native-29 9685 9985 9623 9923 seconds 5.011293 frames/s 59.86 ticks/s 59.86
+timing court-native-30 10015 10315 9953 10253 seconds 5.012611 frames/s 59.85 ticks/s 59.85
+timing court-native-31 10345 10645 10283 10583 seconds 5.011463 frames/s 59.86 ticks/s 59.86
+timing court-native-32 10675 10975 10613 10913 seconds 5.009236 frames/s 59.89 ticks/s 59.89
+timing court-native-33 11005 11305 10943 11243 seconds 5.010234 frames/s 59.88 ticks/s 59.88
+timing court-native-34 11335 11635 11273 11573 seconds 5.012761 frames/s 59.85 ticks/s 59.85
+timing court-native-35 11665 11965 11603 11903 seconds 5.009712 frames/s 59.88 ticks/s 59.88
+PASS orbit

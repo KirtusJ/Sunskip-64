@@ -1,4 +1,4 @@
-Image SHA256 26dc2c8cbc5cf65bfb3ce7f1d8786b708352d30bd7f683f060db1bc0b6889464
+Image SHA256 fb7f4895bcf8acb065acf481da337b25fbde6aac93b56dc8915d1ff6f4d9f202
 PASS BOOTX64.EFI, PE32+, machine 0x8664, EFI application
-PASS Sunskip EH02, 1018478 bytes, 198362 instructions using GNU objdump in x86-64 mode
-EH02 SHA256 84300c20176bd1e3ed998c9c835578108e56c7dd1bd95996aee56ddef510d255
+PASS Sunskip EH02, 1056964 bytes, 205790 instructions using GNU objdump in x86-64 mode
+EH02 SHA256 b66c4934da9bc6be0e22ed1dce196a47db873142d937bc7a06117eb9730e2b1a
