@@ -1,0 +1,450 @@
+[
+  {
+    "leased": true,
+    "stale": 0,
+    "seed": 1271,
+    "ms": 0,
+    "key_ms": 403.2,
+    "release_into_outage": 100.53,
+    "release_discards": 0,
+    "ack_ms": 120.7,
+    "held_ticks": 22,
+    "periods": [
+      [
+        122,
+        143
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1706,
+    "z_last": -1664,
+    "common": 316,
+    "verified": 319
+  },
+  {
+    "leased": true,
+    "stale": 0,
+    "seed": 1604,
+    "ms": 0,
+    "key_ms": 406.6,
+    "release_into_outage": 100.72,
+    "release_discards": 0,
+    "ack_ms": 105.0,
+    "held_ticks": 24,
+    "periods": [
+      [
+        121,
+        144
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1630,
+    "z_last": -1588,
+    "common": 315,
+    "verified": 318
+  },
+  {
+    "leased": true,
+    "stale": 0,
+    "seed": 322,
+    "ms": 0,
+    "key_ms": 403.0,
+    "release_into_outage": 103.57,
+    "release_discards": 0,
+    "ack_ms": 99.7,
+    "held_ticks": 24,
+    "periods": [
+      [
+        118,
+        141
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1630,
+    "z_last": -1588,
+    "common": 316,
+    "verified": 321
+  },
+  {
+    "leased": true,
+    "stale": 0,
+    "seed": 641,
+    "ms": 0,
+    "key_ms": 403.4,
+    "release_into_outage": 117.82,
+    "release_discards": 0,
+    "ack_ms": 132.4,
+    "held_ticks": 24,
+    "periods": [
+      [
+        121,
+        144
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1630,
+    "z_last": -1588,
+    "common": 319,
+    "verified": 325
+  },
+  {
+    "leased": true,
+    "stale": 0,
+    "seed": 955,
+    "ms": 0,
+    "key_ms": 405.2,
+    "release_into_outage": 120.91,
+    "release_discards": 0,
+    "ack_ms": 156.5,
+    "held_ticks": 26,
+    "periods": [
+      [
+        121,
+        146
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1554,
+    "z_last": -1512,
+    "common": 317,
+    "verified": 323
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 1271,
+    "ms": 1200,
+    "key_ms": 419.3,
+    "release_into_outage": 130.53,
+    "release_discards": 3,
+    "ack_ms": 1510.5,
+    "held_ticks": 27,
+    "periods": [
+      [
+        123,
+        149
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1516,
+    "z_last": -1474,
+    "common": 318,
+    "verified": 322
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 1604,
+    "ms": 1200,
+    "key_ms": 402.1,
+    "release_into_outage": 97.2,
+    "release_discards": 3,
+    "ack_ms": 1529.1,
+    "held_ticks": 27,
+    "periods": [
+      [
+        120,
+        146
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1516,
+    "z_last": -1474,
+    "common": 317,
+    "verified": 321
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 322,
+    "ms": 1200,
+    "key_ms": 404.5,
+    "release_into_outage": 107.94,
+    "release_discards": 3,
+    "ack_ms": 1517.6,
+    "held_ticks": 30,
+    "periods": [
+      [
+        119,
+        148
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1402,
+    "z_last": -1360,
+    "common": 316,
+    "verified": 321
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 641,
+    "ms": 1200,
+    "key_ms": 417.4,
+    "release_into_outage": 141.75,
+    "release_discards": 3,
+    "ack_ms": 1515.2,
+    "held_ticks": 28,
+    "periods": [
+      [
+        121,
+        148
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1478,
+    "z_last": -1436,
+    "common": 315,
+    "verified": 321
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 955,
+    "ms": 1200,
+    "key_ms": 403.5,
+    "release_into_outage": 109.34,
+    "release_discards": 3,
+    "ack_ms": 1521.7,
+    "held_ticks": 29,
+    "periods": [
+      [
+        120,
+        148
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1440,
+    "z_last": -1398,
+    "common": 317,
+    "verified": 321
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 1271,
+    "ms": 350,
+    "key_ms": 403.3,
+    "release_into_outage": 106.97,
+    "release_discards": 1,
+    "ack_ms": 654.9,
+    "held_ticks": 28,
+    "periods": [
+      [
+        122,
+        149
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1478,
+    "z_last": -1436,
+    "common": 319,
+    "verified": 322
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 1604,
+    "ms": 350,
+    "key_ms": 405.4,
+    "release_into_outage": 87.52,
+    "release_discards": 2,
+    "ack_ms": 711.4,
+    "held_ticks": 27,
+    "periods": [
+      [
+        120,
+        146
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1516,
+    "z_last": -1474,
+    "common": 313,
+    "verified": 318
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 322,
+    "ms": 350,
+    "key_ms": 418.4,
+    "release_into_outage": 130.66,
+    "release_discards": 1,
+    "ack_ms": 661.2,
+    "held_ticks": 30,
+    "periods": [
+      [
+        119,
+        148
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1402,
+    "z_last": -1360,
+    "common": 320,
+    "verified": 325
+  },
+  {
+    "leased": true,
+    "stale": 0,
+    "seed": 641,
+    "ms": 350,
+    "key_ms": 408.7,
+    "release_into_outage": 133.81,
+    "release_discards": 1,
+    "ack_ms": 297.1,
+    "held_ticks": 30,
+    "periods": [
+      [
+        120,
+        148
+      ],
+      [
+        155,
+        155
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1390,
+    "z_last": -1390,
+    "common": 315,
+    "verified": 320
+  },
+  {
+    "leased": true,
+    "stale": 0,
+    "seed": 955,
+    "ms": 350,
+    "key_ms": 414.7,
+    "release_into_outage": 143.04,
+    "release_discards": 1,
+    "ack_ms": 310.4,
+    "held_ticks": 29,
+    "periods": [
+      [
+        122,
+        149
+      ],
+      [
+        157,
+        157
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1428,
+    "z_last": -1428,
+    "common": 317,
+    "verified": 323
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 1271,
+    "ms": 950,
+    "key_ms": 405.9,
+    "release_into_outage": 105.05,
+    "release_discards": 3,
+    "ack_ms": 1495.0,
+    "held_ticks": 28,
+    "periods": [
+      [
+        122,
+        149
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1478,
+    "z_last": -1436,
+    "common": 316,
+    "verified": 319
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 1604,
+    "ms": 950,
+    "key_ms": 403.1,
+    "release_into_outage": 93.53,
+    "release_discards": 3,
+    "ack_ms": 1519.3,
+    "held_ticks": 28,
+    "periods": [
+      [
+        121,
+        148
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1478,
+    "z_last": -1436,
+    "common": 315,
+    "verified": 319
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 322,
+    "ms": 950,
+    "key_ms": 405.1,
+    "release_into_outage": 127.65,
+    "release_discards": 3,
+    "ack_ms": 1508.4,
+    "held_ticks": 30,
+    "periods": [
+      [
+        120,
+        149
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1402,
+    "z_last": -1360,
+    "common": 316,
+    "verified": 322
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 641,
+    "ms": 950,
+    "key_ms": 426.8,
+    "release_into_outage": 126.58,
+    "release_discards": 3,
+    "ack_ms": 1515.0,
+    "held_ticks": 30,
+    "periods": [
+      [
+        119,
+        148
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1402,
+    "z_last": -1360,
+    "common": 316,
+    "verified": 321
+  },
+  {
+    "leased": true,
+    "stale": 1,
+    "seed": 955,
+    "ms": 950,
+    "key_ms": 402.9,
+    "release_into_outage": 107.06,
+    "release_discards": 3,
+    "ack_ms": 1528.7,
+    "held_ticks": 29,
+    "periods": [
+      [
+        120,
+        148
+      ]
+    ],
+    "z_start": -2500,
+    "z_first_neutral": -1440,
+    "z_last": -1398,
+    "common": 316,
+    "verified": 320
+  }
+]

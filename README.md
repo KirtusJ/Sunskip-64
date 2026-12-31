@@ -6,6 +6,15 @@ A little golden canary, a palace above the clouds and four paintings you can jum
 
 [Palace catalogue](CATALOGUE.md) · [Publication review](review/publication/README.md) · [Illustrated guide](Play.html) · [Movement notes](tests/MOTION.md) · [Measured results](review/Review.md)
 
+## Choose how to play
+
+| Edition | Start from the repository root | What runs |
+| --- | --- | --- |
+| [Palace](#take-off) · original | `sh Play.sh` or `Play.cmd` | One player in Tailorbird OS through QEMU |
+| [Palace Duet](multiplayer/README.md) · two players | `sh multiplayer/Play.sh` | One Linux host and two WebGL 2 browsers sharing a campaign |
+
+For Duet, create a room in the first window and enter the six-character code in the second. [Watch both Firefox windows](multiplayer/review/Firefox.mp4) · [Try the network lab](multiplayer/TESTING.md)
+
 ## Take off
 
 1. Clone this repository or extract the entire [source ZIP](https://github.com/KirtusJ/Sunskip-64/archive/refs/heads/main.zip) to a writable folder. Install QEMU for x86-64 and Python 3.9 or newer. The matching [UEFI firmware](firmware/README.txt) is included.
@@ -15,7 +24,7 @@ A little golden canary, a palace above the clouds and four paintings you can jum
 
 Tailorbird receives a private Ethernet address. The launcher gives it no Internet route. The game uses the local disk. **F** in Sun Court replaces one manual save. **L** at the title restores it. You can close and reopen the game inside the guest. Closing QEMU discards the entire session, including the save. Postmarks, bells and companions last until you close the game.
 
-Open **Play.html** locally in a browser for the field guide. The HTML pages and movies work offline. The game itself runs in Tailorbird OS.
+Open **Play.html** locally in a browser for the field guide. The HTML pages and movies work offline. The original Palace game runs in Tailorbird OS. Palace Duet uses its own browser client and server.
 
 ## From the orchard to the bell
 

@@ -1,0 +1,272 @@
+[
+  {
+    "profile": "delay",
+    "seats": [
+      {
+        "seed": 8610,
+        "observed": 4204,
+        "ack_behind": 9,
+        "first_behind": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "wrong_mask": 6,
+        "first_different": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "seed": 8611,
+        "observed": 4204,
+        "ack_behind": 8,
+        "first_behind": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "wrong_mask": 0,
+        "first_different": []
+      }
+    ],
+    "verified": 4211,
+    "total": 3,
+    "mode": 1,
+    "stage": 0,
+    "falls": 47
+  },
+  {
+    "profile": "distant",
+    "seats": [
+      {
+        "seed": 8610,
+        "observed": 4204,
+        "ack_behind": 4204,
+        "first_behind": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "wrong_mask": 3049,
+        "first_different": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "seed": 8611,
+        "observed": 4204,
+        "ack_behind": 4204,
+        "first_behind": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "wrong_mask": 3170,
+        "first_different": [
+          190,
+          191,
+          192,
+          193,
+          194
+        ]
+      }
+    ],
+    "verified": 4264,
+    "total": 0,
+    "mode": 1,
+    "stage": 3,
+    "falls": 0
+  },
+  {
+    "profile": "fixed",
+    "seats": [
+      {
+        "seed": 8610,
+        "observed": 4204,
+        "ack_behind": 60,
+        "first_behind": [
+          1,
+          2,
+          3,
+          40,
+          41
+        ],
+        "wrong_mask": 25,
+        "first_different": [
+          1,
+          2,
+          3,
+          40,
+          41
+        ]
+      },
+      {
+        "seed": 8611,
+        "observed": 4204,
+        "ack_behind": 51,
+        "first_behind": [
+          1,
+          2,
+          3,
+          346,
+          357
+        ],
+        "wrong_mask": 13,
+        "first_different": [
+          374,
+          375,
+          383,
+          384,
+          520
+        ]
+      }
+    ],
+    "verified": 4208,
+    "total": 2,
+    "mode": 1,
+    "stage": 0,
+    "falls": 48
+  },
+  {
+    "profile": "loopback",
+    "seats": [
+      {
+        "seed": 8610,
+        "observed": 4204,
+        "ack_behind": 0,
+        "first_behind": [],
+        "wrong_mask": 0,
+        "first_different": []
+      },
+      {
+        "seed": 8611,
+        "observed": 4204,
+        "ack_behind": 0,
+        "first_behind": [],
+        "wrong_mask": 0,
+        "first_different": []
+      }
+    ],
+    "verified": 4205,
+    "total": 40,
+    "mode": 4,
+    "stage": 4,
+    "falls": 0
+  },
+  {
+    "profile": "lossy",
+    "seats": [
+      {
+        "seed": 8610,
+        "observed": 4204,
+        "ack_behind": 1573,
+        "first_behind": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "wrong_mask": 681,
+        "first_different": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "seed": 8611,
+        "observed": 4204,
+        "ack_behind": 1636,
+        "first_behind": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "wrong_mask": 654,
+        "first_different": [
+          293,
+          336,
+          337,
+          338,
+          339
+        ]
+      }
+    ],
+    "verified": 4210,
+    "total": 1,
+    "mode": 1,
+    "stage": 0,
+    "falls": 62
+  },
+  {
+    "profile": "variable",
+    "seats": [
+      {
+        "seed": 8610,
+        "observed": 4204,
+        "ack_behind": 187,
+        "first_behind": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "wrong_mask": 51,
+        "first_different": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "seed": 8611,
+        "observed": 4204,
+        "ack_behind": 149,
+        "first_behind": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "wrong_mask": 26,
+        "first_different": [
+          221,
+          833,
+          856,
+          931,
+          988
+        ]
+      }
+    ],
+    "verified": 4211,
+    "total": 2,
+    "mode": 1,
+    "stage": 0,
+    "falls": 50
+  }
+]

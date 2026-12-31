@@ -1,0 +1,628 @@
+use mesh,concert
+
+# The Sun Court. All of the paintings are modelled in shallow relief.
+# Gold, moonstone, midnight tile, garnet, leaf, tide, glacier, ember, cloud.
+# Rows are indexed in groups of eight from darkest to lightest.
+data PAL_COLOURS =
+    62 30 42  a2 47 30  d9 74 28  f5 9d 29  ff c2 33  ff dc 53  ff ee 8d  ff fd ce
+    5a 46 75  82 69 94  a9 91 a5  d2 af a8  ea c5 a5  f2 d5 af  ff e6 c4  ff f4 d5
+    18 1c 43  24 2e 65  38 47 88  42 61 b5  50 7b d8  5a 99 f9  8e c7 ff  bd f4 ff
+    60 16 58  a4 1d 58  cb 28 53  f1 3c 4d  ff 63 6b  ff 91 9d  ff c7 be  ff e5 ce
+    11 41 47  09 65 5d  0c 88 62  3e b6 51  76 d7 41  a7 eb 45  d4 f6 69  ee ff a4
+    08 42 77  0a 66 9f  12 97 d5  12 b5 dd  22 db ea  75 f5 f3  bc ff f3  ee ff fd
+    31 18 69  48 28 86  5a 46 c1  7c 6e e5  a2 93 fe  cd bc ff  f4 e3 ff  ff ff ff
+    38 16 46  68 21 54  9b 26 45  d0 32 38  f7 51 35  ff 78 31  ff aa 41  ff d0 64
+    18 2a 51  22 48 79  4d 74 97  76 96 b8  95 b0 d3  ad cc f1  ca e4 ff  ec f6 ff
+
+fn pal_ink() {
+    b = bytes(512)
+    for i in 0 .. len(PAL_COLOURS)/3 {
+        b[4*i+2] = PAL_COLOURS[3*i]
+        b[4*i+1] = PAL_COLOURS[3*i+1]
+        b[4*i] = PAL_COLOURS[3*i+2]
+    }
+    return b
+}
+
+# On each canvas the last three digits are Y down, the preceding digits X.
+# (100,80) is the centre. Layers towards the viewer are nearer than z=4260.
+fn pa_xy(g,k) {
+    return sk_point(g[1]+(k/1000-100)*10,1845-(k%1000)*10,g[2])
+}
+fn pa_edge(g,c,u,v) { return sk_face(g[0],c,pa_xy(g,u),pa_xy(g,v)) }
+fn pa_tip(g,n,p) {
+    o = g[0]
+    sk_triangle(o,n,pa_xy(g,p),(signed(o[0][n*9+6],8)+126)/2)
+}
+fn pa_end(g,n,u,v) { sk_quad(g[0],n,pa_xy(g,u),pa_xy(g,v)) }
+fn pa_rect(g,c,a,b) {
+    n = pa_edge(g,c,a,b/1000*1000+a%1000)
+    pa_end(g,n,b,a/1000*1000+b%1000)
+}
+fn pa_disc(g,c,p,r) {
+    a = r*1000
+    b = r*707/1000
+    for j in 0 .. 4 {
+        u = 1-2*(j&1) v = 1-(j&2)
+        n = pa_edge(g,c,p,p+a*u)
+        pa_end(g,n,p+1000*b*u+b*v,p+r*v)
+    }
+}
+fn pa_star(g,c,p,r) {
+    for j in 0 .. 2 {
+        h = (2*j-1)*r
+        pa_tip(g,pa_edge(g,c,p-1000*(r/4),p+1000*(r/4)),p+h)
+        pa_tip(g,pa_edge(g,c,p-r/4,p+r/4),p+1000*h)
+    }
+}
+# Aerie Pass, with the switchback and a golden kick stripe.
+fn pa_pass(g) {
+    pa_rect(g,21,0,200040)
+    pa_rect(g,22,40,200071)
+    pa_rect(g,23,71,200160)
+    g[2] -= 12
+    pa_disc(g,6,152037,28)
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,20,92,51011),132092)
+    pa_tip(g,pa_edge(g,18,51011,79092),132092)
+    pa_tip(g,pa_edge(g,71,31043,51011),84044)
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,34,61099,125043),181099)
+    pa_tip(g,pa_edge(g,33,125043,135099),181099)
+    pa_tip(g,pa_edge(g,71,109057,125043),140059)
+    g[2] -= 12
+    pa_rect(g,42,93,200160)
+    pa_rect(g,44,98,200103)
+    pa_rect(g,45,101117,178120)
+    g[2] -= 12
+    pa_rect(g,32,76,70160)
+    pa_rect(g,36,65,75076)
+    pa_rect(g,4,12076,16160)
+    pa_rect(g,4,50076,54160)
+    pa_rect(g,33,144092,200160)
+    pa_rect(g,37,138083,200092)
+    g[2] -= 12
+    pa_rect(g,44,60076,67129)
+    pa_rect(g,47,63100,65134)
+    pa_tip(g,pa_edge(g,35,160,118114),200160)
+    g[2] -= 12
+    pa_star(g,55,103081,13)
+    pa_star(g,55,120072,7)
+    for i in 0 .. 4 { pa_pine(g,19+i*18,36+(i*17)%33) }
+    pa_pine(g,172,41)
+    pa_pine(g,188,65)
+}
+fn pa_pine(g,x,h) {
+    p = x*1000
+    pa_tip(g,pa_edge(g,16,p-10000+160,p+160-h),p+10000+160)
+    g[2] -= 10
+    pa_tip(g,pa_edge(g,17,p-7000+138,p+138-h),p+7000+138)
+    g[2] += 10
+}
+fn pa_fjord(g) {
+    pa_rect(g,48,0,200040)
+    pa_rect(g,49,40,200066)
+    pa_rect(g,50,66,200080)
+    pa_rect(g,51,80,200160)
+    g[2] -= 12
+    pa_end(g,pa_edge(g,43,22,54047),54062,63)
+    pa_end(g,pa_edge(g,44,54047,147000),147020,54062)
+    pa_end(g,pa_edge(g,43,147020,200015),200043,54062)
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,45,62,54054),54062)
+    pa_tip(g,pa_edge(g,45,54054,147020),54062)
+    pa_disc(g,47,162032,19)
+    for i in 0 .. 13 {
+        p = (9+i*11)*1000+6+(i*23)%38
+        pa_star(g,55,p,4+i%3)
+    }
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,21,115,28049),29115)
+    pa_tip(g,pa_edge(g,19,28049,81115),29115)
+    pa_tip(g,pa_edge(g,21,89115,173055),169107)
+    pa_tip(g,pa_edge(g,19,173055,200113),169107)
+    g[2] -= 10
+    pa_tip(g,pa_edge(g,22,126099,135048),161099)
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,46,21093,97020),103106)
+    pa_tip(g,pa_edge(g,20,97020,157106),103106)
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,22,51099,97020),89099)
+    pa_tip(g,pa_edge(g,53,103106,97020),123076)
+    g[2] -= 12
+    pa_rect(g,41,102,200160)
+    g[2] -= 12
+    pa_end(g,pa_edge(g,55,62054,97020),83062,75055)
+    pa_tip(g,pa_edge(g,55,81046,97020),98061)
+    pa_tip(g,pa_edge(g,23,97020,120053),106047)
+    pa_end(g,pa_edge(g,42,57102,139102),193160,109160)
+    g[2] -= 10
+    pa_tip(g,pa_edge(g,45,98,91098),70108)
+    g[2] -= 12
+    pa_rect(g,46,49116,105118)
+    pa_rect(g,45,85129,126132)
+    pa_rect(g,45,53142,97146)
+    pa_rect(g,47,125109,165111)
+    g[2] -= 10
+    pa_end(g,pa_edge(g,22,82,66109),40160,160)
+    pa_end(g,pa_edge(g,19,138125,200086),200160,134160)
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,47,82,66109),109)
+    pa_tip(g,pa_edge(g,23,138125,200086),200103)
+    g[2] -= 12
+    pa_pine(g,19,76) pa_pine(g,37,47) pa_pine(g,177,43)
+    g[2] -= 12
+    pa_pine(g,161,24) pa_pine(g,189,62)
+    pa_star(g,55,91092,9)
+    pa_star(g,55,136139,7)
+}
+
+# Ember Spire. A river of molten light beneath a broken rim.
+fn pa_aurora(g) {
+    pa_rect(g,16,0,200041)
+    pa_rect(g,49,41,200072)
+    pa_rect(g,51,72,200160)
+    g[2] -= 12
+    pa_end(g,pa_edge(g,41,12,76031),133002,88060)
+    pa_tip(g,pa_edge(g,34,6,88047),67036)
+    pa_end(g,pa_edge(g,45,76031,128000),137000,76036)
+    pa_end(g,pa_edge(g,43,6,76031),76036,15)
+    g[2] -= 12
+    pa_disc(g,46,164034,22)
+    pa_star(g,7,145038,8)
+    pa_star(g,55,23047,7)
+    pa_star(g,55,124024,5)
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,48,111,43035),107111)
+    pa_tip(g,pa_edge(g,53,22072,43035),74072)
+    pa_tip(g,pa_edge(g,48,83114,125044),200114)
+    pa_tip(g,pa_edge(g,54,107073,125044),156073)
+    pa_rect(g,17,104,200160)
+    g[2] -= 12
+    pa_end(g,pa_edge(g,45,78065,92065),166086,139095)
+    g[2] -= 12
+    pa_end(g,pa_edge(g,44,139086,166086),90116,67121)
+    g[2] -= 12
+    pa_end(g,pa_edge(g,46,11110,48099),200149,200160)
+    pa_tip(g,pa_edge(g,45,11110,200160),90160)
+    g[2] -= 12
+    pa_end(g,pa_edge(g,50,30111,270106),200155,200160)
+    pa_star(g,7,114128,14)
+    pa_star(g,7,88120,8)
+    pa_pine(g,176,39)
+    pa_pine(g,190,60)
+}
+fn pa_flat(o,c,a,b) {
+    n = sk_face(o,c,a,sk_point(b[0],a[1],b[2]))
+    sk_quad(o,n,b,sk_point(a[0],b[1],a[2]))
+}
+fn pa_block(o,c,a,b) {
+    pa_flat(o,c,a,sk_point(b[0],b[1],a[2]))
+    pa_edges(o,c,a,b)
+}
+fn pa_edges(o,c,a,b) {
+    x = a[0] y = a[1] z = a[2]
+    u = b[0] v = b[1] w = b[2]
+    pa_flat(o,c-1,a,sk_point(x,v,w))
+    pa_flat(o,c-2,sk_point(u,y,z),b)
+    n = sk_face(o,c+1,sk_point(x,v,z),sk_point(u,v,z))
+    sk_quad(o,n,b,sk_point(x,v,w))
+}
+fn pa_mitre(x,p,i) {
+    a = 1-2*(((i+1)/2)&1)
+    b = 1-2*((i/2)&1)
+    return sk_point(x+(1000+p[0])*a,1045+(800+p[0])*b,p[1])
+}
+fn pa_rail(o,x,a,b) {
+    for i in 0 .. 4 {
+        c = a[2]
+        if i == 1 { c -= 1 }
+        if i == 2 { c -= 2 }
+        if i == 3 { c += 1 }
+        n = sk_face(o,c,pa_mitre(x,a,i),pa_mitre(x,a,i+1))
+        sk_quad(o,n,pa_mitre(x,b,i+1),pa_mitre(x,b,i))
+    }
+}
+fn pa_jewel(o,c,p,r) {
+    x = p[0] y = p[1] z = p[2]
+    a = sk_point(x-r,y,z)
+    b = sk_point(x,y+r,z)
+    d = sk_point(x+r,y,z)
+    e = sk_point(x,y-r,z)
+    m = sk_point(x,y,z-r/2)
+    sk_triangle(o,sk_face(o,c+1,a,b),m,c+1)
+    sk_triangle(o,sk_face(o,c,b,d),m,c)
+    sk_triangle(o,sk_face(o,c-1,d,e),m,c-1)
+    sk_triangle(o,sk_face(o,c-2,e,a),m,c-2)
+}
+# The relief is authored back to front. Reverse only its index stream
+# before validation. The nearest layer can reject the distant fill.
+fn pa_nearest(o) {
+    n = o[3]*6
+    t = bytes(n)
+    for j in 0 .. n/12 {
+        k = 12*j
+        paste(t,n-k-12,o[1][k:k+12])
+    }
+    o[1] = t
+    return o
+}
+fn pa_canvas(stage) {
+    o = sk_mesh()
+    g = list(3)
+    g[0] = o g[1] = (stage-1)*3200 g[2] = 4290
+    if stage == 0 { pa_pass(g) }
+    if stage == 1 { pa_fjord(g) }
+    if stage == 2 { pa_aurora(g) }
+    if stage == 3 { g[1] = 0 pa_night(g) }
+    x = g[1]
+    pa_edges(o,18,sk_point(x-1151,94,4330),sk_point(x+1151,1996,4440))
+    pa_rail(o,x,sk_point(-32,4110,3),sk_point(-32,4330,0))
+    pa_rail(o,x,sk_point(-32,4110,4),sk_point(4,4080,0))
+    pa_rail(o,x,sk_point(4,4080,18),sk_point(31,4080,0))
+    pa_rail(o,x,sk_point(31,4080,5),sk_point(74,4030,0))
+    pa_rail(o,x,sk_point(74,4030,6),sk_point(114,4030,0))
+    pa_rail(o,x,sk_point(114,4030,4),sk_point(151,4080,0))
+    pa_rail(o,x,sk_point(151,4080,2),sk_point(151,4330,0))
+    for j in 0 .. 4 {
+        p = pa_mitre(x,sk_point(76,4015,0),j)
+        pa_jewel(o,5,p,128)
+        p[2] -= 64
+        if stage == 3 { pa_jewel(o,45,p,71) }
+        else { pa_jewel(o,28,p,71) }
+    }
+    return pa_nearest(o)
+}
+
+# Medallions are independent of the canvases so a cleared run can be
+# reflected on the gallery wall without rebuilding the geometry.
+fn pal_badge(s,stage,locked) {
+    o = sk_mesh()
+    g = list(3)
+    g[0] = o g[1] = (stage-1)*3200 g[2] = 3970
+    pa_disc(g,0,100149,31)
+    g[2] -= 12
+    pa_disc(g,5,100149,28)
+    g[2] -= 12
+    if locked == 1 {
+        pa_disc(g,25,100149,24)
+        g[2] -= 12
+        pa_disc(g,7,100143,10)
+        g[2] -= 12
+        pa_disc(g,25,100143,6)
+        g[2] -= 12
+        pa_rect(g,4,87145,113161)
+        g[2] -= 12
+        pa_rect(g,7,87145,113148)
+        pa_rect(g,0,98150,102157)
+    } else if locked == 0 {
+        pa_disc(g,41,100149,24)
+        g[2] -= 12
+        pa_tip(g,pa_edge(g,7,92135,92163),114149)
+    } else {
+        pa_disc(g,33,100149,24)
+        g[2] -= 12
+        pa_end(g,pa_edge(g,7,83149,88144),100156,95161)
+        pa_end(g,pa_edge(g,7,95161,90156),111135,116140)
+    }
+    return sk_finish(pa_nearest(o),6600)
+}
+
+
+fn pa_sunpt(s,p,a,r) {
+    return sk_point(p[0]+r*hg_sin(s,a)/16384,p[1]+r*hg_sin(s,a+256)/16384,p[2])
+}
+# A dial with eight cardinal points surrounded by smaller ticks.
+fn pa_sun(s,o,p,r) {
+    for i in 0 .. 16 {
+        a = i*64
+        k = 5
+        if i & 1 { k = 4 }
+        n = sk_face(o,k,pa_sunpt(s,p,a-27,r*3/5),pa_sunpt(s,p,a+27,r*3/5))
+        sk_triangle(o,n,pa_sunpt(s,p,a,r-(i&1)*r/5),k)
+        n = sk_face(o,3,p,pa_sunpt(s,p,a,r*3/5))
+        sk_triangle(o,n,pa_sunpt(s,p,a+64,r*3/5),3)
+    }
+    p[2] -= 16
+    for i in 0 .. 8 {
+        a = i*128
+        n = sk_face(o,7,p,pa_sunpt(s,p,a,r/2))
+        sk_quad(o,n,pa_sunpt(s,p,a+64,r/2),pa_sunpt(s,p,a+128,r/2))
+    }
+}
+fn pa_spot(s,p,i,r) {
+    a = (i%12)*1024/12
+    return sk_point(p[0]+r*hg_sin(s,a)/16384,p[1],p[2]-r*hg_sin(s,a+256)/16384)
+}
+fn pa_profile(r,u,h,c) {
+    q = list(4) q[0] = r q[1] = u q[2] = h q[3] = c
+    return q
+}
+# A 12-facet lathe. The cursor advances by the height of each course.
+fn pa_turn(s,o,p,q) {
+    b = sk_point(p[0],p[1]+q[2],p[2])
+    for i in 0 .. 12 {
+        k = q[3]
+        if i < 6 { k -= 1 }
+        if i >= 2 and i <= 7 { k -= 1 }
+        if i > 8 and i < 11 { k += 1 }
+        n = sk_face(o,k,pa_spot(s,p,i,q[0]),pa_spot(s,p,i+1,q[0]))
+        # The lathed bodies are solid. Their far faces never need the
+        # second, inward winding used for cloth and exposed decorations.
+        sk_vertex(o,pa_spot(s,b,i+1,q[1]),k)
+        sk_vertex(o,pa_spot(s,b,i,q[1]),k)
+        t = o[1] j = 6*o[3]
+        set2(t,j,n) set2(t,j+2,n+2) set2(t,j+4,n+1)
+        set2(t,j+6,n) set2(t,j+8,n+3) set2(t,j+10,n+2)
+        o[3] += 2
+    }
+    p[1] = b[1]
+}
+fn pa_cap(s,o,p,r) {
+    for i in 0 .. 12 {
+        n = sk_face(o,6,p,pa_spot(s,p,i,r))
+        sk_triangle(o,n,pa_spot(s,p,i+1,r),6)
+    }
+}
+fn pa_pennant(o,x,y,z) {
+    # A brass pole and two folds of swallowtail cloth.
+    pa_block(o,4,sk_point(x-19,y,z-19),sk_point(x+19,y+731,z+19))
+    pa_jewel(o,5,sk_point(x,y+748,z-25),85)
+    n = sk_face(o,27,sk_point(x+20,y+670,z),sk_point(x+360,y+595,z-148))
+    sk_quad(o,n,sk_point(x+360,y+262,z-148),sk_point(x+20,y+345,z))
+    n = sk_face(o,25,sk_point(x+360,y+595,z-148),sk_point(x+360,y+262,z-148))
+    sk_triangle(o,n,sk_point(x+900,y+655,z-58),25)
+    n = sk_face(o,26,sk_point(x+360,y+440,z-148),sk_point(x+360,y+262,z-148))
+    sk_triangle(o,n,sk_point(x+890,y+332,z-58),26)
+    pa_jewel(o,6,sk_point(x+183,y+463,z-155),105)
+}
+fn pa_banner(s,o,x) {
+    # Scarlet silk over a square limestone pier.
+    pa_block(o,12,sk_point(x-316,0,4030),sk_point(x+316,233,4490))
+    pa_block(o,14,sk_point(x-287,233,4050),sk_point(x+287,313,4460))
+    pa_block(o,13,sk_point(x-253,313,4110),sk_point(x+253,2390,4540))
+    pa_block(o,11,sk_point(x-323,2200,4030),sk_point(x+323,2320,4590))
+    pa_block(o,14,sk_point(x-375,2320,3980),sk_point(x+375,2420,4620))
+    pa_block(o,13,sk_point(x-290,2420,4080),sk_point(x+290,2980,4640))
+    pa_block(o,4,sk_point(x-305,2980,4060),sk_point(x+305,3060,4650))
+    pa_block(o,14,sk_point(x-237,3060,4140),sk_point(x+237,3170,4600))
+    pa_block(o,4,sk_point(x-295,2050,3990),sk_point(x+295,2120,4110))
+    pa_jewel(o,5,sk_point(x,2670,4060),220)
+    pa_jewel(o,44,sk_point(x,2670,3950),124)
+    for i in 0 .. 3 {
+        z = 4010-i*15
+        w = 215-i*26
+        y = 710+i*25
+        c = 25
+        if i == 1 { c = 5 }
+        if i == 2 { c = 26 }
+        pa_flat(o,c,sk_point(x-w,y,z),sk_point(x+w,2050,z))
+        n = sk_face(o,c,sk_point(x-w,y,z),sk_point(x+w,y,z))
+        sk_triangle(o,n,sk_point(x,y-182,z),c)
+    }
+    pa_sun(s,o,sk_point(x,1660,3940),156)
+    for k in 0 .. 3 { pa_jewel(o,5,sk_point(x,855+k*192,3930),58) }
+}
+
+fn pa_wall(s) {
+    o = sk_mesh()
+    # Build windows around the painted frames. Their deep inner returns
+    # close the sight line from either side, including a grazing orbit.
+    pa_edges(o,12,sk_point(-4930,-680,4440),sk_point(4930,2570,5330))
+    pa_flat(o,12,sk_point(-4930,1965,4440),sk_point(4930,2570,4440))
+    pa_flat(o,12,sk_point(-4930,-680,4440),sk_point(4930,142,4440))
+    for i in 0 .. 4 {
+        x = (i*2-3)*1600
+        pa_flat(o,12,sk_point(x-501,127,4440),sk_point(x+501,1980,4440))
+    }
+    pa_block(o,10,sk_point(-4920,-186,4360),sk_point(4920,159,4440))
+    pa_block(o,13,sk_point(-4930,159,4330),sk_point(4930,246,4450))
+    pa_block(o,10,sk_point(-4900,2400,4390),sk_point(4900,2540,4440))
+    pa_block(o,14,sk_point(-4910,2540,4310),sk_point(4910,2650,5380))
+    for j in 0 .. 11 {
+        x = j*880-4400
+        pa_block(o,13,sk_point(x-187,2650,4410),sk_point(x+187,2960,5110))
+        pa_flat(o,14,sk_point(x-215,2960,4370),sk_point(x+215,3010,4370))
+    }
+    for j in 0 .. 3 {
+        x = (j-1)*3200
+        pa_block(o,18,sk_point(x-1165,1980,4330),sk_point(x+1165,2270,4440))
+        pa_block(o,4,sk_point(x-1190,2250,4280),sk_point(x+1190,2310,4440))
+        for k in 0 .. 2 {
+            d = 2*k-1
+            for i in 0 .. 3 {
+                pa_jewel(o,5,sk_point(x+d*(550+204*i),2130,4300),64)
+            }
+        }
+        pa_jewel(o,5,sk_point(x,2260,4350),437)
+        pa_jewel(o,18,sk_point(x,2260,4160),344)
+        pa_sun(s,o,sk_point(x,2260,3990),246)
+    }
+    pa_banner(s,o,-1600)
+    pa_banner(s,o,1600)
+    return sk_finish(pa_nearest(o),8350)
+}
+fn pal_new(s) {
+    a = list(9)
+    for i in 0 .. 3 { a[i] = sk_finish(pa_canvas(i),7400) }
+    a[3] = pa_wall(s)
+    a[4] = pa_import(0,1)
+    a[7] = pa_import(1,1)
+    a[8] = pa_import(2,1)
+    return a
+}
+fn pa_import(i,wide) {
+    b = concert(i,wide)
+    if host(5,"helio_validate",b) != 1 { stop("Invalid Concert mesh") }
+    return b
+}
+
+fn pa_night(g) {
+    pa_rect(g,16,0,200160)
+    g[2] -= 12
+    pa_disc(g,6,100065,56)
+    g[2] -= 12
+    pa_disc(g,7,100065,52)
+    g[2] -= 12
+    pa_disc(g,16,117054,51)
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,53,18053,22056),81005)
+    pa_tip(g,pa_edge(g,45,117099,123104),183035)
+    pa_tip(g,pa_edge(g,54,153077,158081),197030)
+    pa_star(g,55,19053,10)
+    pa_star(g,55,120102,9)
+    pa_star(g,55,155079,7)
+    pa_star(g,6,109056,23)
+    for i in 0 .. 27 {
+        p = (8+i*7)*1000+9+(29*i+11*i*i)%73
+        pa_star(g,44+i%4,p,4+i%2)
+    }
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,50,160,73),92160)
+    pa_tip(g,pa_edge(g,50,82160,200093),200160)
+    g[2] -= 10
+    pa_tip(g,pa_edge(g,50,68096,119160),35160)
+    g[2] -= 12
+    pa_tip(g,pa_edge(g,52,73,67138),103)
+    pa_tip(g,pa_edge(g,52,109160,200093),200129)
+    g[2] -= 10
+    pa_rect(g,48,132,200160)
+    g[2] -= 12
+    pa_rect(g,53,56141,149143)
+    pa_rect(g,51,41148,114150)
+    pa_rect(g,53,106154,164156)
+    g[2] -= 10
+    pa_tip(g,pa_edge(g,17,110,68160),160)
+    pa_tip(g,pa_edge(g,17,120160,200122),200160)
+    g[2] -= 12
+    pa_star(g,47,150132,7)
+    pa_star(g,47,51149,5)
+}
+fn pa_reverse(o) {
+    for i in 0 .. o[2] {
+        a = i*9
+        set2(o[0],a,-signed(get2(o[0],a),16))
+        set2(o[0],a+4,-signed(get2(o[0],a+4),16))
+    }
+    return sk_finish(o,7200)
+}
+fn pa_spire(s,o,x) {
+    p = sk_point(x,0,4400)
+    pa_turn(s,o,p,pa_profile(337,337,146,19))
+    pa_turn(s,o,p,pa_profile(337,221,128,5))
+    pa_turn(s,o,p,pa_profile(221,142,1140,51))
+    pa_turn(s,o,p,pa_profile(142,221,116,4))
+    pa_turn(s,o,p,pa_profile(221,260,80,20))
+    pa_turn(s,o,p,pa_profile(260,230,47,6))
+    for i in 0 .. 3 { pa_jewel(o,44,sk_point(x,538+i*293,4160),85) }
+    pa_cap(s,o,p,230)
+    p[1] += 114
+    pa_cap(s,o,p,7)
+    pa_turn(s,o,p,pa_profile(7,188,349,43))
+    pa_turn(s,o,p,pa_profile(188,7,349,46))
+    pa_cap(s,o,p,7)
+}
+fn pa_arch(s,o,r,k) {
+    p = sk_point(0,1970,r[2])
+    for i in 0 .. 32 {
+        a = (i-16)*16
+        c = k
+        if k == 18 and i%2 { c = 17 }
+        n = sk_face(o,c,pa_sunpt(s,p,a,r[0]),pa_sunpt(s,p,a,r[1]))
+        sk_quad(o,n,pa_sunpt(s,p,a+16,r[1]),pa_sunpt(s,p,a+16,r[0]))
+    }
+}
+fn pal_moon(s) {
+    a = list(2)
+    a[0] = pa_reverse(pa_canvas(3))
+    o = sk_mesh()
+    pa_flat(o,18,sk_point(-1210,1930,4440),sk_point(1210,2010,4440))
+    pa_edges(o,18,sk_point(-1210,0,4440),sk_point(1210,2000,4540))
+    for i in 0 .. 2 {
+        x = (i*2-1)*1165
+        pa_flat(o,18,sk_point(x-45,0,4440),sk_point(x+45,2000,4440))
+    }
+    pa_block(o,5,sk_point(-1260,0,4040),sk_point(1260,145,4540))
+    pa_arch(s,o,sk_point(0,770,4330),16)
+    pa_arch(s,o,sk_point(770,824,4330),5)
+    pa_arch(s,o,sk_point(824,1140,4330),18)
+    pa_arch(s,o,sk_point(1140,1212,4330),5)
+    pa_arch(s,o,sk_point(1212,1236,4330),7)
+    p = sk_point(0,1970,4270)
+    for i in 0 .. 15 {
+        pa_jewel(o,44+i%2,pa_sunpt(s,p,(i-7)*32,981),82)
+    }
+    for i in 0 .. 2 {
+        x = i*2-1
+        n = sk_face(o,4,sk_point(x*344,3040,4420),sk_point(x*1370,3065,4420))
+        sk_quad(o,n,sk_point(x*1830,2530,4420),sk_point(x*1070,2780,4420))
+        n = sk_face(o,19,sk_point(x*439,3020,4400),sk_point(x*1340,3034,4400))
+        sk_quad(o,n,sk_point(x*1710,2600,4400),sk_point(x*1070,2814,4400))
+        for j in 0 .. 3 {
+            u = x*(1250+j*250)
+            y = 2950-(j*j*102)
+            pa_flat(o,6,sk_point(u-10,2560-j*j*110,4410),sk_point(u+10,y,4410))
+            pa_jewel(o,53,sk_point(u,2560-j*j*110,4390),82)
+        }
+        pa_spire(s,o,x*1610)
+    }
+    pa_jewel(o,5,sk_point(0,2360,4320),407)
+    pa_jewel(o,19,sk_point(0,2360,4160),284)
+    pa_jewel(o,46,sk_point(0,2360,4000),181)
+    pa_jewel(o,5,sk_point(0,3170,4270),243)
+    pa_jewel(o,45,sk_point(0,3170,4140),155)
+    a[1] = pa_reverse(o)
+    return a
+}
+# Play-distance silhouettes. The title retains the fully turned finials.
+# Keep every canvas, floor inlay, seal, collision surface and sight line.
+fn pa_gallery(s) {
+    t = list(4)
+    o = sk_mesh()
+    for i in 0 .. 4 {
+        x = (i*2-3)*1600
+        pa_flat(o,12,sk_point(x-519,0,4440),sk_point(x+519,2530,4440))
+    }
+    pa_flat(o,12,sk_point(-4930,1950,4440),sk_point(4930,2540,4440))
+    pa_block(o,14,sk_point(-4910,2500,4310),sk_point(4910,2650,5380))
+    pa_flat(o,10,sk_point(-4930,0,4320),sk_point(4930,163,4320))
+    pa_flat(o,13,sk_point(-4930,163,4330),sk_point(4930,223,4330))
+    for i in 0 .. 11 {
+        x = i*880-4400
+        pa_block(o,13,sk_point(x-187,2650,4410),sk_point(x+187,3010,5110))
+    }
+    for i in 0 .. 3 {
+        x = (i-1)*3200
+        pa_flat(o,18,sk_point(x-1165,1980,4330),sk_point(x+1165,2270,4330))
+        pa_flat(o,4,sk_point(x-1190,2250,4280),sk_point(x+1190,2310,4280))
+        for k in 0 .. 2 {
+            u = x+(2*k-1)*791
+            pa_jewel(o,5,sk_point(u,2130,4260),76)
+        }
+        pa_jewel(o,5,sk_point(x,2260,4350),437)
+        pa_jewel(o,18,sk_point(x,2260,4160),344)
+        pa_jewel(o,6,sk_point(x,2260,3990),205)
+    }
+    for j in 0 .. 2 {
+        x = (2*j-1)*1600
+        pa_block(o,13,sk_point(x-253,0,4110),sk_point(x+253,3060,4530))
+        pa_block(o,14,sk_point(x-312,0,4050),sk_point(x+312,313,4460))
+        pa_block(o,14,sk_point(x-375,2320,3980),sk_point(x+375,2420,4620))
+        pa_jewel(o,5,sk_point(x,2670,4060),220)
+        pa_jewel(o,44,sk_point(x,2670,3950),124)
+        for i in 0 .. 2 {
+            z = 4010-i*22
+            w = 215-i*27
+            y = 710+i*25
+            k = 5+21*i
+            pa_flat(o,k,sk_point(x-w,y,z),sk_point(x+w,2050,z))
+            n = sk_face(o,k,sk_point(x-w,y,z),sk_point(x+w,y,z))
+            sk_triangle(o,n,sk_point(x,y-182,z),k)
+        }
+        pa_jewel(o,5,sk_point(x,1660,3940),132)
+        pa_jewel(o,6,sk_point(x,1111,3940),72)
+    }
+    t[0] = sk_finish(pa_nearest(o),8350)
+    for i in 0 .. 3 { t[i+1] = pa_import(i,0) }
+    return t
+}

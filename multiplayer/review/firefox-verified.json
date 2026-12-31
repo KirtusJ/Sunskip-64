@@ -1,0 +1,119 @@
+{
+  "sha256": "a4478d18a9c226dfb572e43460109aaead238d43911bab468b3f1c743020c052",
+  "video": {
+    "codec_name": "h264",
+    "width": 1920,
+    "height": 960,
+    "pix_fmt": "yuv420p",
+    "r_frame_rate": "24/1",
+    "avg_frame_rate": "10668/445",
+    "duration": "37.083333",
+    "nb_frames": "889"
+  },
+  "room": "FM7323",
+  "max_pts_gap_ms": 83.333,
+  "native": 1558,
+  "ticks_nonzero_mask": [
+    311,
+    316
+  ],
+  "stages_and_credit": [
+    {
+      "tick": 0,
+      "stage": 3,
+      "bits": 0,
+      "scores": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 384,
+      "stage": 0,
+      "bits": 0,
+      "scores": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 575,
+      "stage": 0,
+      "bits": 2,
+      "scores": [
+        0,
+        1
+      ]
+    },
+    {
+      "tick": 1030,
+      "stage": 3,
+      "bits": 0,
+      "scores": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 1279,
+      "stage": 2,
+      "bits": 0,
+      "scores": [
+        0,
+        0
+      ]
+    },
+    {
+      "tick": 1380,
+      "stage": 2,
+      "bits": 2,
+      "scores": [
+        1,
+        0
+      ]
+    },
+    {
+      "tick": 1482,
+      "stage": 2,
+      "bits": 6,
+      "scores": [
+        2,
+        0
+      ]
+    }
+  ],
+  "links": [
+    {
+      "up": {
+        "ordered_releases": 152,
+        "unreleased": 0,
+        "data_drops": 0,
+        "ack_drops": 0,
+        "retries": 0
+      },
+      "down": {
+        "ordered_releases": 1560,
+        "unreleased": 2,
+        "data_drops": 4,
+        "ack_drops": 4,
+        "retries": 8
+      }
+    },
+    {
+      "up": {
+        "ordered_releases": 153,
+        "unreleased": 0,
+        "data_drops": 1,
+        "ack_drops": 7,
+        "retries": 8
+      },
+      "down": {
+        "ordered_releases": 1558,
+        "unreleased": 4,
+        "data_drops": 29,
+        "ack_drops": 29,
+        "retries": 64
+      }
+    }
+  ]
+}

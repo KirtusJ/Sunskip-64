@@ -1,0 +1,61 @@
+use motion
+
+# SUNKEEP1 is a fixed 32-byte court checkpoint. It contains no pointers,
+# path names, level geometry, or live player pose. Recreate the court
+# from the current game on load. This check detects incidental corruption.
+data KS_CAP = 09 0b 0d 00 07
+# A blank desktop slot arrives as nil. Humboldt comparisons operate
+# on bytes or numbers only, so branch on kind before comparing bytes.
+fn ks_matches(expected,observed) {
+    if kind(expected) == 0 { return kind(observed) == 0 }
+    if kind(expected) != 2 or kind(observed) != 2 { return 0 }
+    return expected == observed
+}
+fn ks_stamp(b) {
+    n = 0
+    for i in 0 .. 28 { n = (n*31 + b[i]) & 0xffffffff }
+    return n
+}
+fn ks_valid(b) {
+    if kind(b) != 2 { return 0 }
+    if len(b) != 32 { return 0 }
+    if b[0:8] != "SUNKEEP1" or get4(b,28) != ks_stamp(b) { return 0 }
+    c = b[8]
+    if c != 0 and c != 1 and c != 3 and c != 4 and c != 5 and c != 7 and c != 23 { return 0 }
+    if b[9] > 2 or b[15] != 0 { return 0 }
+    for i in 0 .. 5 {
+        if b[10+i] > KS_CAP[i] { return 0 }
+        if b[10+i] != 0 and (c & (1 << i)) == 0 { return 0 }
+    }
+    t = get8(b,16)
+    if t < 0 or t > 0xffffffff or get4(b,24) > t { return 0 }
+    return 1
+}
+fn ks_pack(m) {
+    if m[M_STAGE] != 3 or m[M_MODE] != 1 { return nil }
+    if mo_falls(m) < 0 or mo_falls(m) > 0xffffffff { return nil }
+    b = bytes(32)
+    paste(b,0,"SUNKEEP1")
+    b[8] = m[M_CLEAR]
+    b[9] = m[M_ZOOM]
+    for i in 0 .. 5 { b[10+i] = mo_score(m,i) }
+    set8(b,16,mo_time(m))
+    set4(b,24,mo_falls(m))
+    set4(b,28,ks_stamp(b))
+    if not ks_valid(b) { return nil }
+    return b
+}
+fn ks_open(b) {
+    if not ks_valid(b) { return nil }
+    m = mo_new()
+    m[M_CLEAR] = b[8]
+    m[M_ZOOM] = b[9]
+    for i in 0 .. 5 {
+        m[M_SCORES][i] = b[10+i]
+        m[M_BANK] += b[10+i]
+    }
+    m[M_CLOCK] = get8(b,16)
+    m[M_LOST] = get4(b,24)
+    m[M_MODE] = 1
+    return m
+}

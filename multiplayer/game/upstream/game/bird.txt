@@ -1,0 +1,397 @@
+# Sunskip 64. Articulated canary and faceted sky crystal.
+# The models share one hand-tinted capture. Its eleven bands turn
+# Heliograph's view-space normal y channel into a stepped light ramp.
+# Recompute the light ramp when the camera pitch changes. Clockwise
+# projected triangles give the solid skin. The narrow contours are the
+# opposite faces of a larger shell, tested by the same depth buffer.
+use scene
+
+data SB_RAMP =
+    b6 47 12  d8 65 0d  eb 89 12  fb b4 10  ff d9 24  ff e7 39  ff f1 64  ff fa af
+    9e 29 14  cb 43 08  dc 63 02  ee 80 04  ff a7 0b  ff c8 1c  ff e0 36  ff ee 84
+    d3 6b 2a  e8 90 3b  fe bf 53  ff e4 82  ff ee 9d  ff f4 bb  ff fc cd  ff ff ea
+    31 1c 35  22 19 34  16 16 32  0a 12 2b  0f 18 35  14 20 3f  22 35 5b  43 5c 7d
+    cf fa ff  ee ff ff  ff ff ff  ff ff ff  ff ff ff  ff ff ff  ff ff ff  ff ff ff
+    70 17 29  91 24 22  b8 31 1d  dd 41 13  f7 5b 15  ff 75 1f  ff 99 36  ff cd 5c
+    d4 39 35  e7 40 3c  f4 52 3a  f7 57 38  ff 65 41  ff 77 53  ff 83 5a  ff 99 68
+    37 1d 32  37 1d 32  37 1d 32  37 1d 32  37 1d 32  37 1d 32  37 1d 32  37 1d 32
+    10 43 c6  13 6e f4  00 a0 ea  04 c4 fa  00 e2 ef  31 fb ff  99 ff ff  ee ff ff
+    03 37 55  00 55 72  00 65 85  05 88 9d  0b a4 ab  15 d7 c9  32 e7 da  98 f9 e5
+    15 2b 54  15 2b 54  15 2b 54  15 2b 54  15 2b 54  15 2b 54  15 2b 54  15 2b 54
+fn sb_capture(cp) {
+    p = bytes(65536)
+    for v in 0 .. 128 {
+        normal = (v*2-126)*16384/cp
+        j = (normal+121)/22
+        if j < 0 { j = 0 }
+        if j > 10 { j = 10 }
+        shade = 4+(normal+110-j*22)*4/7
+        if shade < 0 { shade = 0 }
+        if shade > 7 { shade = 7 }
+        k = 3*(j*8+shade)
+        i = 512*v
+        p[i] = SB_RAMP[k+2]
+        p[i+1] = SB_RAMP[k+1]
+        p[i+2] = SB_RAMP[k]
+        n = 4
+        while n < 512 { paste(p,i+n,p[i:i+n]) n *= 2 }
+    }
+    return p
+}
+
+# A point packs three signed 16-bit values into a Humboldt integer.
+fn sb_p(x,y,z) { return x & 65535 | (y & 65535)<<16 | (z & 65535)<<32 }
+fn sb_x(x) { return signed(x & 65535,16) }
+fn sb_y(x) { return signed((x>>16) & 65535,16) }
+fn sb_z(x) { return signed((x>>32) & 65535,16) }
+fn sb_new(s) {
+    b = list(6)
+    b[0] = bytes(2400*9)
+    b[1] = bytes(4400*6)
+    b[2] = 0 b[3] = 0 b[4] = s b[5] = 0
+    return b
+}
+fn sb_join(b) {
+    hd = bytes(12)
+    set4(hd,0,b[2]) set4(hd,4,b[3]) set4(hd,8,640)
+    mesh = join(hd,b[0][0:b[2]*9],b[1][0:b[3]*6])
+    if host(5,"helio_validate",mesh) != 1 { stop("Sunskip model rejected") }
+    return mesh
+}
+fn sb_v(b,point,shade) {
+    i = b[2]*9
+    set4(b[0],i,point)
+    set2(b[0],i+4,point>>32)
+    b[0][i+7] = shade & 255
+    b[2] += 1
+}
+fn sb_tri(b,a,d,e) {
+    p = b[3]*6
+    if b[5] { temp = d d = e e = temp }
+    set2(b[1],p,a) set2(b[1],p+2,d) set2(b[1],p+4,e)
+    b[3] += 1
+}
+fn sb_flat(b,points,tone,level) {
+    i = b[2]
+    for j in 0 .. 3 { sb_v(b,points[j],tone*22-110+level) }
+    sb_tri(b,i,i+1,i+2)
+}
+fn sb_face(p,q,r) {
+    a = list(3)
+    a[0] = p a[1] = q a[2] = r
+    return a
+}
+
+# Distort a latitude ring to taper a plume, cheek, toe or wing.
+fn sb_shape(tone,n,lean,sweep) {
+    return n | tone<<5 | (lean & 255)<<9 | (sweep & 255)<<17
+}
+fn sb_offset(o,r,d,k) {
+    y = sb_y(d)
+    x = sb_x(o) + (sb_x(r)*sb_x(d) + y*signed((k>>9)&255,8))/1024
+    z = sb_z(o) + (sb_z(r)*sb_z(d) + y*signed((k>>17)&255,8))/1024
+    return sb_p(x,sb_y(o)+sb_y(r)*y/1024,z)
+}
+fn sb_dot(b,o,r,k) {
+    s = b[4]
+    n = k & 31
+    lat = (k>>40)*1024/n
+    phi = (k>>32 & 255)*1024/n
+    w = hg_sin(s,lat)
+    y = hg_sin(s,lat+256)/16
+    x = w*hg_sin(s,phi+256)/262144
+    z = w*hg_sin(s,phi)/262144
+    light = (5*y-3*x-3*z)/1024
+    p = sb_offset(o,r,sb_p(x,y,z),k)
+    sb_v(b,p,((k>>5)&15)*22-110+light)
+}
+fn sb_oval(b,o,r,k) {
+    n = k & 31
+    if n > 0 {
+        meshsize = 4
+        if n >= 10 { meshsize = 6 }
+        if n == 16 { meshsize = 10 }
+        k = k-n+meshsize
+        n = meshsize
+    }
+    h = n/2
+    root = b[2]
+    # A single point at either pole removes coincident vertices.
+    sb_dot(b,o,r,k)
+    for j in 1 .. h {
+        for i in 0 .. n { sb_dot(b,o,r,k | i<<32 | j<<40) }
+    }
+    foot = b[2]
+    sb_dot(b,o,r,k | h<<40)
+    for i in 0 .. n {
+        nxt = (i+1)%n
+        sb_tri(b,root,root+1+nxt,root+1+i)
+        sb_tri(b,foot-n+i,foot-n+nxt,foot)
+    }
+    for j in 1 .. h-1 {
+        row = root+1+(j-1)*n
+        for i in 0 .. n {
+            a = row+i
+            d = row+(i+1)%n
+            sb_tri(b,a,d,a+n)
+            sb_tri(b,d,d+n,a+n)
+        }
+    }
+}
+fn sb_ball(b,o,r,tone) { sb_oval(b,o,r,sb_shape(tone,8,0,0)) }
+
+fn sb_body(b) {
+    # Dark aubergine edge and lemon plumage.
+    b[5] = 1
+    sb_oval(b,sb_p(0,197,0),sb_p(183,189,169),sb_shape(7,16,0,0))
+    # Back shells keep the crest legible against high clouds.
+    for i in 0 .. 2 {
+        d = i*2-1
+        sb_oval(b,sb_p(54*d,380,-34),sb_p(37,73,36),sb_shape(7,8,31*d,30))
+    }
+    sb_oval(b,sb_p(0,400,-35),sb_p(44,85,43),sb_shape(7,10,0,31))
+    b[5] = 0
+    sb_oval(b,sb_p(0,197,0),sb_p(170,177,156),sb_shape(0,16,0,0))
+    sb_oval(b,sb_p(0,131,-89),sb_p(119,102,80),sb_shape(2,12,0,0))
+    for i in 0 .. 2 {
+        d = i*2-1
+        sb_oval(b,sb_p(54*d,380,-34),sb_p(28,62,28),sb_shape(1,8,31*d,30))
+        sb_ball(b,sb_p(103*d,221,-122),sb_p(29,15,16),6)
+        sb_oval(b,sb_p(40*d,155,167),sb_p(50,58,85),sb_shape(1,8,20*d,62))
+    }
+    sb_oval(b,sb_p(0,400,-35),sb_p(35,75,34),sb_shape(1,10,0,31))
+    # One lighter upper bill and a separate, darker lower bill.
+    a = sb_p(-59,226,-137) c = sb_p(59,226,-137)
+    u = sb_p(0,266,-150) l = sb_p(0,153,-172)
+    tip = sb_p(0,218,-218)
+    sb_flat(b,sb_face(a,u,tip),5,7)
+    sb_flat(b,sb_face(u,c,tip),5,3)
+    sb_flat(b,sb_face(a,tip,l),5,-5)
+    sb_flat(b,sb_face(tip,c,l),5,-6)
+}
+fn sb_eyes(b) {
+    for i in 0 .. 2 {
+        d = i*2-1
+        sb_oval(b,sb_p(65*d,274,-121),sb_p(31,46,30),sb_shape(3,10,0,14))
+        sb_ball(b,sb_p(65*d-5,292,-142),sb_p(12,14,7),4)
+    }
+}
+fn sb_wings(b) {
+    for i in 0 .. 2 {
+        d = i*2-1
+        b[5] = 1
+        sb_ball(b,sb_p(202*d,212,0),sb_p(102,50,87),7)
+        b[5] = 0
+        sb_ball(b,sb_p(194*d,212,0),sb_p(78,42,80),1)
+        sb_ball(b,sb_p(238*d,212,31),sb_p(71,29,40),0)
+        sb_ball(b,sb_p(236*d,218,-31),sb_p(55,28,38),0)
+    }
+}
+fn sb_feet(b) {
+    for i in 0 .. 2 {
+        d = i*2-1
+        b[5] = 1
+        sb_ball(b,sb_p(65*d,32,-49),sb_p(55,32,82),7)
+        b[5] = 0
+        sb_ball(b,sb_p(65*d,25,-49),sb_p(44,25,69),5)
+    }
+}
+
+fn sb_shape_ring(s,i,r,y) {
+    return sb_p(hg_sin(s,i*128+256)*r/16384,y,hg_sin(s,i*128)*r/16384)
+}
+data SB_SHINE = 05 09 0d 02 0e 08 03 0a
+fn sb_cut(b,i,r,m) {
+    s = b[4]
+    p = sb_shape_ring(s,i,r,22)
+    q = sb_shape_ring(s,i+1,r,22)
+    u = sb_shape_ring(s,i,r*7/10,r*7/10)
+    v = sb_shape_ring(s,i+1,r*7/10,r*7/10)
+    k = SB_SHINE[i]-7
+    sb_flat(b,sb_face(u,v,p),m,k)
+    sb_flat(b,sb_face(v,q,p),m,k)
+    sb_flat(b,sb_face(sb_p(0,r*13/10,0),v,u),m,6)
+    sb_flat(b,sb_face(p,q,sb_p(0,-r*16/10,0)),m,-k)
+}
+
+# A small six-pointed spark orbits the gem. Four faces meet at each tip.
+# The signed axis permutes the same square footprint without changing
+# handedness, then the outer shell reverses its winding for the blue rim.
+fn sb_axis(axis,u,v,w) {
+    x = u y = v z = w
+    if axis == 1 { x = v y = w z = u }
+    if axis == 2 { x = w y = u z = v }
+    return sb_p(116+x,115+y,-8+z)
+}
+fn sb_ray(b,j,step,edge) {
+    axis = j/2
+    d = j%2*2-1
+    e = 4+step+edge*5
+    h = 10+step*4+edge*10
+    if axis == 1 { h += 5+step*2 }
+    b[5] = (d == 1) ^ edge
+    ink = 4+6*edge
+    u = sb_axis(axis,-e,e,d*e)
+    v = sb_axis(axis,e,e,d*e)
+    w = sb_axis(axis,e,-e,d*e)
+    x = sb_axis(axis,-e,-e,d*e)
+    p = sb_axis(axis,0,0,d*h)
+    sb_flat(b,sb_face(u,v,p),ink,0)
+    sb_flat(b,sb_face(v,w,p),ink,0)
+    sb_flat(b,sb_face(w,x,p),ink,0)
+    sb_flat(b,sb_face(x,u,p),ink,0)
+}
+fn sb_spark(b,step) {
+    for j in 0 .. 6 { sb_ray(b,j,step,0) }
+}
+fn sb_gem(s,a) {
+    b = sb_new(s)
+    b[5] = 1
+    for i in 0 .. 8 {
+        p = sb_shape_ring(s,i,107,22) q = sb_shape_ring(s,i+1,107,22)
+        sb_flat(b,sb_face(sb_p(0,155,0),q,p),10,0)
+        sb_flat(b,sb_face(p,q,sb_p(0,-171,0)),10,0)
+    }
+    b[5] = 0
+    for i in 0 .. 8 { sb_cut(b,i,92,8) }
+    a[10] = 12+9*b[2]
+    a[11] = list(9)
+    base = b[2] count_ = b[3]
+    for i in 0 .. 9 {
+        b[2] = base b[3] = count_
+        sb_spark(b,i)
+        a[11][i] = join(b[0][9*base:9*b[2]])
+    }
+    return sb_join(b)
+}
+
+# Cache each animation at construction. The camera sees actual rotation
+# about the wing roots, toe lift on the stride, and a short blink.
+fn sb_hinge(data_,sn,cs) {
+    p = join(data_)
+    for i in 0 .. len(p)/9 {
+        at = i*9
+        x = signed(get2(p,at),16)
+        d = 1
+        if x < 0 { d = -1 }
+        x = x*d-129
+        y = signed(get2(p,at+2),16)-212
+        set2(p,at,d*(129+(x*cs-y*sn)/16384))
+        set2(p,at+2,212+(x*sn+y*cs)/16384)
+    }
+    return p
+}
+fn sb_stride(raw,swing) {
+    p = join(raw)
+    for i in 0 .. len(p)/9 {
+        at = i*9
+        d = 1
+        if signed(get2(p,at),16) < 0 { d = -1 }
+        k = d*swing
+        set2(p,at+4,get2(p,at+4)+k)
+        if k > 0 { set2(p,at+2,get2(p,at+2)+k*3/4) }
+    }
+    return p
+}
+fn sb_blink(raw) {
+    p = join(raw)
+    for i in 0 .. len(p)/9 {
+        at = i*9
+        y = signed(get2(p,at+2),16)-274
+        set2(p,at+2,274+y/8)
+        p[at+7] = (3*22-110) & 255
+    }
+    return p
+}
+fn sb_keyframes(s,a,wing,foot) {
+    ws = list(17)
+    fs = list(9)
+    for i in 0 .. 17 {
+        angle = -202+i*22
+        ws[i] = sb_hinge(wing,hg_sin(s,angle),hg_sin(s,angle+256))
+    }
+    for i in 0 .. 9 { fs[i] = sb_stride(foot,(i-4)*11) }
+    a[6] = ws
+    a[7] = fs
+}
+fn bird_open(s) {
+    b = sb_new(s)
+    a = list(14)
+    sb_body(b)
+    a[2] = 12+b[2]*9
+    sb_eyes(b)
+    a[3] = 12+b[2]*9
+    sb_wings(b)
+    a[4] = 12+b[2]*9
+    sb_feet(b)
+    mesh = sb_join(b)
+    a[0] = mesh
+    a[12] = hg_sin(s,171) a[1] = sb_capture(a[12])
+    a[5] = join(mesh[a[2]:a[3]])
+    a[8] = sb_blink(a[5])
+    sb_keyframes(s,a,mesh[a[3]:a[4]],mesh[a[4]:12+9*b[2]])
+    a[9] = sb_gem(s,a)
+    sb_roll(s,a,mesh)
+    return a
+}
+fn sb_roll(s,a,mesh) {
+    # A folded-wing roll, plus the two forward pitches used for flight.
+    # Rotate the actual local mesh around its centre of mass. The palette
+    # encodes art-directed swatches, so the capture coordinates stay fixed.
+    a[13] = list(24)
+    tucked = join(mesh)
+    paste(tucked,a[3],a[6][0])
+    paste(tucked,a[4],a[7][4])
+    for j in 0 .. 24 {
+        q = j*1024/24
+        a[13][j] = sb_angle(tucked,hg_sin(s,q),hg_sin(s,q+256))
+    }
+}
+fn sb_angle(tucked,sn,cs) {
+        posed = join(tucked)
+        for i in 0 .. get4(tucked,0) {
+            off = 14+9*i
+            y = signed(get2(tucked,off),16)-212
+            z = signed(get2(tucked,off+2),16)
+            set2(posed,off,212+(y*cs-z*sn)/16384)
+            set2(posed,off+2,(y*sn+z*cs)/16384)
+        }
+        if host(5,"helio_validate",posed) != 1 { stop("Bad roll keyframe") }
+    return posed
+}
+fn sb_animate(s,a,t) {
+    time = t[1]
+    wing = 1+(time/23)%2
+    stride = 4
+    if t[2] {
+        wing = 9+hg_sin(s,time*49)*7/16384
+    } else if len(t) > 3 and t[3] {
+        stride = 4+hg_sin(s,time*51)*4/16384
+        wing = 3+hg_sin(s,time*51)*2/16384
+    }
+    eyes = a[5]
+    if time%199 >= 192 { eyes = a[8] }
+    paste(a[0],a[2],eyes)
+    paste(a[0],a[3],a[6][wing])
+    paste(a[0],a[4],a[7][stride])
+}
+fn sb_draw(s,a,p,m) {
+    hg_translate(s[9],p[0],p[1],p[2])
+    cp = get4(s[9],40)
+    if cp != a[12] { a[12] = cp paste(a[1],0,sb_capture(cp)) }
+    paste(s[9],128,a[1])
+    if host(5,"helio_draw",s[10],s[9],m) != 1 { stop("Sunskip draw refused") }
+}
+fn bird_draw(s,a,p,t) {
+    model = a[0]
+    if len(t) >= 5 and t[4] != 0 { model = a[13][t[4]%24] }
+    else { sb_animate(s,a,t) }
+    hg_rotate(s,p[3],t[0],p[4])
+    sb_draw(s,a,p,model)
+}
+fn bird_crystal(s,a,p,tick) {
+    flash = 4+4*hg_sin(s,tick*21+256)/16384
+    paste(a[9],a[10],a[11][flash])
+    hg_rotate(s,p[3],tick*10,p[4])
+    sb_draw(s,a,p,a[9])
+}

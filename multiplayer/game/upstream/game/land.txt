@@ -1,0 +1,558 @@
+use sky,mesh,motion
+# A strip of constant matcap swatches. The same geometry takes on new
+# colours as the flight crosses the keys, the mist and the last ridge.
+fn sk_world_ink(stage) {
+    b = bytes(512)
+    set4(b,4,0x9adc54) set4(b,8,0x8cd650) set4(b,12,0x79c644)
+    set4(b,16,0x54ab56) set4(b,20,0x337655) set4(b,24,0x266072)
+    set4(b,28,0xd1f378) set4(b,32,0xffd060) set4(b,36,0xff9752)
+    if stage == 1 {
+        set4(b,4,0x70edbf) set4(b,8,0x5be1be) set4(b,12,0x45d6ae)
+        set4(b,16,0x2caab1) set4(b,20,0x25698a) set4(b,24,0x244573)
+        set4(b,28,0xc6ffca) set4(b,32,0x82eeff) set4(b,36,0x47b3f6)
+    } else if stage == 2 {
+        set4(b,4,0xffb856) set4(b,8,0xffa650) set4(b,12,0xed8945)
+        set4(b,16,0xce5c52) set4(b,20,0x934168) set4(b,24,0x682c60)
+        set4(b,28,0xffe788) set4(b,32,0xffed67) set4(b,36,0xffce48)
+    }
+    set4(b,40,0xa6646b) set4(b,44,0x914e6a) set4(b,48,0x763e63)
+    set4(b,52,0x563562) set4(b,56,0x42325e) set4(b,60,0x302951)
+    set4(b,64,0x242747) set4(b,68,0x27796b) set4(b,72,0x389e60)
+    set4(b,76,0x7fce4c) set4(b,80,0xe8ff88) set4(b,84,0xfffbd7)
+    set4(b,88,0xffe554) set4(b,92,0xff9733) set4(b,96,0xf24848)
+    set4(b,100,0xd33157) set4(b,104,0x8f2853) set4(b,108,0x66ffff)
+    set4(b,112,0x29badd) set4(b,116,0x286caa) set4(b,120,0x046f72)
+    set4(b,124,0x18455b) set4(b,128,0x357761) set4(b,132,0x254957)
+    set4(b,136,0x50665f) set4(b,140,0xd1774b)
+    if stage == 1 {
+        set4(b,4,0xcafffc) set4(b,8,0xb2eafd) set4(b,12,0x8fdbf1)
+        set4(b,16,0x629cd1) set4(b,20,0x547abe) set4(b,24,0x4562a1)
+        set4(b,28,0xf4ffff) set4(b,32,0x5be9f5)
+    }
+    if stage == 2 {
+        set4(b,4,0xe17667) set4(b,8,0xee8559) set4(b,12,0xc75160)
+        set4(b,28,0xffb839) set4(b,32,0xffda19)
+        set4(b,44,0x692755) set4(b,48,0x872452) set4(b,52,0x562549)
+    }
+    if stage == 4 {
+        set4(b,4,0x8571d9) set4(b,8,0x705cc7) set4(b,12,0x5a4b9c)
+        set4(b,16,0x4d3b87) set4(b,20,0x322d70) set4(b,24,0x272655)
+        set4(b,28,0x8cf4fa) set4(b,32,0xffdd55)
+        set4(b,44,0x3f3372) set4(b,48,0x342961) set4(b,52,0x26204d)
+    }
+    set4(b,168,0x69e7ff) set4(b,172,0x48bbf5)
+    set4(b,176,0x9c623d) set4(b,180,0xbd8453)
+    set4(b,188,0x27705a) set4(b,192,0x3b9753) set4(b,196,0x66bf47)
+    set4(b,200,0x92d64b) set4(b,204,0xc4ed77)
+    set4(b,208,0xbe254e) set4(b,212,0xe83b4d) set4(b,216,0xff6253) set4(b,220,0xff9444)
+    set4(b,224,0x1c5366) set4(b,228,0x218384) set4(b,232,0x45ae94)
+    set4(b,236,0x86cff1) set4(b,240,0xbde8ff) set4(b,244,0xf7fffe)
+    set4(b,248,0x302239) set4(b,252,0x58354c) set4(b,256,0x70405b)
+    set4(b,260,0xff4727) set4(b,264,0xff8c23) set4(b,268,0xffd495)
+    set4(b,272,0x207dbb) set4(b,276,0x489ee9) set4(b,280,0x6ff9ff)
+    set4(b,284,0x8582f3) set4(b,288,0xbca7ff) set4(b,292,0xeeebff) set4(b,296,0xfffaff)
+    if stage == 0 {
+        set4(b,300,0xd99371) set4(b,304,0xc27566) set4(b,308,0xab6370)
+        set4(b,312,0x895b79) set4(b,316,0x6b577b) set4(b,320,0x554e81)
+        set4(b,40,0x956461) set4(b,44,0x795767) set4(b,48,0x75536a)
+        set4(b,52,0x4f4771) set4(b,56,0x4b5380)
+        set4(b,188,0x0c615f) set4(b,192,0x168263) set4(b,196,0x59b847)
+    }
+    if stage == 1 {
+        set4(b,40,0x588dd1) set4(b,44,0x547abe) set4(b,48,0x35539d)
+        set4(b,52,0x354181) set4(b,56,0x4554a3)
+    }
+    return b
+}
+# Clip the four turf corners to the rock shelf. Feet can still catch
+# the slight chamfer, leaving a forgiving lip for late takeoffs.
+fn sk_blade(o,p,h,dx) {
+    x = p[0] z = p[2]
+    n = sk_face(o,18,sk_point(x-24,0,z),sk_point(x+24,0,z))
+    sk_triangle(o,n,sk_point(x+dx,h,z+dx/2),18)
+}
+fn sk_bloom(o,p,k) {
+    x = p[0] y = p[1] z = p[2]
+    for i in 0 .. 4 {
+        u = x+(i%2*2-1)*25 v = y+(i/2*2-1)*21
+        n = sk_face(o,k,sk_point(u-28,v,z),sk_point(u,v+31,z))
+        sk_quad(o,n,sk_point(u+28,v,z),sk_point(u,v-31,z))
+    }
+    n = sk_face(o,22,sk_point(x-22,y,z-4),sk_point(x,y+23,z-4))
+    sk_quad(o,n,sk_point(x+22,y,z-4),sk_point(x,y-23,z-4))
+}
+fn sk_plants(o,p,id) {
+    for j in 0 .. 3 {
+        x = (j*391+id*89)%(p[3]*2-180)-p[3]+90
+        z = p[4]-95-j%2*75
+        if j >= 6 { z = 110-p[4] }
+        a = sk_point(x,0,z)
+        sk_blade(o,a,91,55) sk_blade(o,a,76,-56)
+        if (id+j)%3 == 1 {
+            sk_blade(o,a,133,0)
+            ink = 21
+            if j%2 == 0 { ink = 24 }
+            sk_bloom(o,sk_point(x,128,z),ink)
+        }
+    }
+}
+fn sk_flag(o,p) {
+    x = -p[3]*3/5 z = p[4]*7/10
+    n = sk_face(o,16,sk_point(x-17,0,z),sk_point(x+17,0,z))
+    sk_quad(o,n,sk_point(x+17,680,z),sk_point(x-17,680,z))
+    n = sk_face(o,21,sk_point(x-13,600,z),sk_point(x+11,600,z))
+    sk_quad(o,n,sk_point(x+11,668,z),sk_point(x-13,668,z))
+    n = sk_face(o,25,sk_point(x+17,602,z),sk_point(x+17,410,z))
+    sk_triangle(o,n,sk_point(x+334,506,z-4),25)
+    n = sk_face(o,22,sk_point(x+19,602,z-6),sk_point(x+19,565,z-6))
+    sk_triangle(o,n,sk_point(x+334,506,z-10),22)
+}
+fn sk_torus_point(s,r,i) {
+    return sk_point(r*hg_sin(s,i+256)/16384,550+r*hg_sin(s,i)/16384,195)
+}
+fn sk_gate(s,o) {
+    for j in 0 .. 16 {
+        i = j*64
+        n = sk_face(o,22,sk_torus_point(s,451,i),sk_torus_point(s,451,i+64))
+        sk_quad(o,n,sk_torus_point(s,530,i+64),sk_torus_point(s,530,i))
+        n = sk_face(o,23,sk_torus_point(s,530,i),sk_torus_point(s,530,i+64))
+        sk_quad(o,n,sk_torus_point(s,561,i+64),sk_torus_point(s,561,i))
+        n = sk_face(o,21,sk_torus_point(s,428,i),sk_torus_point(s,428,i+64))
+        sk_quad(o,n,sk_torus_point(s,450,i+64),sk_torus_point(s,450,i))
+        if j%4 == 0 {
+            n = sk_face(o,22,sk_torus_point(s,542,i-16),sk_torus_point(s,542,i+16))
+            sk_triangle(o,n,sk_torus_point(s,641,i),22)
+        }
+    }
+}
+# Each island has its own local direction to the next destination.
+# A chevron lies in the surface plane, taking its heading from the map.
+fn sk_bearing(s,p,q) {
+    dx = q[8]-p[8] dz = q[9]-p[9]
+    best = -1000000000 angle = 0
+    for i in 0 .. 32 {
+        h = i*32
+        v = hg_sin(s,h)*dx+hg_sin(s,h+256)*dz
+        if v > best { best = v angle = h }
+    }
+    return angle
+}
+fn sk_ground(s,h,p) {
+    u = hg_sin(s,h) v = hg_sin(s,h+256)
+    return sk_point((v*p[0]+u*p[2])/16384,p[1],(v*p[2]-u*p[0])/16384)
+}
+fn sk_tip(o,s,h,b) {
+    x = b[0] y = b[1] k = b[2]
+    n = sk_face(o,k,sk_ground(s,h,sk_point(-169,y,x)),sk_ground(s,h,sk_point(-169,y,x+90)))
+    sk_quad(o,n,sk_ground(s,h,sk_point(0,y,x+204)),sk_ground(s,h,sk_point(0,y,x+114)))
+    n = sk_face(o,k,sk_ground(s,h,sk_point(0,y,x+114)),sk_ground(s,h,sk_point(0,y,x+204)))
+    sk_quad(o,n,sk_ground(s,h,sk_point(169,y,x+90)),sk_ground(s,h,sk_point(169,y,x)))
+}
+fn sk_path(o,s,h,p) {
+    a = sk_min(p[3],p[4])-305
+    if p[7] == 2 { a += 38 }
+    for i in 0 .. 2 {
+        z = a-i*132
+        sk_tip(o,s,h,sk_point(z-28,18,16))
+        sk_tip(o,s,h,sk_point(z,23,21))
+    }
+}
+# Faceted cones / trunks / lanterns. b is (bottom radius,top radius,height).
+fn sk_flute(o,a,b,k) {
+    for j in 0 .. 8 {
+        n = sk_face(o,k+(j+2)%8/3,sk_petal(a,b,j,0),sk_petal(a,b,j+1,0))
+        sk_quad(o,n,sk_petal(a,b,j+1,1),sk_petal(a,b,j,1))
+    }
+}
+data SK_RAD = 00 47 64 47 00 b9 9c b9
+fn sk_petal(a,b,i,h) {
+    x = signed(SK_RAD[i & 7],8)*b[h]/100
+    z = signed(SK_RAD[(i+2) & 7],8)*b[h]/100
+    return sk_point(a[0]+x,a[1]+b[2]*h,a[2]+z)
+}
+fn sk_padtop(o,s,p) {
+    if p[7] == 2 {
+        # Lacquered red spring and sunburst.
+        sk_flute(o,sk_point(0,0,0),sk_point(506,473,12),52)
+        for j in 0 .. 16 {
+            h = 64*j
+            k = 54-j%2
+            n = sk_face(o,k,sk_ringpt(s,h,475),sk_ringpt(s,h+64,475))
+            sk_triangle(o,n,sk_point(0,6,0),k)
+            k = 22
+            if j%2 { k = 21 }
+            n = sk_face(o,k,sk_ringpt(s,h,250),sk_ringpt(s,h+64,250))
+            u = sk_ringpt(s,h+32,414) u[1] = 17
+            sk_triangle(o,n,u,k)
+        }
+    }
+    if p[7] == 1 {
+        for i in 0 .. 4 {
+            h = i*256
+            x = p[3]-80
+            for j in 0 .. 4 {
+                u = (j-2)*210
+                n = sk_face(o,22,sk_ground(s,h,sk_point(u,14,x)),sk_ground(s,h,sk_point(u+88,14,x)))
+                sk_quad(o,n,sk_ground(s,h,sk_point(u+160,14,x-108)),sk_ground(s,h,sk_point(u+72,14,x-108)))
+            }
+        }
+    }
+}
+fn sk_habitat(o,s,p,b) {
+    if b[1] == 0 and p[7] == 0 and b[0]%2 == 0 { sk_plants(o,p,b[0]) }
+    if p[7] == 3 {
+        for i in 0 .. 6 {
+            x = (i*239)%963-483
+            z = (i*471)%901-445
+            n = sk_face(o,21,sk_point(x-76,9,z-61),sk_point(x+76,9,z+61))
+            sk_triangle(o,n,sk_point(x+72,9,z+33),21)
+        }
+    }
+    sk_padtop(o,s,p)
+    if p[5] != 3 { sk_path(o,s,b[2],p) }
+}
+fn sk_island(s,road,id,stage) {
+    p = road[id]
+    o = sk_mesh()
+    if id >= len(road)-6 { return nt_isle(o,p,id >= len(road)-3) }
+    if p[5] == 4 {
+        rp_slope(o,p)
+        if stage == 0 and (id == 14 or id == 15) { rp_meadow(o,p) }
+        span_ = list(4)
+        span_[0] = sk_finish(o,6000)
+        span_[1] = 0 span_[2] = 0 span_[3] = 0
+        return span_
+    }
+    h = 0
+    dest = mo_dest(p,id)
+    if dest >= 0 and dest < len(road) { h = sk_bearing(s,p,road[dest]) }
+    sk_habitat(o,s,p,sk_point(id,stage,h))
+    sk_marker(o,s,p)
+
+    rp_mass(o,p,id,stage)
+    model = list(5)
+    model[4] = 0
+    if (stage == 0 and id == 12) or (stage == 1 and (id == 14 or id == 15)) {
+        flags = sk_mesh()
+        rp_pennant(flags,p)
+        model[4] = sk_finish(flags,2200)
+    }
+    model[0] = sk_finish(o,4800)
+    model[1] = 0 model[2] = 0 model[3] = 0
+    if p[7] == 0 or p[5] >= 2 {
+        prop = sk_mesh()
+        if p[5] == 2 { sk_flag(prop,p) }
+        else if p[5] == 3 { sk_gate(s,prop) }
+        else {
+            model[2] = p[3]-172 model[3] = p[4]-169
+            if id%2 { model[2] = -model[2] }
+            if id%3 == 1 { model[3] = -model[3] }
+            rp_fir(prop,stage)
+        }
+        model[1] = sk_finish(prop,1800)
+    }
+    return model
+}
+
+fn sk_ringpt(s,i,r) {
+    return sk_point(hg_sin(s,i)*r/16384,5,hg_sin(s,i+256)*r/16384)
+}
+fn sk_marker(o,s,p) {
+    if p[5] == 1 {
+
+        return 0
+    }
+    k = 21
+    if p[5] == 3 { k = 22 }
+    for i in 0 .. 32 {
+        if i%8 >= 2 { continue }
+        j = i*32
+        n = sk_face(o,k,sk_ringpt(s,j,164),sk_ringpt(s,j,197))
+        sk_quad(o,n,sk_ringpt(s,j+32,197),sk_ringpt(s,j+32,164))
+    }
+}
+# Rock faces share a ring of corners. The yellow vertical stripe is
+# a load-bearing wall, full height to the base of the kickable face.
+fn rp_top(o,k,a,b) {
+    n = sk_face(o,k,a,sk_point(a[0],a[1],b[2]))
+    sk_vertex(o,b,k)
+    sk_vertex(o,sk_point(b[0],a[1],a[2]),k)
+    rp_pair(o,n)
+}
+fn rp_pair(o,n) {
+    j = 6*o[3] t = o[1]
+    set2(t,j,n) set2(t,j+2,n+1) set2(t,j+4,n+2)
+    set2(t,j+6,n) set2(t,j+8,n+2) set2(t,j+10,n+3)
+    o[3] += 2
+}
+fn rp_drop(o,k,a,b) {
+    n = sk_face(o,k,a[0],a[1])
+    sk_vertex(o,b[1],k)
+    sk_vertex(o,b[0],k)
+    rp_pair(o,n)
+}
+fn rp_ridge(p,j,y,scale) {
+    x = p[3]*scale/100 z = p[4]*scale/100
+    f = list(2)
+    if j == 0 { f[0] = sk_point(-x,y,-z) f[1] = sk_point(x,y,-z) }
+    if j == 1 { f[0] = sk_point(x,y,-z) f[1] = sk_point(x,y,z) }
+    if j == 2 { f[0] = sk_point(x,y,z) f[1] = sk_point(-x,y,z) }
+    if j == 3 { f[0] = sk_point(-x,y,z) f[1] = sk_point(-x,y,-z) }
+    return f
+}
+fn rp_seam(r,x,y) {
+    a = r[0] b = r[1]
+    return sk_point((a[0]*(100-x)+b[0]*x)*101/10000,y,(a[2]*(100-x)+b[2]*x)*101/10000)
+}
+fn rp_rug(o,p) {
+    w = p[3] d = p[4]
+    k = 1
+    if p[7] == 3 { k = 42 }
+    if p[7] == 1 { k = 44 }
+    for i in 0 .. 3 {
+        for j in 0 .. 3 {
+            a = sk_point(-w+i*2*w/3,0,-d+j*2*d/3)
+            b = sk_point(-w+(i+1)*2*w/3,0,-d+(j+1)*2*d/3)
+            rp_top(o,k+((i+j)&1),a,b)
+        }
+    }
+ }
+fn rp_mass(o,p,id,stage) {
+    rp_rug(o,p)
+    for j in 0 .. 4 {
+        top = rp_ridge(p,j,0,100)
+        cap = rp_ridge(p,j,-85,100)
+        rp_drop(o,7,top,cap)
+        if p[7] == 1 {
+            rp_drop(o,10+j%2,cap,rp_ridge(p,j,-210,91))
+            continue
+        }
+        kick = p[11]
+        level = rp_ridge(p,j,-238,94)
+        if kick > 0 { level = rp_ridge(p,j,-215,100) }
+        rp_drop(o,4+j%2,cap,level)
+        if kick > 0 {
+            rp_drop(o,11+j%2,level,rp_ridge(p,j,-kick,100))
+            rp_kick(o,top,kick)
+            continue
+        }
+        if stage == 4 {
+            base = rp_ridge(p,j,-530,64)
+            rp_drop(o,11+j%2,level,base)
+            n = sk_face(o,13,base[0],base[1])
+            sk_triangle(o,n,sk_point(0,-1010,0),13)
+        } else {
+            # Recurring basalt ribs taper to blue in the mist.
+            mid = rp_ridge(p,j,-835-id%4*95,87)
+            if stage == 0 {
+                rp_spire(o,p,j,level)
+                continue
+            }
+            base = rp_ridge(p,j,-3150,67)
+            rp_drop(o,10+j%3,level,mid)
+            rp_drop(o,13+j%2,mid,base)
+            rp_rib(o,mid,base,j)
+        }
+    }
+}
+fn rp_fir(o,t) {
+    for j in 0 .. 4 {
+        edge = sk_point(98,67,379)
+        n = sk_face(o,11,sk_petal(sk_point(0,0,0),edge,2*j,0),sk_petal(sk_point(0,0,0),edge,2*j+2,0))
+        sk_quad(o,n,sk_petal(sk_point(0,0,0),edge,2*j+2,1),sk_petal(sk_point(0,0,0),edge,2*j,1))
+    }
+    for row in 0 .. 3 {
+        y = 201+row*191
+        for j in 0 .. 5 {
+            k = 47+row%2+j%2
+            if t == 1 { k = 56+row%2+j%2 }
+            if t == 4 { k = 71+row%2+j%2 }
+            edge = sk_point(287-44*row,0,416)
+            org = sk_point(0,y,0)
+            a = sk_petal(org,edge,j*8/5,0)
+            b = sk_petal(org,edge,(j+1)*8/5,0)
+            n = sk_face(o,k,a,b)
+            sk_triangle(o,n,sk_point(0,y+410,0),k)
+            if t == 1 {
+                edge[0] = edge[0]*79/100
+                org[1] += 112
+                a = sk_petal(org,edge,j*8/5,0) b = sk_petal(org,edge,(j+1)*8/5,0)
+                n = sk_face(o,59+j%3,a,b)
+                sk_triangle(o,n,sk_point(0,y+426,0),59+j%3)
+            }
+        }
+    }
+}
+
+fn rp_kick(o,top,kick) {
+            for l in 0 .. 2 {
+                u = 17+58*l
+                n = sk_face(o,22,rp_seam(top,u,-55),rp_seam(top,u+8,-55))
+                sk_quad(o,n,rp_seam(top,u+8,-kick),rp_seam(top,u,-kick))
+            }
+            for i in 0 .. 3 {
+                y = -570-i*390
+                n = sk_face(o,8,rp_seam(top,34,y),rp_seam(top,50,y+180))
+                sk_quad(o,n,rp_seam(top,66,y),rp_seam(top,50,y+36))
+            }
+}
+
+fn rp_rib(o,mid,base,j) {
+            n = sk_face(o,12+j%2,rp_seam(mid,5,mid[0][1]+11),rp_seam(mid,58,mid[0][1]+11))
+            sk_triangle(o,n,rp_seam(base,33,-2320),12+j%2)
+}
+
+fn rp_line(p,j,y,size) {
+    pair = rp_ridge(p,j,y,size)
+    for i in 0 .. 2 {
+        v = pair[i]
+        v[1] += mo_height(p,v[0]+p[0],v[2]+p[2])-p[1]
+    }
+    return pair
+}
+fn rp_slope(o,p) {
+    for j in 0 .. 4 {
+        top = rp_line(p,j,0,100)
+        rim = rp_line(p,j,-100,100)
+        rp_drop(o,7,top,rim)
+        rp_drop(o,10+j%2,rim,rp_line(p,j,-2700,61))
+    }
+    for j in 0 .. 4 {
+        k = 1+j%2
+        lo = -p[3]+p[3]*j/2
+        hi = -p[3]+p[3]*(j+1)/2
+        a = sk_point(lo,0,-p[4]) b = sk_point(lo,0,p[4])
+        d = sk_point(hi,0,-p[4]) e = sk_point(hi,0,p[4])
+        a[1] = (lo*p[13]-p[4]*p[14])/1024
+        b[1] = (lo*p[13]+p[4]*p[14])/1024
+        d[1] = (hi*p[13]-p[4]*p[14])/1024
+        e[1] = (hi*p[13]+p[4]*p[14])/1024
+        n = sk_face(o,k,a,b)
+        sk_vertex(o,e,k)
+        sk_vertex(o,d,k)
+        rp_pair(o,n)
+    }
+}
+
+# Twin swallowtails mark the start of a medal route.
+fn rp_pennant(o,p) {
+    for j in 0 .. 2 {
+        d = 2*j-1 x = d*(p[3]-65) z = p[4]-75
+        n = sk_face(o,16,sk_point(x-19,0,z),sk_point(x+19,0,z))
+        sk_quad(o,n,sk_point(x+19,865,z),sk_point(x-19,865,z))
+        for i in 0 .. 2 {
+            y = 842-i*186
+            n = sk_face(o,22+2*i,sk_point(x,y,z),sk_point(x,y-176,z))
+            sk_triangle(o,n,sk_point(x-d*344,y-78,z-137),22+2*i)
+        }
+    }
+}
+
+# Three roosts hang in the moonlight. A bevel of hot pink points
+# toward the next jump. The outer wings are decoration, not ground.
+fn nt_rim(w,i,y) {
+    t = w*65/100
+    if i == 0 { return sk_point(-t,y,-w) }
+    if i == 1 { return sk_point(t,y,-w) }
+    if i == 2 { return sk_point(w,y,-t) }
+    if i == 3 { return sk_point(w,y,t) }
+    if i == 4 { return sk_point(t,y,w) }
+    if i == 5 { return sk_point(-t,y,w) }
+    if i == 6 { return sk_point(-w,y,t) }
+    return sk_point(-w,y,-t)
+}
+fn nt_band(o,w,u,a) {
+    y = a[0] z = a[1] k = a[2]
+    for i in 0 .. 8 {
+        j = (i+1)%8
+        n = sk_face(o,k+i%2,nt_rim(w,i,y),nt_rim(w,j,y))
+        sk_quad(o,n,nt_rim(u,j,z),nt_rim(u,i,z))
+    }
+}
+fn nt_isle(o,p,high) {
+    w = p[3]
+    edge = 24
+    if high { edge = 27 }
+    nt_band(o,w,w,sk_point(-7,-88,edge))
+    nt_band(o,w,w*6/10,sk_point(-88,-267,13))
+    nt_band(o,w*6/10,18,sk_point(-267,-490,27))
+    nt_band(o,w,w-45,sk_point(0,0,21))
+    nt_band(o,w-45,w-66,sk_point(0,0,25))
+    nt_band(o,w-66,8,sk_point(0,0,14))
+    for i in 0 .. 8 {
+        k = 22
+        if p[7] == 1 { k = 27 }
+        tip = w-95
+        if i%2 { tip = tip/2 }
+        n = sk_face(o,k,nt_rim(tip,i,6),nt_rim(w/5,(i+1)%8,6))
+        sk_triangle(o,n,sk_point(0,6,0),k)
+        n = sk_face(o,k,nt_rim(tip,i,6),nt_rim(w/5,(i+7)%8,6))
+        sk_triangle(o,n,sk_point(0,6,0),k)
+    }
+    z = list(5)
+    z[0] = sk_finish(o,900)
+    for i in 1 .. 5 { z[i] = 0 }
+    return z
+}
+fn nt_egg() {
+    o = sk_mesh()
+    nt_band(o,0,137,sk_point(-204,-148,22))
+    nt_band(o,137,174,sk_point(-148,-55,23))
+    nt_band(o,174,159,sk_point(-55,45,27))
+    nt_band(o,159,98,sk_point(45,164,21))
+    nt_band(o,98,0,sk_point(164,222,21))
+    return sk_finish(o,350)
+}
+
+# Place the footpath on the exact grade of the long green saddle.
+fn rp_lane(p,x,z,h) {
+    return sk_point(x,h+z*p[14]/1024,z)
+}
+fn rp_meadow(o,p) {
+    steps = p[4]/145
+    for i in 0 .. steps {
+        z = (2*i+1-steps)*144
+        x = (i%2*2-1)*84
+        # Flat split slate. Alternate each pair and keep a grass border.
+        ink = 7
+        if i%3 == 1 { ink = 20 }
+        n = sk_face(o,ink,rp_lane(p,x-117,z-96,12),rp_lane(p,x-145,z+73,12))
+        sk_quad(o,n,rp_lane(p,x+99,z+97,12),rp_lane(p,x+144,z-41,12))
+    }
+    for i in 0 .. steps+1 {
+        side = (i%2)*2-1
+        z = (2*i-steps)*119
+        x = side*(p[3]-63-(i*23)%79)
+        a = rp_lane(p,x,z,0)
+        y = a[1]
+        n = sk_face(o,18,sk_point(x-20,y,z),sk_point(x+20,y,z))
+        sk_triangle(o,n,sk_point(x+side*75,y+157,z-18),18)
+        n = sk_face(o,17,sk_point(x,y,z-9),sk_point(x,y,z+25))
+        sk_triangle(o,n,sk_point(x-side*109,y+86,z-42),17)
+        if i%3 != 2 {
+            bloom = rp_lane(p,x+side*70,z-20,159)
+            sk_bloom(o,bloom,21+3*(i%3==0))
+        }
+    }
+}
+
+# Fan each outside face into natural facets. Adjacent faces share
+# their corner positions. The underside closes at a common tip.
+fn rp_spire(o,p,j,top) {
+    depth = 1430
+    if p[1] > 1800 { depth = 944 }
+    row = rp_ridge(p,j,-depth,63)
+    rise = rp_ridge(p,j,-depth*59/100,91)
+    lip = rp_seam(rise,38+12*(j%2),-depth*59/100)
+    k = 75+j%2
+    n = sk_face(o,k,top[0],top[1])
+    sk_triangle(o,n,lip,k)
+    n = sk_face(o,k+2,top[0],lip)
+    sk_triangle(o,n,row[0],k+2)
+    n = sk_face(o,k+1,top[1],lip)
+    sk_triangle(o,n,row[1],k+1)
+    n = sk_face(o,k+3,row[0],lip)
+    sk_triangle(o,n,row[1],k+3)
+    n = sk_face(o,k+4,row[0],row[1])
+    sk_triangle(o,n,sk_point(0,-depth*9/5,0),k+4)
+}

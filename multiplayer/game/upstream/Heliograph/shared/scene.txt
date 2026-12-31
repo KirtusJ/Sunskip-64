@@ -1,0 +1,168 @@
+# Heliograph | 640 x 360 laboratory. The host owns presentation and the clock.
+# Scene slots 0..2 mesh, 3..5 material, 6 signed sine, 7 studio, 8 gallery,
+# 9 cache + counters, 10 color + depth, 11 clear depth, 12 probe preview.
+const HG_PIXELS = 921600
+const HG_PACK = 791400
+
+fn hg_open(pack) {
+    if kind(pack) != 2 or len(pack) != HG_PACK or pack[0:4] != "HG01" {
+        stop("Heliograph: missing or unrecognized asset pack")
+    }
+    s = list(13)
+    s[6] = pack[4:2052]
+    for i in 0 .. 1024 {
+        t = hg_sin(s,i)
+        if t < -16384 or t > 16384 { stop("Heliograph: sine out of range") }
+    }
+    p = 2052
+    for m in 0 .. 3 {
+        s[3+m] = pack[p:p+65536]
+        p += 65536
+    }
+    for j in 0 .. 3 {
+        n = 576
+        if j == 1 { n = 3072 }
+        if j == 2 { n = 24576 }
+        end = p+12+n*21
+        b = pack[p:end]
+        if get4(b,0) != n or get4(b,4) != n*2 or get4(b,8) != 1940 or host(5,"helio_validate",b) != 1 {
+            stop("Heliograph: invalid mesh ",decimal(j))
+        }
+        s[j] = b
+        p = end
+    }
+    plate = bytes(HG_PIXELS)
+    for y in 0 .. 360 { hg_row(plate,y) }
+    s[8] = plate
+    s[7] = join(plate)
+    hg_shadow(s[7])
+    s[9] = bytes(128+65536+40*24576)
+    s[10] = bytes(HG_PIXELS*2)
+    s[11] = bytes(HG_PIXELS)
+    s[12] = bytes(HG_PIXELS)
+    return s
+}
+fn hg_row(b,y) {
+    for x in 0 .. 640 {
+        a = 154000-(x-290)*(x-290)-(y-112)*(y-112)*2
+        if a < 0 { a = 0 }
+        t = a/4400
+        g = (wmul(x*1973 ^ y*9277,26699) >> 17) & 3
+        rgb = 0x0c1217+(t/2)*0x010101
+        if y >= 244 {
+            d = y-244
+            rgb = 0x181f22+((135-d)*t/245)*0x010101+(d/18)*65536+(d/20)*256+d/24
+        }
+        set4(b,(y*640+x)*4,rgb+g*0x010101)
+    }
+}
+fn hg_shadow(b) {
+    for y in 284 .. 309 {
+        for x in 225 .. 496 {
+            t = 256-(x-360)*(x-360)*256/18225-(y-296)*(y-296)*256/144
+            if t > 0 {
+                k = (y*640+x)*4
+                f = 256-t*t/400
+                for i in k .. k+3 { b[i] = b[i]*f >> 8 }
+            }
+        }
+    }
+}
+fn hg_sin(s,x) { return signed(get2(s[6],(x & 1023)*2),16) }
+fn hg_counts(s) { c = s[9] return c[64:100] }
+fn hg_camera(c,w,h) {
+    set4(c,0,w) set4(c,4,h) set4(c,8,444*h/360)
+    for i in 16 .. 25 { set4(c,i*4,0) }
+}
+fn hg_translate(c,x,y,z) {
+    set4(c,12,x) set4(c,16,y) set4(c,20,z)
+}
+fn hg_rotate(s,scale,yaw,tilt) {
+    c = s[9]
+    set4(c,24,scale)
+    set4(c,28,hg_sin(s,yaw))  set4(c,32,hg_sin(s,yaw+256))
+    set4(c,36,hg_sin(s,tilt)) set4(c,40,hg_sin(s,tilt+256))
+}
+fn hg_submit(s,frame,lod,mat) {
+    c = s[9]
+    paste(c,128,s[3+mat])
+    if host(5,"helio_draw",frame,c,s[lod]) != 1 { stop("Heliograph: draw refused") }
+}
+
+# Project each sampled displacement in Q8. The near side of the
+# sphere and the original factor of two give a conservative estimate.
+fn hg_lod(z) {
+    near = z-(1940*365+1023)/1024
+    if near < 192 { near = 192 }
+    if 48*365*444*512 <= 660*near*1024 { return 0 }
+    if 9*365*444*512 <= 660*near*1024 { return 1 }
+    return 2
+}
+fn hg_gallery(s,t,id) {
+    x = id%6
+    y = id/6
+    z = 4950+x*410+y*820+hg_sin(s,t[1]+id*63)/128
+    c = s[9]
+    hg_translate(c,(x*2-5)*52*z/444,((3-2*y)*35+5)*z/444,z)
+    hg_rotate(s,365,t[1]+id*17,60+id*5)
+    lod = t[0]-2
+    if t[0] == 6 { lod = hg_lod(z) }
+    set4(c,64,get4(c,64)+49152-get4(s[lod],4))
+    hg_submit(s,s[10],lod,(id+t[2])%3)
+}
+
+# Caller-owned persistent frame. A second draw overwrites its contents.
+fn hg_render(s,t) {
+    if t[0] < 1 or t[0] > 6 or t[2] < 0 or t[2] > 2 { stop("Heliograph: invalid scene") }
+    c = s[9]
+    frame = s[10]
+    hg_camera(c,640,360)
+    paste(frame,HG_PIXELS,s[11])
+    if t[0] == 1 or t[0] == 5 {
+        paste(frame,0,s[7])
+        hg_translate(c,485,160,5500)
+        hg_rotate(s,1030,t[1],76)
+        hg_submit(s,frame,1+(t[0] == 5),t[2])
+    } else {
+        paste(frame,0,s[8])
+        for id in 0 .. 24 { hg_gallery(s,t,id) }
+    }
+    return frame
+}
+
+# mode 1..6, yaw, material, hold, experiment (0 / B / R), step, last ms.
+fn hg_state() {
+    t = list(7)
+    t[0] = 1 t[1] = 426
+    for i in 2 .. 7 { t[i] = 0 }
+    return t
+}
+fn hg_key(t,k) {
+    if k >= '1' and k <= '6' {
+        t[0] = k-'0' t[4] = 0 t[5] = 0
+    } else if k == 'b' or k == 'B' {
+        t[4] = 1 t[5] = 0 t[0] = 1 t[1] = 426 t[2] = 0
+    } else if k == 'r' or k == 'R' {
+        t[4] = 2 t[5] = 0
+    } else if t[4] == 0 {
+        if k == 'm' or k == 'M' { t[2] = (t[2]+1)%3 }
+        if k == ' ' { t[3] = 1-t[3] }
+        if k == '<' { t[1] = (t[1]+1020) & 1023 }
+        if k == '>' { t[1] = (t[1]+4) & 1023 }
+    }
+}
+data HG_ORDER = "152364"
+fn hg_next(t) {
+    if t[4] == 1 {
+        t[5] += 1
+        if t[5] == 252 {
+            t[4] = 0 t[5] = 0 t[0] = 1 t[1] = 426
+        } else {
+            t[0] = HG_ORDER[t[5]/42]-'0'
+            t[1] = 426+t[5]%42*7
+        }
+    } else if t[4] == 2 {
+        t[5] += 1
+        if t[5] == 72 { t[4] = 0 t[5] = 0 }
+    } else if t[3] == 0 { t[1] = (t[1]+2) & 1023 }
+}

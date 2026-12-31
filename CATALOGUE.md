@@ -2,7 +2,15 @@
 
 **30 December 2026 · x86-64 · Tailorbird OS 2.0 · Heliograph**
 
-Palace is the playable build on this branch. The earlier [baseline](https://github.com/KirtusJ/Sunskip-64/commit/13c6052ceae6418478bfbdfd1924d693d3d2e1d3) remains in Git history. The working tree carries one compressed game disk.
+Palace remains the default game on this branch. The earlier [baseline](https://github.com/KirtusJ/Sunskip-64/commit/13c6052ceae6418478bfbdfd1924d693d3d2e1d3) remains in Git history. The working tree carries one compressed game disk.
+
+## Multiplayer option · Palace Duet
+
+[Play together](multiplayer/README.md) · [Firefox recording](multiplayer/review/Firefox.mp4) · [Network study](multiplayer/review/Network-study.html) · [Publication review](multiplayer/review/README.md)
+
+Two birds share the palace, its moving platforms and a 40-crystal campaign. The [native simulation](multiplayer/game/server/DUET.md) runs once per room. Each [Heliograph client](multiplayer/game/client/) renders its own camera in WebGL 2. The [room protocol](multiplayer/game/ROOMS.md) covers input, disconnection and returning to a reserved seat.
+
+Duet lives under `multiplayer/`. It has its own launcher, [build and test guide](multiplayer/TESTING.md) and [checksums](multiplayer/SHA256SUMS). The original virtual machine, launchers and disk remain separate.
 
 ## Play
 

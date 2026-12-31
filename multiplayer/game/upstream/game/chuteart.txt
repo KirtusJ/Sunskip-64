@@ -1,0 +1,818 @@
+use chute,display64
+# Aurora Chute. The track is a ribbon of banked transverse sections.
+# Each pair fits in one local i16 mesh. The moving observer, terrain,
+# rider and gates share world space, even after crossing +32767 Z.
+fn ch_lens(c,m,snap) {
+    # Dampen vertical acceleration on jumps. The yaw follows the next
+    # bend before the rider enters it. Q and E look into the curve.
+    pitch = -55-m[CH_DROP]/14
+    dist = 3960 + 5*m[CH_SPEED] + 11*m[CH_RUSH]
+    if m[M_ZOOM] == 1 { pitch -= 20 dist += 1450 }
+    if m[M_ZOOM] == 2 { pitch += 11 dist -= 860 }
+    # Uphill, an eye near the horizon would be under the ribbon.
+    # Limit the request by the cosine of the angle to the slope.
+    # Give extra clearance to the raised fork and the outside rails.
+    yaw = (m[M_ORBIT]+m[M_PEEK]) & 1023
+    front = ch_sin(yaw-m[CH_TURN]+260)
+    limit = -39-front*25/126
+    if m[CH_POS] > 53600 and m[CH_POS] < 66800 { limit -= 26 }
+    if m[CH_EDGE] < -980 or m[CH_EDGE] > 980 { limit -= 33 }
+    pitch = sk_min(sk_max(pitch,limit),sk_max(-133,pitch+m[M_PITCH]))
+    y = m[M_Y]-m[CH_AIR]*3/5
+    if m[CH_AIR] < 0 { y = m[M_Y]-m[CH_AIR] }
+    if snap {
+        c[0] = m[M_X] c[1] = y c[2] = m[M_Z]
+        c[4] = pitch c[5] = dist
+    } else {
+        c[0] += (m[M_X]-c[0])/2
+        c[1] += (y-c[1])/2
+        c[2] += (m[M_Z]-c[2])/2
+        c[4] += ch_limit(pitch-c[4],3)
+        c[5] += (dist-c[5])/4
+    }
+    c[3] = yaw
+    c[6] = c[5]/7
+}
+fn ch_ice() {
+    b = bytes(512)
+    set4(b,4,0x9ceefe) set4(b,8,0xb9f9ff) set4(b,12,0x6fd2fa)
+    set4(b,16,0x4baaf0) set4(b,20,0x3c66c3) set4(b,24,0x293a83)
+    set4(b,28,0xf9ffff) set4(b,32,0x2368c1) set4(b,36,0x2c427d)
+    set4(b,40,0xff3863) set4(b,44,0xff9152) set4(b,48,0xffdf52)
+    set4(b,52,0xf0ffff) set4(b,56,0x303466) set4(b,60,0x4f4e9a)
+    set4(b,64,0xabacff) set4(b,68,0x56ffda) set4(b,72,0x055885)
+    set4(b,76,0x3794b8) set4(b,80,0x2dd0d2) set4(b,84,0x60458b)
+    set4(b,88,0x4577d1) set4(b,92,0x3354ae) set4(b,96,0x6eb9ed)
+    set4(b,100,0xfff68a) set4(b,104,0xffbf47)
+    set4(b,108,0xc75755) set4(b,112,0xfaeecc)
+    set4(b,116,0x9f54ed) set4(b,120,0xd7d6ff)
+    return b
+}
+fn ch_blank() {
+    o = list(5)
+    o[0] = bytes(9*500)
+    o[1] = bytes(6*500)
+    o[2] = 0 o[3] = 0
+    return o
+}
+fn ch_corner(o,r,e,h) {
+    a = o[4]
+    return sk_point(ch_at(r,0,e)-a[0],ch_at(r,1,e)+h-a[1],ch_at(r,2,e)-a[2])
+}
+# The snow faces up. One winding saves half the index visits.
+fn ch_top(o,n,p,q) {
+    ink = (signed(o[0][9*n+6],8)+126)/2
+    sk_vertex(o,p,ink) sk_vertex(o,q,ink)
+    k = o[3]*6 b = o[1]
+    set2(b,k,n) set2(b,k+2,n+1) set2(b,k+4,n+2)
+    set2(b,k+6,n) set2(b,k+8,n+2) set2(b,k+10,n+3)
+    o[3] += 2
+}
+fn ch_right(o,a,b,j) {
+    # Separate, amber bypass surface. Between sections 42 and 43
+    # both edges are 690 units above the broken racing line.
+    h = a[11] k = b[11]
+    n = sk_face(o,25+j%2,ch_corner(o,a,a[7],h),ch_corner(o,b,b[7],k))
+    ch_top(o,n,ch_corner(o,b,b[12],k),ch_corner(o,a,a[12],h))
+    n = sk_face(o,27,ch_corner(o,a,a[12],h),ch_corner(o,b,b[12],k))
+    ch_top(o,n,ch_corner(o,b,b[12]+120,k+136),ch_corner(o,a,a[12]+120,h+136))
+    n = sk_face(o,7,ch_corner(o,a,a[12]+120,h+136),ch_corner(o,b,b[12]+120,k+136))
+    ch_top(o,n,ch_corner(o,b,b[12]+260,k+136),ch_corner(o,a,a[12]+260,h+136))
+    if j >= 41 and j < 44 {
+        n = sk_face(o,27,ch_corner(o,a,a[7],h),ch_corner(o,b,b[7],k))
+        sk_quad(o,n,ch_corner(o,b,b[7],-580),ch_corner(o,a,a[7],-580))
+        n = sk_face(o,14,ch_corner(o,a,a[7],h+124),ch_corner(o,b,b[7],k+124))
+        ch_top(o,n,ch_corner(o,b,b[7]+110,k),ch_corner(o,a,a[7]+110,h))
+    }
+}
+fn ch_iceband(o,a,b,q) {
+    # q = side, offset from rim, height, then next offset, height, ink.
+    x = q[0]*(a[7]+q[1])
+    z = q[0]*(b[7]+q[1])
+    u = q[0]*(a[7]+q[3])
+    v = q[0]*(b[7]+q[3])
+    if q[0] < 0 {
+        n = sk_face(o,q[5],ch_corner(o,a,u,q[4]),ch_corner(o,b,v,q[4]))
+        ch_top(o,n,ch_corner(o,b,z,q[2]),ch_corner(o,a,x,q[2]))
+    } else {
+        n = sk_face(o,q[5],ch_corner(o,a,x,q[2]),ch_corner(o,b,z,q[2]))
+        ch_top(o,n,ch_corner(o,b,v,q[4]),ch_corner(o,a,u,q[4]))
+    }
+}
+fn ch_timber(o,r,side,ink) {
+    x = side*(r[7]+114)
+    t = ch_corner(o,r,x,1010)
+    n = sk_face(o,ink,ch_corner(o,r,x-43,160),ch_corner(o,r,x+43,160))
+    sk_quad(o,n,ch_corner(o,r,x+43,1030),ch_corner(o,r,x-43,1030))
+    n = sk_face(o,ink,t,ch_corner(o,r,x,640))
+    sk_triangle(o,n,ch_corner(o,r,x-392*side,840),ink)
+}
+fn ch_crag(o,a,b,side) {
+    # Faceted ice spires. Snow caps share the angular profile but
+    # different snow-line heights stop the sides looking like pyramids.
+    p = ch_corner(o,a,side*2430,-3790)
+    q = ch_corner(o,a,side*3120,-4250)
+    h = ch_corner(o,b,side*5270,-2980)
+    z = ch_corner(o,b,side*3460,1180)
+    z[1] += (o[4][2] & 1535)
+    q[2] -= 850
+    m = sk_point((z[0]*4+p[0])/5,(z[1]*4+p[1])/5,(z[2]*4+p[2])/5)
+    n = sk_point((z[0]*2+q[0])/3,(z[1]*2+q[1])/3,(z[2]*2+q[2])/3)
+    k = sk_point((z[0]*3+h[0])/4,(z[1]*3+h[1])/4,(z[2]*3+h[2])/4)
+    sk_quad(o,sk_face(o,15,p,m),n,q)
+    sk_quad(o,sk_face(o,29,h,k),n,q)
+    sk_triangle(o,sk_face(o,16,m,n),z,16)
+    sk_triangle(o,sk_face(o,7,k,n),z,7)
+}
+fn ch_pine(o,r,i) {
+    side = 1
+    if i%2 { side = -1 }
+    edge = side*(r[7]+510)
+    h = 1120+(i%6)*240
+    n = sk_face(o,18,ch_corner(o,r,edge-128,-780),ch_corner(o,r,edge+112,-780))
+    sk_quad(o,n,ch_corner(o,r,edge+109,h/2),ch_corner(o,r,edge-120,h/2))
+    for j in 0 .. 2 {
+        width = 495-105*j
+        high = j*h/3+330
+        a = ch_corner(o,r,edge-width,high)
+        b = ch_corner(o,r,edge+width,high)
+        c = ch_corner(o,r,edge,high+h*2/3)
+        d = ch_corner(o,r,edge,high-100) d[2] -= 220
+        code = 18+j
+        if j == 1 { code = 2 }
+        sk_triangle(o,sk_face(o,code,a,d),c,code)
+        sk_triangle(o,sk_face(o,code+1,d,b),c,code+1)
+    }
+}
+fn ch_strip(o,a,b,i) {
+    if i >= 37 and i < 47 { ch_right(o,a,b,i) }
+    if ch_gap(i) { return 0 }
+    col = 1+i%2
+    if i == 17 or i == 41 { col = 12 }
+    if i == 5 or i == 25 or i == 49 { col = 30 }
+    n = sk_face(o,col,ch_corner(o,a,-a[7],0),ch_corner(o,b,-b[7],0))
+    ch_top(o,n,ch_corner(o,b,b[7],0),ch_corner(o,a,a[7],0))
+    q = list(6)
+    for edge in 0 .. 2 {
+        if edge and (i >= 37 and i < 47) { continue }
+        q[0] = 2*edge-1
+        q[1] = 0 q[2] = 0 q[3] = 122 q[4] = 136 q[5] = 3+edge
+        ch_iceband(o,a,b,q)
+        q[1] = 122 q[2] = 136 q[3] = 266 q[4] = 140 q[5] = 7
+        if i%2 { q[5] = 10 }
+        if i == 17 or i == 41 { q[5] = 14 }
+        if i == 5 or i == 25 or i == 49 { q[5] = 29 }
+        ch_iceband(o,a,b,q)
+        q[1] = 266 q[2] = 140 q[3] = 283 q[4] = -313 q[5] = 5+edge
+        ch_iceband(o,a,b,q)
+    }
+    # The inlaid stripe and the activation zone span the same stations.
+    for j in 0 .. 3 {
+        if i >= CH_HOMES[j]-2 and i < CH_HOMES[j] {
+            q[0] = ch_side(j)
+            q[1] = 430-a[7] q[2] = 18 q[3] = 0 q[4] = 18 q[5] = 26
+            if i == CH_HOMES[j]-1 { q[5] = 11 }
+            ch_iceband(o,a,b,q)
+            q[1] = 430-a[7] q[2] = 28 q[3] = 520-a[7] q[4] = 28 q[5] = 7
+            ch_iceband(o,a,b,q)
+        }
+    }
+    if i == 56 {
+        for k in 0 .. 10 {
+            x = (k-5)*a[7]/5
+            z = (k-4)*a[7]/5
+            ink = 7
+            if k%2 { ink = 14 }
+            lead = ch_corner(o,a,x,8)
+            lead[2] += 290
+            n = sk_face(o,ink,ch_corner(o,a,x,8),lead)
+            corner = ch_corner(o,a,z,8)
+            corner[2] += 290
+            ch_top(o,n,corner,ch_corner(o,a,z,8))
+        }
+    }
+    if i == 17 or i == 41 {
+        n = sk_face(o,14,ch_corner(o,a,-560,12),ch_corner(o,b,0,12))
+        sk_triangle(o,n,ch_corner(o,a,560,12),14)
+        n = sk_face(o,7,ch_corner(o,a,-425,21),ch_corner(o,b,0,21))
+        sk_triangle(o,n,ch_corner(o,a,425,21),7)
+    }
+}
+fn ch_finish(o,r,flag) {
+    for j in 0 .. 12 {
+        x = -r[7]+r[7]*j/6
+        u = -r[7]+r[7]*(j+1)/6
+        c = 7
+        if j%2 == 0 { c = flag }
+        n = sk_face(o,c,ch_corner(o,r,x,1270),ch_corner(o,r,u,1270))
+        sk_quad(o,n,ch_corner(o,r,u,1510),ch_corner(o,r,x,1510))
+    }
+    for i in 0 .. 2 {
+        x = (i*2-1)*r[7]
+        y = 2180
+        pole = sk_face(o,11,ch_corner(o,r,x-48,1510),ch_corner(o,r,x+48,1510))
+        sk_quad(o,pole,ch_corner(o,r,x+48,y),ch_corner(o,r,x-48,y))
+        flap = sk_face(o,flag,ch_corner(o,r,x,y),ch_corner(o,r,x,y-460))
+        sk_triangle(o,flap,ch_corner(o,r,x*3/2,y-200),flag)
+        flap = sk_face(o,12,ch_corner(o,r,x,y-350),ch_corner(o,r,x,y-610))
+        sk_triangle(o,flap,ch_corner(o,r,x*13/10,y-515),12)
+        n = sk_face(o,12,ch_corner(o,r,x-70,0),ch_corner(o,r,x+70,0))
+        sk_quad(o,n,ch_corner(o,r,x+70,1520),ch_corner(o,r,x-70,1520))
+    }
+}
+fn ch_joint(a,i) {
+    # Extend each first cross section slightly behind its local origin.
+    # Independent fixed-point translations can differ by one world unit.
+    if i == 19 or i%2 == 1 { return a }
+    t = list(13)
+    for k in 0 .. 13 { t[k] = a[k] }
+    t[0] += a[5]/12 t[2] -= a[3]/12 t[1] -= 2
+    if i == 0 { t[2] -= 1800 t[1] += 400 }
+    return t
+}
+# Translucency is unavailable here. Leave a generous clear centre,
+# point two facets inwards and draw the two-colour ribbon both ways.
+fn ch_bead(t,w,h) {
+    return sk_point(ch_sin(t+4)*w/126,ch_sin(t+260)*h/126,0)
+}
+fn ch_halo(sun) {
+    o = ch_blank()
+    for j in 0 .. 12 {
+        a = j*1024/12 b = (j+1)*1024/12
+        ink = 29
+        if j%3 == 1 { ink = 17 }
+        if j == 0 or j == 11 { ink = 7 }
+        if sun { ink = 11+j%2 }
+        n = sk_face(o,ink,ch_bead(a,572,489),ch_bead(b,572,489))
+        sk_quad(o,n,ch_bead(b,456,388),ch_bead(a,456,388))
+    }
+    for j in 0 .. 2 {
+        k = j*2-1
+        n = sk_face(o,14,ch_bead(256*k-94,456,388),sk_point(k*390,0,-8))
+        sk_triangle(o,n,ch_bead(256*k+94,456,388),14)
+        n = sk_face(o,7,sk_point(k*548,-87,-8),sk_point(k*732,0,0))
+        sk_triangle(o,n,sk_point(k*548,87,-8),7)
+    }
+    return sk_finish(o,820)
+}
+# Creased paper, two coral streamers and a white keel.
+fn ch_racer() {
+    o = ch_blank()
+    nose = sk_point(0,195,345)
+    fold = sk_point(0,-96,-112)
+    tail = sk_point(0,-73,-460)
+    for j in 0 .. 2 {
+        k = j*2-1
+        tip = sk_point(399*k,104,-126)
+        spar = sk_point(161*k,3,-177)
+        sk_triangle(o,sk_face(o,12-j,nose,tip),spar,12-j)
+        sk_triangle(o,sk_face(o,25+j,nose,spar),fold,25+j)
+        sk_triangle(o,sk_face(o,7,spar,fold),tail,7)
+        n = sk_face(o,10,spar,sk_point(92*k,-16,-246))
+        sk_triangle(o,n,sk_point(233*k,72,-676),10)
+    }
+    return sk_finish(o,880)
+}
+fn ch_airshow(s,c,tiles,m) {
+    path = ch_path(m)
+    pos = m[CH_POS]
+    for j in 0 .. 4 {
+        d = ch_ring_d(j)
+        if d < pos+155 or d-pos > 9400 { continue }
+        if m[CH_HALOS] & (1 << j) { continue }
+        r = path[CH_HOOPS[j]]
+        edge = ch_ring_x(j)
+        y = ch_at(r,1,edge)+r[11]+720
+        v = sk_at(c,ch_at(r,0,edge),y,ch_at(r,2,edge))
+        v[2] -= 350
+        if sk_covers(sk_at(c,m[M_X],m[M_Y]+236,m[M_Z]),v,702,510) { continue }
+        v[2] += 350
+        v[3] += r[6]
+        sk_lay(s,tiles[92+(j == 3)],v,1024)
+    }
+    ch_chase(s,c,tiles,m)
+}
+fn ch_chase(s,c,tiles,m) {
+    path = ch_path(m)
+    pos = m[CH_POS]
+    tick = m[M_TICK]
+    d = ch_kite(tick)
+    if tick >= CH_PAR or d-pos > 12000 or d < pos-120 { return 0 }
+    e = 8*ch_sin(tick*3+372)
+    y = 970+ch_sin(tick*7)
+    v = sk_at(c,ch_value(path,d,e,0),ch_value(path,d,e,1)+y,ch_value(path,d,e,2))
+    v[2] -= 460
+    if sk_covers(sk_at(c,m[M_X],m[M_Y]+236,m[M_Z]),v,495,272) { return 0 }
+    v[2] += 460
+    v[3] += path[d/CH_STEP][6]+ch_sin(tick*3+628)/3
+    sk_lay(s,tiles[94],v,1024)
+}
+# Lantern Run. Build a solid house on the outer bank, then use that
+# same geometry with a second set of illuminated window panes. A
+# single winding keeps the backs of the walls out of the triangle pass.
+fn ch_wall(o,ink,a,b) {
+    n = sk_face(o,ink,a,sk_point(a[0],b[1],a[2]))
+    ch_top(o,n,b,sk_point(b[0],a[1],b[2]))
+}
+fn ch_shingle(o,h,w) {
+    # Front gable, back gable and the two planes of the snow cap.
+    for j in 0 .. 2 {
+        k = 2*j-1
+        z = k*582
+        n = sk_face(o,15,sk_point(-w,h,z),sk_point(0,h+670,z))
+        sk_triangle(o,n,sk_point(w,h,z),15)
+        # A raised lip leaves a shadow under the eaves.
+        n = sk_face(o,14,sk_point(0,h+635,-675),sk_point(k*(w+170),h-120,-675))
+        sk_quad(o,n,sk_point(k*(w+170),h,-675),sk_point(0,h+755,-675))
+    }
+    n = sk_face(o,7,sk_point(-w-170,h,-675),sk_point(-w-170,h,675))
+    ch_top(o,n,sk_point(0,h+755,675),sk_point(0,h+755,-675))
+    n = sk_face(o,3,sk_point(0,h+755,-675),sk_point(0,h+755,675))
+    ch_top(o,n,sk_point(w+170,h,675),sk_point(w+170,h,-675))
+}
+fn ch_dial(o,h) {
+    for i in 0 .. 8 {
+        t = 128*i
+        a = sk_point(ch_sin(t)*3,h+ch_sin(t+256)*3,-610)
+        b = sk_point(ch_sin(t+128)*3,h+ch_sin(t+384)*3,-610)
+        n = sk_face(o,28,a,b)
+        sk_vertex(o,sk_point(0,h,-610),28)
+        k = o[3]*6
+        set2(o[1],k,n) set2(o[1],k+2,n+1) set2(o[1],k+4,n+2)
+        o[3] += 1
+    }
+    ch_wall(o,14,sk_point(-38,h-45,-634),sk_point(38,h+294,-634))
+    ch_wall(o,14,sk_point(-214,h-40,-638),sk_point(40,h+40,-638))
+}
+fn ch_bldg(j,lit) {
+    o = ch_blank()
+    h = 1120 w = 850 ink = 27
+    if j == 1 { h = 1980 w = 540 ink = 18 }
+    if j == 2 { h = 1610 w = 650 ink = 15 }
+    ch_wall(o,ink,sk_point(-w,-2280,-580),sk_point(w,h,-580))
+    ch_wall(o,15,sk_point(w,-2280,580),sk_point(-w,h,580))
+    ch_wall(o,14,sk_point(w,-2280,-580),sk_point(w,h,580))
+    ch_wall(o,21,sk_point(-w,-2280,580),sk_point(-w,h,-580))
+    ch_wall(o,14,sk_point(-w,-2280,-600),sk_point(w,90,-600))
+    ch_wall(o,2,sk_point(-w-45,78,-620),sk_point(w+45,165,-620))
+    ch_shingle(o,h,w)
+    light = 23
+    if lit { light = 25 }
+    for i in 0 .. 2 {
+        x = (i*2-1)*w/2
+        ch_wall(o,14,sk_point(x-190,230,-600),sk_point(x+190,905,-600))
+        ch_wall(o,light,sk_point(x-145,304,-630),sk_point(x+145,848,-630))
+        ch_wall(o,ink,sk_point(x-150,580,-654),sk_point(x+150,647,-654))
+        if lit { ch_wall(o,26,sk_point(x-145,304,-655),sk_point(x+145,466,-655)) }
+    }
+    if j == 0 {
+        # Bricked chimney and a snow cap.
+        ch_wall(o,27,sk_point(381,h+160,-247),sk_point(666,h+925,-247))
+        ch_wall(o,21,sk_point(666,h+160,-247),sk_point(666,h+925,97))
+        ch_wall(o,7,sk_point(341,h+823,-269),sk_point(706,h+972,-269))
+        ch_wall(o,10,sk_point(-208,h+30,-604),sk_point(208,h+285,-604))
+        n = sk_face(o,28,sk_point(-185,h+261,-636),sk_point(185,h+261,-636))
+        sk_triangle(o,n,sk_point(0,h+107,-636),28)
+    }
+    if j == 1 { ch_dial(o,h-500) }
+    if j == 2 { ch_wall(o,29,sk_point(-w,966,-600),sk_point(w,1072,-600)) }
+    return sk_finish(o,3750)
+}
+fn ch_sail_point(t,d,w) {
+    x = ch_sin(t) y = ch_sin(t+256)
+    return sk_point((x*d+y*w)/126,1530+(y*d-x*w)/126,-783)
+}
+fn ch_mill(t) {
+    o = ch_blank()
+    for j in 0 .. 4 {
+        u = t+j*256
+        # A dark spar keeps the sails legible as they cross snow.
+        n = sk_face(o,14,ch_sail_point(u,65,-47),ch_sail_point(u,1090,-47))
+        ch_top(o,n,ch_sail_point(u,1090,0),ch_sail_point(u,65,0))
+        n = sk_face(o,28,ch_sail_point(u,65,0),ch_sail_point(u,900,0))
+        ch_top(o,n,ch_sail_point(u,900,211),ch_sail_point(u,280,121))
+        n = sk_face(o,10,ch_sail_point(u,900,0),ch_sail_point(u,1090,0))
+        ch_top(o,n,ch_sail_point(u,1090,238),ch_sail_point(u,900,211))
+    }
+    ch_wall(o,12,sk_point(-148,1382,-821),sk_point(148,1678,-821))
+    return sk_finish(o,3200)
+}
+fn ch_escort_pose(phase) {
+    o = ch_blank()
+    for j in 0 .. 2 {
+        side = 2*j-1
+        f = sk_point(0,18,193)
+        h = sk_point(0,-54,-99)
+        n = sk_face(o,12,f,h)
+        sk_triangle(o,n,sk_point(side*102,22,-110),12)
+        n = sk_face(o,7,f,sk_point(side*102,22,-110))
+        sk_triangle(o,n,sk_point(side*272,phase,-70),7)
+        n = sk_face(o,10,sk_point(side*98,22,-90),h)
+        sk_triangle(o,n,sk_point(side*126,-13,-306),10)
+    }
+    return sk_finish(o,490)
+}
+fn ch_companions(s,c,tiles,m) {
+    path = ch_path(m)
+    r = path[m[CH_POS]/CH_STEP]
+    for i in 0 .. 2 {
+        t = m[M_TICK]*18+512*i
+        side = (2*i-1)*(700+ch_sin(t)/2)
+        v = sk_at(c,m[M_X]+r[3]*side/126,m[M_Y]+427+ch_sin(t),m[M_Z]+r[5]*side/126)
+        if sk_covers(sk_at(c,m[M_X],m[M_Y]+236,m[M_Z]),v,248,140) { continue }
+        v[3] += r[6]
+        sk_lay(s,tiles[117+((t/128) & 3)],v,755)
+    }
+}
+fn ch_lights(s,c,tiles,m) {
+    path = ch_path(m)
+    for j in 0 .. 3 {
+        ahead = ch_house_d(j)-m[CH_POS]
+        if ahead < -7000 or ahead > 11900 { continue }
+        r = path[CH_HOMES[j]]
+        e = ch_side(j)*(r[7]+1050)
+        v = sk_at(c,ch_at(r,0,e),r[1]-375,ch_at(r,2,e))
+        if v[2] < 1280 or v[0] > 1750+v[2]*6/10 or v[0] < -1750-v[2]*6/10 { continue }
+        v[2] -= 1110
+        if sk_covers(sk_at(c,m[M_X],m[M_Y]+236,m[M_Z]),v,1400,3040) { continue }
+        v[2] += 1110
+        v[3] += r[6]+ch_side(j)*62
+        lit = (m[CH_LIGHTS] >> j) & 1
+        sk_lay(s,tiles[95+2*j+lit],v,846)
+        if j == 2 { sk_lay(s,tiles[101+((m[M_TICK]/3) & 15)],v,846) }
+    }
+    if m[CH_ESCORT] { ch_companions(s,c,tiles,m) }
+}
+fn ch_settle(tiles) {
+    for i in 0 .. 6 { tiles[95+i] = ch_bldg(i/2,i%2) }
+    for i in 0 .. 16 { tiles[101+i] = ch_mill(16*i) }
+    for i in 0 .. 4 { tiles[117+i] = ch_escort_pose(ch_sin(i*256)) }
+}
+
+fn ch_make(s,m) {
+    p = ch_path(m)
+    tiles = list(121)
+    ch_settle(tiles)
+    for j in 0 .. 30 {
+        o = ch_blank() o[4] = p[2*j]
+        for i in j*2 .. j*2+2 { ch_strip(o,ch_joint(p[i],i),p[i+1],i) }
+        # The distant tile carries props and ice in one draw. Keep
+        # a plain ice copy for passing beneath a gate or a tree.
+        q = list(4)
+        q[0] = join(o[0]) q[1] = o[1] q[2] = o[2] q[3] = o[3]
+        tiles[j] = sk_finish(q,8500)
+        i = 2*j
+        if i == 16 or i == 40 {
+            ch_timber(o,p[i+1],-1,10)
+            if i == 16 { ch_timber(o,p[i+1],1,10) }
+        } else if i == 28 { ch_finish(o,p[i],10) }
+        else if i == 56 { ch_finish(o,p[i],14) }
+        else if i == 12 or i == 34 or i == 48 { }
+        else if i == 10 or i == 38 or i == 42 or i == 46 { ch_pine(o,p[i],3) }
+        else if i%4 == 0 { ch_crag(o,p[i],p[i+1],1-2*(i/4%2)) }
+        else { ch_pine(o,p[i],i/4) }
+        tiles[30+j] = sk_finish(o,12000)
+        o = ch_blank() o[4] = p[2*j]
+        for k in i .. i+2 {
+            if ch_gap(k) { continue }
+            a = p[k] b = p[k+1]
+            n = sk_face(o,30,ch_corner(o,a,-a[7],0),ch_corner(o,b,-b[7],0))
+            ch_top(o,n,ch_corner(o,b,b[7],0),ch_corner(o,a,a[7],0))
+        }
+        tiles[60+j] = sk_finish(o,6000)
+    }
+    tiles[90] = ch_ice()
+    o = ch_blank()
+    for i in 0 .. 8 {
+        t = i*128
+        a = sk_point(ch_sin(t)*176/126,0,ch_sin(t+256)*210/126)
+        b = sk_point(ch_sin(t+128)*176/126,0,ch_sin(t+384)*210/126)
+        sk_triangle(o,sk_face(o,22,a,b),sk_point(0,0,0),22)
+    }
+    tiles[91] = sk_finish(o,320)
+    tiles[92] = ch_halo(0) tiles[93] = ch_halo(1) tiles[94] = ch_racer()
+    return tiles
+}
+# Every visible tile is a rigid offset from the same camera basis.
+# Install that basis once and update translation only. The shadow below
+# still uses sk_lay because it rotates to face the downhill tangent.
+fn ch_lay(s,b,v) {
+    hg_translate(s[9],v[0],v[1],v[2])
+    if host(5,"helio_draw",s[10],s[9],b) != 1 { stop("Invalid ice mesh") }
+}
+fn ch_paint(s,strip) {
+    # Only the first 30 colour swatches are used by this course.
+    cp = signed(get4(s[9],40),32)
+    for i in 1 .. 31 {
+        row = (127+sk_q14(cp*(i*3-126)))/2
+        set4(s[9],128+row*512+252,get4(strip,i*4))
+    }
+}
+fn ch_draw(s,c,tiles,m) {
+    path = ch_path(m)
+    cur = m[CH_POS]/2800
+    hg_rotate(s,1024,-c[3],c[4])
+    ch_paint(s,tiles[90])
+    # The chase camera can orbit right round the bird. Sweep nine
+    # consecutive tiles on the visible side of its current tangent.
+    # Detailed track extends uphill behind the racer in reverse view.
+    facing = ch_sin(c[3]-m[CH_TURN]+260)
+    lead = (facing > 42)-(facing < -42)
+    for j in sk_max(0,cur-4+3*lead) .. sk_min(30,cur+5+3*lead) {
+        p = path[j*2]
+        v = sk_at(c,p[0],p[1],p[2])
+        if v[0] > 5100+v[2]*6/10 or v[0] < -5100-v[2]*6/10 { continue }
+        # Make room for the two extra kite meshes after the unlock.
+        # Only the outermost detailed tile changes to plain ice.
+        if j > cur+2+lead or j < cur-2+lead or (m[CH_ESCORT] and (j > cur+2 or j < cur-2)) {
+            if j != cur-lead { ch_lay(s,tiles[j+60],v) continue }
+        }
+        ahead = j*2800-m[CH_POS]
+        if j == 8 or j == 20 { ahead += 1400 }
+        # Drop scenery before the rider reaches it. A wall-hugging
+        # peek from outside the bank can put a near tree in the lens.
+        if (ahead >= 240 and lead == 1) or (ahead <= -3200 and lead == -1) { ch_lay(s,tiles[30+j],v) }
+        else { ch_lay(s,tiles[j],v) }
+    }
+    ch_airshow(s,c,tiles,m)
+    ch_lights(s,c,tiles,m)
+    if (not ch_gap(m[CH_POS]/CH_STEP) or m[CH_BRIDGE] == 2) and m[CH_AIR] >= 0 {
+        v = sk_at(c,m[M_X],m[M_Y]-m[CH_AIR]+24,m[M_Z])
+        v[3] = m[CH_TURN]-c[3]
+        sk_lay(s,tiles[91],v,1024-m[CH_AIR]/2)
+    }
+}
+# Four short bands leave the landing and the rider clear. The progress
+# strip records missed crystals as well as collected ones. The gap
+# warning accounts for the current ground speed, including braking.
+data CH_MODES = "GLIDE|PUSH|TUCK|COMET|BRAKE|BUMP|AIR| KM/H|CARVE|READY|RUSH|"
+fn ch_speed(f,m) {
+    sk_chip(f,sk_xy(12,302),151,44)
+    v = m[CH_SPEED]
+    ink = SK_AQUA
+    mode = ch_phrase(CH_MODES,0)
+    if m[M_PREV] & 4 { mode = ch_phrase(CH_MODES,1) }
+    if m[M_PREV] & 16384 { mode = ch_phrase(CH_MODES,2) ink = SK_GOLD }
+    if m[CH_COMET] { mode = ch_phrase(CH_MODES,3) ink = 0xff9252 }
+    if m[M_PREV] & 8 { mode = ch_phrase(CH_MODES,4) ink = 0xff927d }
+    if m[CH_RUSH] { mode = ch_phrase(CH_MODES,10) ink = 0x72ffbe }
+    if m[CH_CARVE] {
+        mode = ch_phrase(CH_MODES,8) ink = SK_PAPER
+        if m[CH_CARVE] >= 10 or m[CH_CARVE] <= -10 { mode = ch_phrase(CH_MODES,9) ink = SK_GOLD }
+    }
+    if m[CH_HIT] { mode = ch_phrase(CH_MODES,5) ink = SK_FRUIT }
+    if m[CH_AIR] > 0 { mode = ch_phrase(CH_MODES,6) ink = SK_PAPER }
+    hg_caption(f,hg_type(22,309,2),join(sk_two(v),ch_phrase(CH_MODES,7)),SK_PAPER)
+    hg_caption(f,hg_type(117,315,1),mode,ink)
+    for i in 0 .. 12 {
+        k = SK_RIM
+        if v*12 >= (i+1)*82 { k = ink }
+        if v > 86 and i*14 < (v-86)*12 { k = SK_FRUIT }
+        if m[CH_CARVE] {
+            k = SK_RIM
+            if i*10 < 12*sk_max(m[CH_CARVE],-m[CH_CARVE]) { k = ink }
+        }
+        sk_run(f,sk_xy(22+i*11,332),8,k)
+        sk_run(f,sk_xy(22+i*11,333),8,k)
+        sk_run(f,sk_xy(22+i*11,334),8,k)
+    }
+}
+data CH_BADGES = "GAP STARS|SKY RINGS|LANTERNS|"
+data CH_LAMP_MSG = "S + V + D    LIGHT THE LODGE|S + V + A    LIGHT THE CLOCK|S + V + D    LIGHT THE MILL|LANTERN LIT|TWIN KITES|RELEASE S    RUSH|LANTERN RUN    TWO KITES NOW FLY WITH YOU|NEXT    RIGHT LANTERN|NEXT    LEFT LANTERN|"
+fn ch_stars(f,m) {
+    sk_chip(f,sk_xy(488,290),140,56)
+    hg_caption(f,hg_type(500,297,1),CH_BADGES[0:9],SK_GOLD)
+    hg_caption(f,hg_type(500,314,1),CH_BADGES[10:19],0xddadff)
+    hg_caption(f,hg_type(500,331,1),CH_BADGES[20:28],0xffaa72)
+    for i in 0 .. 3 {
+        x = 572+18*i
+        lamp = SK_RIM
+        if m[CH_LIGHTS] & (1 << i) { lamp = SK_GOLD }
+        sk_rect(f,sk_xy(x-4,330),sk_wh(9,9),lamp)
+        sk_run(f,sk_xy(x-5,328),11,lamp)
+        sk_run(f,sk_xy(x-3,340),7,lamp)
+        if lamp == SK_GOLD { sk_spark(f,sk_xy(x,334),4,SK_PAPER) }
+        ink = SK_RIM
+        if m[CH_HALOS] & (1 << i) { ink = 0xe4acff }
+        sk_oval(f,sk_xy(x,317),sk_wh(6,6),ink)
+        sk_oval(f,sk_xy(x,317),sk_wh(3,3),SK_NAVY)
+    }
+    for k in 0 .. 2 {
+        ink = SK_RIM
+        if m[CH_STARS] & (1 << k) { ink = SK_GOLD }
+        x = 578+26*k
+        sk_spark(f,sk_xy(x,300),9,ink)
+        if m[CH_STARS] & (1 << k) { sk_spark(f,sk_xy(x,300),4,SK_PAPER) }
+    }
+}
+fn ch_strip_hud(f,m,d) {
+    sk_chip(f,sk_xy(207,11),194,27)
+    sk_run(f,sk_xy(218,24),170,SK_RIM)
+    sk_run(f,sk_xy(218,24),d*170/CH_LENGTH,SK_AQUA)
+    for k in 1 .. 14 {
+        col = 0x617a9f
+        if d > k*CH_SPAN+540 { col = SK_FRUIT }
+        if m[M_BITS] & (1 << k) { col = SK_GOLD }
+        sk_spark(f,sk_xy(218+k*170/14,24),4,col)
+    }
+    x = 218+ch_kite(m[M_TICK])*170/CH_LENGTH
+    for j in 0 .. 6 { sk_run(f,sk_xy(x-5+j,14+j),11-2*j,SK_FRUIT) }
+    sk_spark(f,sk_xy(218+d*170/CH_LENGTH,24),7,SK_PAPER)
+}
+data CH_KITE_MSG = "BEAT THE KITE   17.50|KITE IN FRONT|IN THE LEAD|"
+fn ch_tip(f,m,d) {
+    label = ""
+    ink = SK_GOLD
+    gap = 25200-d
+    if gap < -1400 { gap = 58800-d }
+    if m[M_TICK] < 76 { label = ch_phrase(CH_KITE_MSG,0) }
+    for i in 0 .. 3 {
+        delta = ch_ring_d(i)-d
+        if delta > 0 and delta < 3950 and not (m[CH_HALOS] & (1 << i)) {
+            label = "SKY RING"
+            if delta <= m[CH_SPEED]*31 { label = "SPACE   SKY RING" }
+            ink = 0xe3bdff
+        }
+    }
+    if d >= 47800 and d < 53600 {
+        label = "RIGHT  SUN BRIDGE"
+        ink = 0xffdf82
+    }
+    if d >= 37000 and d < 41400 { label = "CHECKPOINT" ink = SK_PAPER }
+    if d > 73300 { label = "FINISH" }
+    if m[CH_BRIDGE] == 2 {
+        label = "SUN BRIDGE"
+        if d < ch_ring_d(3) { label = "SPIN IN THE SUN" }
+    }
+    else if gap > 0 and gap < 5300 and m[M_FLOOR] >= 0 {
+        label = "GAP AHEAD"
+        ink = SK_PAPER
+        if gap <= sk_max(440,sk_min(1410,45*m[CH_SPEED]-1340)) {
+            label = "SPACE   JUMP"
+            ink = SK_GOLD
+        }
+    }
+    if m[CH_AIR] > 0 {
+        if m[CH_SPIN] { label = "SKY SPIN" ink = SK_AQUA }
+        else { label = "Q E   SPIN" }
+    }
+    if m[CH_IGNITE] { label = "LAND YOUR SPIN" ink = SK_GOLD }
+    if m[CH_FLASH] {
+        label = "RING CLEAR" ink = 0xe3bdff
+        if m[CH_HALOS] == 7 { label = "THREE RINGS" }
+        if m[CH_COMET] and d < 69000 { label = "COMET BOOST" ink = 0xffab58 }
+    }
+    if m[M_CHIME] > 48 and m[CH_STARS] {
+        label = "STAR LANDING"
+        if m[CH_STARS] == 3 { label = "TWIN STARS" }
+        ink = SK_GOLD
+    }
+    if m[CH_LAMP] {
+        label = ch_phrase(CH_LAMP_MSG,3+(m[CH_LIGHTS] == 7))
+        ink = 0xffcc61
+    }
+    if m[M_OOPS] { label = "BACK ON THE ICE" ink = SK_PAPER }
+    if d > 73300 and m[M_TICK] < CH_PAR {
+        label = ch_phrase(CH_KITE_MSG,1) ink = SK_GOLD
+        if d > ch_kite(m[M_TICK]) { label = ch_phrase(CH_KITE_MSG,2) ink = SK_AQUA }
+        if d == ch_kite(m[M_TICK]) { label = ch_phrase(CH_VERDICT,0) }
+    }
+    if len(label) {
+        w = 12*len(label)+22
+        sk_chip(f,sk_xy(320-w/2,49),w,25)
+        sk_centre(f,sk_wh(55,2),label,ink)
+    }
+}
+# Show the last crossed gate against that same gate of the fastest
+# completed descent. Both the sign and the colour carry the result.
+fn ch_split(f,m) {
+    i = m[CH_POS]/CH_SPAN
+    if not m[CH_BEST] or not i or i >= 14 { return 0 }
+    gate = m[M_ROAD][i]
+    if not gate[15] or not gate[16] or m[M_TICK]-gate[15] >= 60 { return 0 }
+    delta = gate[15]-gate[16]
+    sign = "+" ink = 0xff7a86
+    if delta < 0 { sign = "-" delta = -delta ink = 0x62ffab }
+    else if not delta { sign = " " ink = SK_PAPER }
+    sk_chip(f,sk_xy(12,49),164,25)
+    hg_caption(f,hg_type(20,55,2),join("PB ",sign,sk_watch(delta)),ink)
+}
+# Ice glints and orange streaks follow the perspective at the edges.
+# Inner 320 pixels stay clear of this effect, even on banked turns.
+fn ch_wind(f,m) {
+    if m[CH_SPEED] < 80 and not m[CH_RUSH] { return 0 }
+    span = 4 ink = 0xecffff
+    if m[CH_RUSH] { span = 7 ink = 0x70ffce }
+    if m[CH_COMET] { span = 7 ink = 0xffbe55 }
+    for i in 0 .. 8 {
+        k = (i%2)*2-1
+        phase = (m[CH_POS]/8+i*91)%201
+        x = 172+phase
+        if x > 324 { continue }
+        rise = (i*5)%11-4
+        y = 157+rise*x/14
+        if y < 82 or y > 286 { continue }
+        for j in 0 .. span {
+            sk_run(f,sk_xy(318+k*(x+j*4),y+rise*j/4),5,ink)
+        }
+        if m[CH_COMET] { sk_spark(f,sk_xy(320+k*(x+25),y+rise*6/4),4,SK_PAPER) }
+    }
+}
+# On a new ring, send a burst of sparks outward around the
+# rider. This is a short screen-space pickup effect like sk_rays.
+fn ch_shards(f,m) {
+    age = 42-m[CH_FLASH]
+    colour = 0xbc78f8
+    if m[CH_FLASH] > 42 {
+        age = 84-m[CH_FLASH]
+        colour = 0xff9448
+    } else if m[CH_COMET] and m[CH_POS] < 69000 { return 0 }
+    if age >= 19 { return 0 }
+    for i in 0 .. 10 {
+        a = i*102+age*3
+        x = 320+ch_sin(a)*(60+4*age)/126
+        y = 204+ch_sin(a+256)*(48+2*age)/126
+        ink = colour
+        if i%2 { ink = SK_PAPER }
+        sk_spark(f,sk_xy(x,y),7-age/3,ink)
+    }
+}
+fn ch_hud(f,m) {
+    if m[CH_FLASH] { ch_shards(f,m) }
+    ch_wind(f,m)
+    ch_split(f,m)
+    ch_speed(f,m)
+    ch_stars(f,m)
+    ch_strip_hud(f,m,m[CH_POS])
+    ch_tip(f,m,m[CH_POS])
+    sk_chip(f,sk_xy(188,309),264,37)
+    sk_centre(f,sk_wh(317,1),"A D  LEAN     S  BRAKE    W V  TUCK",SK_AQUA)
+    label = "SPACE  JUMP     Q E  PEEK    C  ZOOM"
+    if m[M_PEEK] or m[M_PITCH] { label = "J L  ORBIT   I K  TILT   ENTER  RESET" }
+    if m[CH_AIR] > 0 and m[M_AIR] { label = "SPACE  FLAP     Q E  SPIN" }
+    if m[CH_POS] > 47800 and m[CH_POS] < 57400 { label = "ICE   JUMP + GEM     GOLD   BRIDGE" }
+    if m[CH_BRIDGE] == 2 and m[CH_POS] < ch_ring_d(3) { label = "SPACE + Q OR E    GOLD RING" }
+    ink = SK_PAPER
+    if m[CH_CARVE] >= 10 or m[CH_CARVE] <= -10 { label = ch_phrase(CH_LAMP_MSG,5) ink = SK_GOLD }
+    for j in 0 .. 3 {
+        delta = ch_house_d(j)-m[CH_POS]
+        if delta > 0 and delta < 5400 and not (m[CH_LIGHTS] & (1 << j)) {
+            label = ch_phrase(CH_LAMP_MSG,j) ink = 0xffcd88
+            if delta > 2800 { label = ch_phrase(CH_LAMP_MSG,7+(j == 1)) }
+        }
+    }
+    sk_centre(f,sk_wh(332,1),label,ink)
+}
+
+fn ch_medal(m) {
+    if m[M_FALLS] { return 0 }
+    if m[M_TICK] < 960 and m[CH_COMET] and m[M_GEMS] >= 11 { return 6 }
+    if m[M_TICK] <= 1080 and m[M_GEMS] == 13 {
+        if m[CH_STARS] != 3 { return 3 }
+        if m[M_TICK] < CH_PAR and m[CH_HALOS] == 7 { return 5 }
+        return 4
+    }
+    if m[M_TICK] <= 1380 and m[M_GEMS] >= 10 { return 2 }
+    if m[M_TICK] <= 1740 { return 1 }
+    return 0
+}
+# Pack the score card by medal index. HB03 limits the number of
+# independent literals. Adjacent captions share a delimiter byte.
+data CH_RANK = "CHUTE FINISH|BRONZE|SILVER|GOLD|AURORA|ECLIPSE|SOLSTICE|"
+data CH_NEXT = "CLEAN RUN IN 29 SECONDS FOR BRONZE|10 CRYSTALS IN 23 SECONDS FOR SILVER|13 CRYSTALS IN 18 SECONDS FOR GOLD|SPIN OVER BOTH GAPS FOR AURORA|FOR ECLIPSE ADD THREE RINGS AND BEAT THE KITE|13 CRYSTALS     TWIN STARS     THREE RINGS|SUN BRIDGE    COMET BOOST    UNDER 16 SECONDS|SOLSTICE   KEEP COMET AND 11 CRYSTALS UNDER 16 SECONDS|"
+data CH_VERDICT = "KITE TIE|KITE BEATEN   |KITE WON   |"
+fn ch_phrase(words,j) {
+    start = 0
+    for k in 0 .. j { start = find(words,124,start)+1 }
+    return words[start:find(words,124,start)]
+}
+fn ch_results(f,m) {
+    # The ordinary campaign card remains over the gate. This second
+    # ribbon records the downhill race itself, excluding other rooms.
+    k = ch_medal(m)
+    label = ch_phrase(CH_RANK,k)
+    tip = ch_phrase(CH_NEXT,k)
+    ink = SK_PAPER
+    if k == 1 { ink = 0xff985c }
+    if k == 2 { ink = 0xc8edff }
+    if k == 3 { ink = SK_GOLD }
+    if k == 4 { ink = SK_AQUA }
+    if k == 5 { ink = 0xe3bdff }
+    if m[CH_COMET] {
+        ink = 0xffb671
+        if k != 6 { tip = ch_phrase(CH_NEXT,7) }
+    }
+    if m[CH_LIGHTS] == 7 { tip = ch_phrase(CH_LAMP_MSG,6) }
+    delta = CH_PAR-m[M_TICK]
+    rival = ch_phrase(CH_VERDICT,0)
+    tone = SK_GOLD
+    if delta > 0 { rival = join(ch_phrase(CH_VERDICT,1),sk_watch(delta)) tone = SK_AQUA }
+    if delta < 0 { rival = join(ch_phrase(CH_VERDICT,2),sk_watch(-delta)) tone = SK_PAPER }
+    sk_chip(f,sk_xy(173,260),294,26)
+    sk_centre(f,sk_wh(266,2),rival,tone)
+    best = sk_watch(m[CH_BEST])
+    sk_chip(f,sk_xy(129,294),382,54)
+    sk_centre(f,sk_wh(301,2),join(label,"    ",sk_watch(m[M_TICK])),ink)
+    sk_centre(f,sk_wh(321,1),join("SESSION BEST  ",best,"    ",sk_count(m[M_GEMS],13)," CRYSTALS"),SK_PAPER)
+    sk_centre(f,sk_wh(334,1),tip,SK_AQUA)
+}

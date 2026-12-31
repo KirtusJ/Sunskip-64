@@ -1,0 +1,73 @@
+{
+  "fixture": "proof/team.tsv",
+  "ticks": 4204,
+  "distinct_input_ticks": 1926,
+  "checks": {
+    "first_crystal_tick": 293,
+    "tie_credit": [
+      1,
+      0
+    ],
+    "one_tick_later": [
+      0,
+      1
+    ],
+    "duplicate_credit": false,
+    "pause_frames": 91,
+    "retry_exit": true
+  },
+  "both": {
+    "length_prefixed_sha256": "b4885c8761746c90fb1a81ef3860d0ccf3f441387eb0316e3fd30cfaa9438185",
+    "finish_tick_stage_p1_p2": [
+      [
+        1073,
+        0,
+        2,
+        7
+      ],
+      [
+        2318,
+        1,
+        6,
+        5
+      ],
+      [
+        3470,
+        2,
+        6,
+        7
+      ],
+      [
+        4204,
+        4,
+        6,
+        1
+      ]
+    ],
+    "total": 40,
+    "falls": 0,
+    "mode": 4
+  },
+  "repeat_identical": true,
+  "only_p1_input": {
+    "length_prefixed_sha256": "7666ad58b7c751cdec726a6dccad0b735298eb50d932bb824303821f5e9cf4e6",
+    "finish_tick_stage_p1_p2": [
+      [
+        1087,
+        0,
+        9,
+        0
+      ]
+    ],
+    "total": 10,
+    "falls": 21,
+    "mode": 1
+  },
+  "only_p2_input": {
+    "length_prefixed_sha256": "b3cb20640f89feae5fb414c54a27076b6e2ff82a296d0cc84d1d91e066a4117c",
+    "finish_tick_stage_p1_p2": [],
+    "total": 9,
+    "falls": 12,
+    "mode": 1
+  }
+}

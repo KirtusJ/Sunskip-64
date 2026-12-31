@@ -1,0 +1,6 @@
+-r game/requirements.txt
+playwright==1.62.0
+websockets==16.0
+psutil==7.2.2
+pillow==13.0.0
+numpy==2.3.5

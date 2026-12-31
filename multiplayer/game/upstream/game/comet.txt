@@ -1,0 +1,71 @@
+use motion,land
+
+# When a bell rings, its colour follows the canary. This history lives
+# outside collision state and is cleared by teleport or restart.
+fn cm_star(k) {
+    o = sk_mesh()
+    for axis in 0 .. 2 {
+        for j in 0 .. 4 {
+            a = sk_point(0,0,0) b = sk_point(0,0,0)
+            a[1] = 72-144*(j/2)
+            b[axis*2] = 54-108*(j%2)
+            n = sk_face(o,k,a,b)
+            sk_triangle(o,n,sk_point(0,0,0),k)
+        }
+    }
+    return sk_finish(o,75)
+}
+fn cm_new() {
+    t = list(6)
+    t[0] = bytes(32*12)
+    t[1] = 0 t[2] = cm_star(22) t[3] = cm_star(27) t[4] = sk_world_ink(0)
+    matte = bytes(644*4)
+    hg_line(matte,0,644,0x172345)
+    hg_line(matte,320,4,0xffcc49)
+    t[5] = matte
+    return t
+}
+fn cm_tick(t,m,reset) {
+    if reset or m[M_TICK] < 2 { t[1] = 0 }
+    if (not m[M_BELLS] and not m[M_NOVA]) or m[M_MODE] != 1 { return 0 }
+    k = (t[1] & 31)*12
+    set4(t[0],k,m[M_X]) set4(t[0],k+4,m[M_Y]+170) set4(t[0],k+8,m[M_Z])
+    t[1] += 1
+}
+fn cm_trace(s,t,c,m) {
+    if (m[M_BELLS] == 0 and not m[M_NOVA]) or m[M_MODE] >= 3 { return 0 }
+    hg_rotate(s,1024,0,c[4])
+    sk_paint(s,t[4])
+    for j in 1 .. 10 {
+        if j*3 >= t[1] { break }
+        k = ((t[1]-1-j*3) & 31)*12
+        x = signed(get4(t[0],k),32) y = signed(get4(t[0],k+4),32)
+        z = signed(get4(t[0],k+8),32)
+        if cm_near(m,x,z) { continue }
+        v = sk_at(c,x,y+hg_sin(s,t[1]*24-j*91)/203,z)
+        i = 2
+        if m[M_BELLS] == 2 or m[M_BELLS] == 3 and j%2 { i = 3 }
+        if m[M_NOVA] { i = 2+j%2 v[0] += hg_sin(s,j*101+t[1]*21)/85 }
+        v[3] = j*137+t[1]*8
+        sk_lay(s,t[i],v,1024-j*78)
+    }
+}
+# The expanding lozenge echoes the embossed centres of the portal seals.
+fn cm_iris(f,remaining,matte) {
+    edge = (13-remaining)*46
+    if remaining <= 0 { return 0 }
+    for j in 0 .. 360 {
+        w = sk_max(0,edge-sk_max(180-j,j-180))
+        if w >= 320 { continue }
+        off = j*2560
+        n = (320-w)*4
+        if w == 0 {
+            paste(f,off,matte[0:1280])
+            paste(f,off+1280,matte[0:1280])
+        } else {
+            paste(f,off,matte[1296-n:1296])
+            paste(f,off+2560-n,matte[1280:1280+n])
+        }
+    }
+}
+fn cm_near(m,x,z) { dx = x-m[M_X] dz = z-m[M_Z] return dx*dx+dz*dz < 59000 }

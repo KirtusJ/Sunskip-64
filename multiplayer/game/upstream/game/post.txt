@@ -1,0 +1,200 @@
+use land,bearings
+# The four folded swifts. Only the seal mask survives a change of room.
+# Flight and expiry live on the simulation clock, never the draw clock.
+const PS_SEALS = 53
+const PS_LEG = 54
+const PS_TIME = 55
+const PS_NEWS = 56
+const PS_ROOF = 32
+fn ps_mark(id,n) {
+    if id == 3 {
+        if n == 0 { return sk_point(1880,390,-550) }
+        if n == 1 { return sk_point(-650,930,1390) }
+        if n == 2 { return sk_point(-2900,1230,-1280) }
+        return sk_point(280,1610,-2490)
+    }
+    if id == 0 {
+        if n == 0 { return sk_point(-1400,1380,4500) }
+        if n == 1 { return sk_point(-2950,1650,3520) }
+        return sk_point(-2860,2150,1370)
+    }
+    if id == 1 {
+        if n == 0 { return sk_point(-2040,1190,2670) }
+        if n == 1 { return sk_point(-4720,1050,3160) }
+        return sk_point(-3740,1240,5410)
+    }
+    if n == 0 { return sk_point(3900,3900,1430) }
+    if n == 1 { return sk_point(4550,2920,2070) }
+    return sk_point(4800,2540,2390)
+}
+fn ps_clear(m) {
+    m[PS_LEG] = 0 m[PS_TIME] = 0 m[PS_NEWS] = 0
+}
+fn ps_tick(m,reset) {
+    if reset or m[M_TICK] == 0 { ps_clear(m) return 0 }
+    if m[M_MODE] != 1 or m[M_STAGE] == 2 { return 0 }
+    id = m[M_STAGE]
+    if m[PS_NEWS] { m[PS_NEWS] -= 1 }
+    if id == 3 and m[M_FLOOR] == 33 and not (m[PS_SEALS] & PS_ROOF) {
+        m[PS_SEALS] = m[PS_SEALS] | PS_ROOF
+        m[PS_NEWS] = 132
+        return 0
+    }
+    if m[PS_SEALS] & (1 << id) { return 0 }
+    n = m[PS_LEG]
+    if m[PS_TIME] {
+        m[PS_TIME] -= 1
+        if m[PS_TIME] == 0 { ps_clear(m) return 0 }
+    }
+    floor_ = m[M_FLOOR]
+    if id == 1 {
+        # A roost has to support you. Flight above it does not count.
+        if n == 0 and floor_ != 13 { return 0 }
+        if n == 1 and floor_ != 3 { return 0 }
+        if n == 2 and floor_ != 4 { return 0 }
+    } else if id == 4 and floor_ >= 0 {
+        if n != 2 or floor_ != 3 { ps_clear(m) return 0 }
+    } else {
+        if id == 4 and (m[M_LAST] != 7 or m[M_VY] >= 0 or not m[M_AIR]) { ps_clear(m) return 0 }
+        if id == 0 and floor_ >= 0 { return 0 }
+        p = ps_mark(id,n)
+        x = m[M_X]-p[0] z = m[M_Z]-p[2] y = m[M_Y]+220-p[1]
+        if x*x+z*z > 510*510 { return 0 }
+        if id == 4 {
+            # At most one sample straddles the hoop plane on the descent.
+            if y > 0 or y-m[M_VY] <= 0 { return 0 }
+        } else if y*y > 375*375 { return 0 }
+        if id == 4 and n == 2 { return 0 }
+    }
+    m[PS_LEG] += 1
+    if n == 0 and id == 0 { m[PS_TIME] = 270 }
+    m[PS_NEWS] = 105
+    if m[PS_LEG] == 3+(id == 3) {
+        ps_clear(m)
+        m[PS_SEALS] = m[PS_SEALS] | (1 << id)
+        m[PS_NEWS] = 132
+    }
+}
+fn ps_note(m) {
+    id = m[M_STAGE]
+    if m[PS_SEALS] & (1 << id) {
+        if (m[PS_SEALS] & 27) == 27 { return "AIR MAIL   ALL FOUR SWIFTS" }
+        if id == 3 { return "POSTMARK   PAPER CHASE" }
+        if id == 0 { return "POSTMARK   WIND EXPRESS" }
+        if id == 1 { return "POSTMARK   SNOW PATROL" }
+        return "POSTMARK   METEOR DROP"
+    }
+    if id == 3 and m[PS_LEG] == 0 { return "SKY POST   ABOVE THE PALACE" }
+    if id == 3 { return "CATCH THE PAPER SWIFT" }
+    if id == 0 { return "WIND EXPRESS" }
+    if id == 1 {
+        if m[PS_LEG] == 1 { return "WEST TO THE FERRY" }
+        return "NORTH TO THE ICE"
+    }
+    return "NO FLAPS   LAND ON VIOLET"
+}
+# Fold lines and split tails. Each side has a contrasting underside.
+fn ps_wing(h) {
+    o = sk_mesh()
+    a = sk_point(0,36,-206) b = sk_point(0,-72,40)
+    for i in 0 .. 2 {
+        d = 2*i-1
+        p = sk_point(89*d,0,82) t = sk_point(339*d,h,146)
+        sk_triangle(o,sk_face(o,52,a,b),p,52)
+        sk_triangle(o,sk_face(o,61,a,p),t,61)
+        sk_triangle(o,sk_face(o,53,a,t),sk_point(d*193,h*3/5,-39),53)
+        sk_triangle(o,sk_face(o,22,b,p),sk_point(d*130,10,260),22)
+    }
+    # A small sealed envelope hangs from the keel.
+    n = sk_face(o,62,sk_point(-156,-154,-115),sk_point(156,-154,-115))
+    sk_quad(o,n,sk_point(156,69,-115),sk_point(-156,69,-115))
+    n = sk_face(o,60,sk_point(-135,-134,-125),sk_point(135,-134,-125))
+    sk_quad(o,n,sk_point(135,48,-125),sk_point(-135,48,-125))
+    sk_triangle(o,sk_face(o,61,sk_point(-135,48,-135),sk_point(135,48,-135)),sk_point(0,-67,-135),61)
+    n = sk_face(o,53,sk_point(-45,-55,-155),sk_point(0,-100,-155))
+    sk_quad(o,n,sk_point(45,-55,-155),sk_point(0,-10,-155))
+    return sk_finish(o,480)
+}
+fn ps_halo(s) {
+    o = sk_mesh()
+    for j in 0 .. 16 {
+        u = j*64
+        a = hg_sin(s,u) b = hg_sin(s,u+256)
+        x = hg_sin(s,u+59) z = hg_sin(s,u+315)
+        k = 27
+        if j%4 == 0 { k = 22 }
+        n = sk_face(o,k,sk_point(a/34,0,b/34),sk_point(x/34,0,z/34))
+        sk_quad(o,n,sk_point(x/31,0,z/31),sk_point(a/31,0,b/31))
+    }
+    return sk_finish(o,560)
+}
+fn ps_new(s) {
+    kit = list(8) kit[7] = sk_world_ink(3)
+    kit[0] = ps_wing(-124) kit[1] = ps_wing(28) kit[2] = ps_wing(223)
+    kit[3] = ps_halo(s)
+    kit[4] = bn_balloon(s) kit[5] = bn_light(s) kit[6] = bn_orrery(s)
+    return kit
+}
+fn ps_float(s,c,p,b) {
+    v = sk_at(c,p[0],p[1],p[2])
+    if v[2] < 640 or sk_covers(b[0],v,295,180) { return 0 }
+    phase = b[1]
+    v[1] += hg_sin(s,phase*10)/244
+    v[3] = hg_sin(s,phase*5)/206
+    sk_lay(s,b[2][1+hg_sin(s,phase*33)/9600],v,b[3])
+}
+fn ps_draw(s,c,m,kit) {
+    id = m[M_STAGE]
+    if id == 2 or m[M_MODE] != 1 { return 0 }
+    b = list(4)
+    b[0] = sk_at(c,m[M_X],m[M_Y]+220,m[M_Z])
+    t = m[M_TICK]
+    b[1] = t b[2] = kit b[3] = 1024
+    if id == 3 {
+        hg_rotate(s,1024,-c[3],c[4]) sk_paint(s,kit[7])
+        if m[PS_SEALS] {
+            for j in 0 .. 5 {
+                if m[PS_SEALS] & (1 << j) {
+                    u = t*3+205*j
+                    b[1] = t+j*109
+                    ps_float(s,c,sk_point(hg_sin(s,u)/10,1350+hg_sin(s,u*3)/85,hg_sin(s,u+256)/10),b)
+                }
+            }
+            b[1] = t
+        }
+    }
+    if id == 3 and m[PS_SEALS] & PS_ROOF and m[M_Y] > 1400 {
+        # The Sky Post starts its dawn flight. The last mailbag
+        # releases the other two balloons from behind the palace.
+        count = 1
+        if m[PS_SEALS] == 59 { count = 3 }
+        for j in 0 .. count {
+            p = sk_at(c,hg_sin(s,t+j*336)/2,4860+hg_sin(s,t*2+j*230)/26,hg_sin(s,t+j*336+256)/2)
+            if not sk_covers(b[0],p,790,1320) { bn_place(s,kit[4],p,680) }
+        }
+    }
+    if m[PS_SEALS] & (1 << id) { return 0 }
+    n = m[PS_LEG]
+    if id == 4 {
+        for i in n .. 2 {
+            p = ps_mark(id,i)
+            p = sk_at(c,p[0],p[1],p[2])
+            if p[2] > 840 { sk_lay(s,kit[3],p,1024) }
+        }
+    }
+    p = ps_mark(id,n)
+    if n > 0 and id != 4 {
+        u = 105-m[PS_NEWS]
+        if u >= 0 and u < 35 {
+            q = ps_mark(id,n-1)
+            for j in 0 .. 3 { p[j] = q[j]+(p[j]-q[j])*u/35 }
+            p[1] += u*(35-u)
+        }
+    }
+    if id == 1 and n {
+        b[3] = 630
+        ps_float(s,c,sk_point(m[M_X]+317,m[M_Y]+535,m[M_Z]),b)
+        b[3] = 1024
+    }
+    ps_float(s,c,p,b)
+}

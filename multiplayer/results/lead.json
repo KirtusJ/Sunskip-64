@@ -1,0 +1,257 @@
+[
+  {
+    "tag": "delay",
+    "pad": 60,
+    "horizon": 36,
+    "seats": [
+      {
+        "observed": 4204,
+        "missed": 0,
+        "wrong": 0,
+        "first": []
+      },
+      {
+        "observed": 4204,
+        "missed": 0,
+        "wrong": 0,
+        "first": []
+      }
+    ],
+    "verified": 4271,
+    "total": 40,
+    "mode": 4,
+    "falls": 0
+  },
+  {
+    "tag": "delay",
+    "pad": 60,
+    "horizon": 8,
+    "seats": [
+      {
+        "observed": 4204,
+        "missed": 18,
+        "wrong": 9,
+        "first": [
+          525,
+          526,
+          528,
+          529,
+          892
+        ]
+      },
+      {
+        "observed": 4204,
+        "missed": 25,
+        "wrong": 4,
+        "first": [
+          528,
+          529,
+          889,
+          892
+        ]
+      }
+    ],
+    "verified": 4271,
+    "total": 40,
+    "mode": 1,
+    "falls": 0
+  },
+  {
+    "tag": "distant",
+    "pad": 60,
+    "horizon": 36,
+    "seats": [
+      {
+        "observed": 4204,
+        "missed": 1155,
+        "wrong": 688,
+        "first": [
+          87,
+          88,
+          89,
+          93,
+          94
+        ]
+      },
+      {
+        "observed": 4204,
+        "missed": 987,
+        "wrong": 642,
+        "first": [
+          381,
+          382,
+          383,
+          384,
+          385
+        ]
+      }
+    ],
+    "verified": 4306,
+    "total": 1,
+    "mode": 1,
+    "falls": 51
+  },
+  {
+    "tag": "distant",
+    "pad": 60,
+    "horizon": 8,
+    "seats": [
+      {
+        "observed": 4204,
+        "missed": 4204,
+        "wrong": 3049,
+        "first": [
+          61,
+          62,
+          63,
+          64,
+          65
+        ]
+      },
+      {
+        "observed": 4204,
+        "missed": 4204,
+        "wrong": 3170,
+        "first": [
+          250,
+          251,
+          252,
+          253,
+          254
+        ]
+      }
+    ],
+    "verified": 4307,
+    "total": 0,
+    "mode": 1,
+    "falls": 0
+  },
+  {
+    "tag": "fixed",
+    "pad": 60,
+    "horizon": 36,
+    "seats": [
+      {
+        "observed": 4204,
+        "missed": 0,
+        "wrong": 0,
+        "first": []
+      },
+      {
+        "observed": 4204,
+        "missed": 0,
+        "wrong": 0,
+        "first": []
+      }
+    ],
+    "verified": 4268,
+    "total": 40,
+    "mode": 4,
+    "falls": 0
+  },
+  {
+    "tag": "fixed",
+    "pad": 60,
+    "horizon": 8,
+    "seats": [
+      {
+        "observed": 4204,
+        "missed": 54,
+        "wrong": 16,
+        "first": [
+          102,
+          233,
+          234,
+          249,
+          1669
+        ]
+      },
+      {
+        "observed": 4204,
+        "missed": 43,
+        "wrong": 5,
+        "first": [
+          520,
+          540,
+          541,
+          1528,
+          2451
+        ]
+      }
+    ],
+    "verified": 4268,
+    "total": 20,
+    "mode": 1,
+    "falls": 29
+  },
+  {
+    "tag": "lossy",
+    "pad": 60,
+    "horizon": 36,
+    "seats": [
+      {
+        "observed": 4204,
+        "missed": 49,
+        "wrong": 21,
+        "first": [
+          899,
+          900,
+          903,
+          904,
+          906
+        ]
+      },
+      {
+        "observed": 4204,
+        "missed": 42,
+        "wrong": 19,
+        "first": [
+          579,
+          580,
+          581,
+          582,
+          583
+        ]
+      }
+    ],
+    "verified": 4271,
+    "total": 9,
+    "mode": 1,
+    "falls": 41
+  },
+  {
+    "tag": "lossy",
+    "pad": 60,
+    "horizon": 8,
+    "seats": [
+      {
+        "observed": 4204,
+        "missed": 1528,
+        "wrong": 578,
+        "first": [
+          61,
+          62,
+          63,
+          64,
+          65
+        ]
+      },
+      {
+        "observed": 4204,
+        "missed": 1587,
+        "wrong": 576,
+        "first": [
+          250,
+          251,
+          252,
+          353,
+          381
+        ]
+      }
+    ],
+    "verified": 4271,
+    "total": 2,
+    "mode": 1,
+    "falls": 58
+  }
+]

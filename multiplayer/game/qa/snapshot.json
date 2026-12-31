@@ -1,0 +1,43 @@
+{
+  "wasm": "abc1769ccbf6501f532663a99d9514651f71d8e074d163ffb292c49b48840dbc",
+  "traces": {
+    "campaign": {
+      "forward": 4205,
+      "reverse": 4205,
+      "rejected": 14212,
+      "meshes_both_passes": 212160,
+      "sequence_sha256": "13561083ca2e1430e9452e7d2daf282904f9de743dfac5b55e2ba0936f0b1cdf"
+    },
+    "roof": {
+      "forward": 721,
+      "reverse": 721,
+      "rejected": 5383,
+      "meshes_both_passes": 35642,
+      "sequence_sha256": "63881f022a7cf31e4fc9c68fe8407b436e26c0ada4a73d67017d14ebf66b379f"
+    },
+    "detour": {
+      "forward": 344,
+      "reverse": 344,
+      "rejected": 1629,
+      "meshes_both_passes": 13088,
+      "sequence_sha256": "b97ec747ab0789b556b36f20bedeb2ffd0a0dba0ceb9002c471e41b4fbb53854"
+    },
+    "panorama": {
+      "forward": 1321,
+      "reverse": 1321,
+      "rejected": 3443,
+      "meshes_both_passes": 46956,
+      "sequence_sha256": "aceab94705ce4fe13f99188f5421d0ddb0e1687054b54abf3a18ac2e5aa38c6a"
+    }
+  },
+  "first_entry": {
+    "orders": 120,
+    "peak_used_bytes": 19045584
+  },
+  "continuous": {
+    "frames": 26364,
+    "peak_used_bytes": 18943032,
+    "collections": 25,
+    "wasm_memory_bytes": 54198272
+  }
+}

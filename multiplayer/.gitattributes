@@ -1,0 +1,5 @@
+*.wasm binary
+*.exe binary
+game/server/sim binary
+game/server/duet binary
+game/upstream/tools/helio binary

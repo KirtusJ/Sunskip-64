@@ -1,0 +1,12 @@
+# Resolve the published rooftop feedback route once against the native model.
+use skyline
+fn main() {
+    m = mo_new() b = bytes(SKY_TICKS*4)
+    for i in 0 .. SKY_TICKS {
+        k = sky_keys(m,i)
+        set4(b,4*i,k)
+        mo_step(m,k)
+    }
+    put(b)
+    return 0
+}

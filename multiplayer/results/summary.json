@@ -1,0 +1,374 @@
+{
+  "burst": {
+    "n": 5,
+    "attempts": 50,
+    "profile": [
+      100,
+      20,
+      0,
+      [
+        "--burst-at",
+        168,
+        "--burst-count",
+        5
+      ]
+    ],
+    "air": {
+      "min": 93.1,
+      "p50": 126.6,
+      "p95": 152.9,
+      "p99": 157.1,
+      "max": 157.1
+    },
+    "ack": {
+      "min": 76.1,
+      "p50": 115.3,
+      "p95": 141.4,
+      "p99": 144.6,
+      "max": 144.6
+    },
+    "air_count": 50,
+    "ack_count": 50,
+    "after_next": 0,
+    "peer_count": 50,
+    "native_jumps": 50,
+    "common": 4554,
+    "server": 4577,
+    "gaps_over_100": 5,
+    "worst_gap": 219,
+    "worst_receive_gap": 231.3,
+    "data_drops": 25,
+    "ack_drops": 0,
+    "retries": 42,
+    "data_in": 5084,
+    "ack_in": 5039,
+    "unreleased": 15
+  },
+  "delay": {
+    "n": 5,
+    "attempts": 50,
+    "profile": [
+      100,
+      0,
+      0,
+      []
+    ],
+    "air": {
+      "min": 110.3,
+      "p50": 123.9,
+      "p95": 141.7,
+      "p99": 158.9,
+      "max": 158.9
+    },
+    "ack": {
+      "min": 103.1,
+      "p50": 115.4,
+      "p95": 124.9,
+      "p99": 126.8,
+      "max": 126.8
+    },
+    "air_count": 50,
+    "ack_count": 50,
+    "after_next": 0,
+    "peer_count": 50,
+    "native_jumps": 50,
+    "common": 4654,
+    "server": 4677,
+    "gaps_over_100": 0,
+    "worst_gap": 91.5,
+    "worst_receive_gap": 77,
+    "data_drops": 0,
+    "ack_drops": 0,
+    "retries": 6,
+    "data_in": 5155,
+    "ack_in": 5137,
+    "unreleased": 13
+  },
+  "distant": {
+    "n": 5,
+    "attempts": 50,
+    "profile": [
+      180,
+      40,
+      5,
+      []
+    ],
+    "air": {
+      "min": 180.2,
+      "p50": 379.3,
+      "p95": 1108.8,
+      "p99": 1663.8,
+      "max": 1663.8
+    },
+    "ack": {
+      "min": 168.3,
+      "p50": 375.2,
+      "p95": 1439.0,
+      "p99": 1653.2,
+      "max": 1653.2
+    },
+    "air_count": 49,
+    "ack_count": 50,
+    "after_next": 2,
+    "peer_count": 50,
+    "native_jumps": 50,
+    "common": 4552,
+    "server": 4620,
+    "gaps_over_100": 146,
+    "worst_gap": 2416.3,
+    "worst_receive_gap": 2426.3,
+    "data_drops": 306,
+    "ack_drops": 302,
+    "retries": 1046,
+    "data_in": 6130,
+    "ack_in": 5784,
+    "unreleased": 50
+  },
+  "fixed": {
+    "n": 5,
+    "attempts": 50,
+    "profile": [
+      50,
+      5,
+      0.25,
+      []
+    ],
+    "air": {
+      "min": 54.1,
+      "p50": 76.7,
+      "p95": 97.2,
+      "p99": 172.9,
+      "max": 172.9
+    },
+    "ack": {
+      "min": 47.0,
+      "p50": 62.1,
+      "p95": 79.5,
+      "p99": 150.2,
+      "max": 150.2
+    },
+    "air_count": 50,
+    "ack_count": 50,
+    "after_next": 0,
+    "peer_count": 50,
+    "native_jumps": 50,
+    "common": 4580,
+    "server": 4593,
+    "gaps_over_100": 9,
+    "worst_gap": 118.8,
+    "worst_receive_gap": 122.4,
+    "data_drops": 13,
+    "ack_drops": 15,
+    "retries": 28,
+    "data_in": 5094,
+    "ack_in": 5068,
+    "unreleased": 14
+  },
+  "loopback": {
+    "n": 5,
+    "attempts": 50,
+    "profile": [
+      0,
+      0,
+      0,
+      []
+    ],
+    "air": {
+      "min": 16.4,
+      "p50": 25.6,
+      "p95": 34.9,
+      "p99": 41.3,
+      "max": 41.3
+    },
+    "ack": {
+      "min": 4.5,
+      "p50": 13.2,
+      "p95": 20.1,
+      "p99": 26.3,
+      "max": 26.3
+    },
+    "air_count": 50,
+    "ack_count": 50,
+    "after_next": 0,
+    "peer_count": 50,
+    "native_jumps": 50,
+    "common": 4547,
+    "server": 4548,
+    "gaps_over_100": 1,
+    "worst_gap": 157.3,
+    "worst_receive_gap": 148.6,
+    "data_drops": 0,
+    "ack_drops": 0,
+    "retries": 0,
+    "data_in": 5024,
+    "ack_in": 5024,
+    "unreleased": 0
+  },
+  "lossy": {
+    "n": 5,
+    "attempts": 50,
+    "profile": [
+      100,
+      20,
+      2,
+      []
+    ],
+    "air": {
+      "min": 83.5,
+      "p50": 132.8,
+      "p95": 280.8,
+      "p99": 492.6,
+      "max": 492.6
+    },
+    "ack": {
+      "min": 79.8,
+      "p50": 119.2,
+      "p95": 275.9,
+      "p99": 480.8,
+      "max": 480.8
+    },
+    "air_count": 50,
+    "ack_count": 50,
+    "after_next": 0,
+    "peer_count": 50,
+    "native_jumps": 50,
+    "common": 4561,
+    "server": 4588,
+    "gaps_over_100": 67,
+    "worst_gap": 600.8,
+    "worst_receive_gap": 590.9,
+    "data_drops": 98,
+    "ack_drops": 106,
+    "retries": 218,
+    "data_in": 5277,
+    "ack_in": 5156,
+    "unreleased": 23
+  },
+  "nearby": {
+    "n": 5,
+    "attempts": 50,
+    "profile": [
+      24,
+      3,
+      0.1,
+      []
+    ],
+    "air": {
+      "min": 29.9,
+      "p50": 45.5,
+      "p95": 66.6,
+      "p99": 95.3,
+      "max": 95.3
+    },
+    "ack": {
+      "min": 23.1,
+      "p50": 38.1,
+      "p95": 51.0,
+      "p99": 55.2,
+      "max": 55.2
+    },
+    "air_count": 50,
+    "ack_count": 50,
+    "after_next": 0,
+    "peer_count": 50,
+    "native_jumps": 50,
+    "common": 4589,
+    "server": 4598,
+    "gaps_over_100": 2,
+    "worst_gap": 100.7,
+    "worst_receive_gap": 100.8,
+    "data_drops": 8,
+    "ack_drops": 6,
+    "retries": 14,
+    "data_in": 5086,
+    "ack_in": 5067,
+    "unreleased": 7
+  },
+  "outage": {
+    "n": 5,
+    "attempts": 50,
+    "profile": [
+      100,
+      20,
+      0,
+      [
+        "--blackout-at",
+        4400,
+        "--blackout-ms",
+        350,
+        "--blackout-direction",
+        "both"
+      ]
+    ],
+    "air": {
+      "min": 87.2,
+      "p50": 121.5,
+      "p95": 142.8,
+      "p99": 154.2,
+      "max": 154.2
+    },
+    "ack": {
+      "min": 78.6,
+      "p50": 113.1,
+      "p95": 138.2,
+      "p99": 142.2,
+      "max": 142.2
+    },
+    "air_count": 50,
+    "ack_count": 50,
+    "after_next": 0,
+    "peer_count": 50,
+    "native_jumps": 50,
+    "common": 4547,
+    "server": 4569,
+    "gaps_over_100": 5,
+    "worst_gap": 619.2,
+    "worst_receive_gap": 617.6,
+    "data_drops": 181,
+    "ack_drops": 15,
+    "retries": 212,
+    "data_in": 5245,
+    "ack_in": 5044,
+    "unreleased": 16
+  },
+  "variable": {
+    "n": 5,
+    "attempts": 50,
+    "profile": [
+      100,
+      20,
+      0,
+      []
+    ],
+    "air": {
+      "min": 98.8,
+      "p50": 125.4,
+      "p95": 156.0,
+      "p99": 162.1,
+      "max": 162.1
+    },
+    "ack": {
+      "min": 85.0,
+      "p50": 116.4,
+      "p95": 145.7,
+      "p99": 153.6,
+      "max": 153.6
+    },
+    "air_count": 50,
+    "ack_count": 50,
+    "after_next": 0,
+    "peer_count": 50,
+    "native_jumps": 50,
+    "common": 4545,
+    "server": 4568,
+    "gaps_over_100": 2,
+    "worst_gap": 120.2,
+    "worst_receive_gap": 108.5,
+    "data_drops": 0,
+    "ack_drops": 0,
+    "retries": 19,
+    "data_in": 5055,
+    "ack_in": 5033,
+    "unreleased": 18
+  }
+}

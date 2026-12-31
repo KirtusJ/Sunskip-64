@@ -1,0 +1,135 @@
+{
+  "version": "Mozilla Firefox 153.9.0esr",
+  "esr_launcher": "7624fc7ea554e5e03442074138d6cd8047c4bd1f51f442a9d215b2a48a61cb1a",
+  "engine": "fa0b8684c3f63005940052ea232de139ca9a3518997ad039f842fbd03988fcc6",
+  "distribution": "3f3831b2baf9a67bd8c6fa51de90667fce8bc929f6ed7e793481fe735df44ae8",
+  "profile": "b387cb869719be6fe8ac3b38ab1c27055a7b3901c039048e0c813c3281d663d6",
+  "worker": "616565bca3a7392de1e3bb2dd1e7d092814c61254230615b6f245c3a63122885",
+  "adapter": "123c6315066bf31894ee77338afd74e74aedb4b29eb999b42bd1f15681571de2",
+  "geometry": [
+    1920,
+    960
+  ],
+  "rate": 24,
+  "seed": 610,
+  "windows": [
+    {
+      "pid": 20,
+      "executable": "firefox-esr",
+      "window": "2097155",
+      "geometry": "Window 2097155\n  Position: 0,0 (screen: 0)\n  Geometry: 960x960",
+      "title": "Troubleshooting Information — Mozilla Firefox",
+      "rtt_ms": 50,
+      "jitter_ms": 5,
+      "loss_pct": 0.25,
+      "endpoint": "http://127.0.0.1:8790"
+    },
+    {
+      "pid": 360,
+      "executable": "firefox-esr",
+      "window": "6291459",
+      "geometry": "Window 6291459\n  Position: 960,0 (screen: 0)\n  Geometry: 960x960",
+      "title": "Troubleshooting Information — Mozilla Firefox",
+      "rtt_ms": 100,
+      "jitter_ms": 20,
+      "loss_pct": 2,
+      "endpoint": "http://127.0.0.1:8791"
+    }
+  ],
+  "events": [
+    [
+      0.0,
+      "Firefox support pages"
+    ],
+    [
+      2.819,
+      "Firefox About dialog"
+    ],
+    [
+      4.727,
+      "P1 opens the game"
+    ],
+    [
+      6.761,
+      "P2 opens the game"
+    ],
+    [
+      8.885,
+      "P1 creates a room"
+    ],
+    [
+      9.973,
+      "P2 enters the code"
+    ],
+    [
+      11.515,
+      "Shared room"
+    ],
+    [
+      12.873,
+      "Teal jumps"
+    ],
+    [
+      13.491,
+      "Gold jumps"
+    ],
+    [
+      14.698,
+      "Gold heads for the left painting"
+    ],
+    [
+      19.148,
+      "Teal runs"
+    ],
+    [
+      21.966,
+      "Gold follows"
+    ],
+    [
+      25.009,
+      "Gold opens the shared map"
+    ],
+    [
+      26.727,
+      "Teal closes the map"
+    ],
+    [
+      28.514,
+      "Teal returns both to court"
+    ],
+    [
+      29.573,
+      "Teal runs toward Aurora Chute"
+    ],
+    [
+      34.074,
+      "Two views on the chute"
+    ],
+    [
+      36.873,
+      "End of continuous capture"
+    ]
+  ],
+  "dialog": [
+    "0x20002a \"About Mozilla Firefox\": (\"Browser\" \"firefox-esr\")  730x369+115+295  +115+295"
+  ],
+  "titles": [
+    "P1 · FM7323 · Sunskip 64 — Mozilla Firefox",
+    "P2 · FM7323 · Sunskip 64 — Mozilla Firefox"
+  ],
+  "sha256": "a4478d18a9c226dfb572e43460109aaead238d43911bab468b3f1c743020c052",
+  "probe": {
+    "programs": [],
+    "stream_groups": [],
+    "streams": [
+      {
+        "codec_name": "h264",
+        "width": 1920,
+        "height": 960,
+        "r_frame_rate": "24/1",
+        "duration": "37.083333",
+        "nb_frames": "889"
+      }
+    ]
+  }
+}

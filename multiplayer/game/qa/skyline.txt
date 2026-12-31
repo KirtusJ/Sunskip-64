@@ -1,0 +1,56 @@
+# Fly both bells and all five rooftop shelves from a fresh start.
+use motion,spiral
+const SKY_TICKS = 720
+fn _mirror(k) {
+    b = k & (511999 ^ 393219)
+    if k & 1 { b += 2 }
+    if k & 2 { b += 1 }
+    if k & 131072 { b += 262144 }
+    if k & 262144 { b += 131072 }
+    return b
+}
+fn _abs(v) { if v < 0 { return -v } return v }
+# Lead by four ticks to start braking before the target.
+fn _seek(m,i) {
+    p = mo_ledge(m,i)
+    x = p[0]-m[M_X]-m[M_VX]*4 z = p[2]-m[M_Z]-m[M_VZ]*4
+    yaw = m[M_ORBIT]+m[M_PAN]
+    a = x*mo_speed(yaw+256)-z*mo_speed(yaw)
+    b = z*mo_speed(yaw+256)+x*mo_speed(yaw)
+    u = _abs(a) v = _abs(b)
+
+    k = 0
+    if u > 3100 and 5*u > 2*v { k += 1+(a > 0) }
+    if v > 3100 and 5*v > 2*u { k += 4+4*(b < 0) }
+    return k
+}
+fn sky_keys(m,i) {
+    if i < 261 { return _mirror(stick_keys(i)) }
+    t = i-261
+    # After landing, pan back across the course on the wide lens.
+    if t >= 452 { return 0 }
+    if t >= 380 { return 262144+32768*(t<400)+1024*(t==385) }
+    id = 31 h = 835 start = 22
+    if t >= 87 { id = 32 h = 555 start = 98 }
+    if t >= 136 { id = 33 h = 640 start = 146 }
+    if t >= 235 { id = 34 h = 896 start = 247 }
+    if t >= 285 { id = 35 h = 980 start = 295 }
+    if t >= 324 { id = 27 h = 696 start = 334 }
+
+    k = 0
+    if t >= 204 and t < 235 { h = 896 }
+    if t >= 299 and t < 324 { h = 696 }
+    if t >= start-8+5*(id==27) { k = _seek(m,id) }
+    # Three dives lock the current heading on the way down.
+    if t == 254 or t == 299 or t == 337 { k += 16384 }
+    if t == start or t == 49 or t == 177 { k += 16 }
+    r = (h-m[M_ORBIT]+512) & 1023
+    if r > 520 { k += 262144 }
+    if r < 504 { k += 131072 }
+    p = -107
+    if t < start+13 and id >= 31 and id <= 33 { p = -31 }
+    pitch = mo_base(m)+m[M_PITCH]
+    if pitch < p-3 { k += 32768 }
+    if pitch > p+3 { k += 65536 }
+    return k
+}

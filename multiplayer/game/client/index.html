@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b142c">
+<title>Sunskip 64 · Palace Duet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="home">
+<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M14 0h4v6h-4zM14 26h4v6h-4zM0 14h6v4H0zM26 14h6v4h-6zM4 4h4v3h2v3H7V8H4zM24 4h4v4h-3v2h-3V7h2zM4 24h3v-2h3v3H8v3H4zM22 22h3v2h3v4h-4v-3h-2zM12 8h8v2h2v2h2v8h-2v2h-2v2h-8v-2h-2v-2H8v-8h2v-2h2z"/></svg>Heliograph <small>Sunskip 64</small></div>
+<div class="actions"><span id="fps" title="Canvas updates per second">WebGL 2</span>
+<button id="help">Controls</button><button id="full" aria-label="Fullscreen" title="Fullscreen"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 6V1h5m4 0h5v5m0 4v5h-5m-4 0H1v-5"/></svg></button>
+<button id="pause">Start</button></div></header>
+<section id="lobby" aria-label="Palace Duet">
+ <div id="vista"><img src="palace.png" alt="Sun Court and its three painted doors"><div class="caption"><span>Sunskip 64</span><h1>Palace Duet</h1></div></div>
+ <div id="invite">
+ <div class="eyebrow">Two-player co-op</div>
+ <h2>Fly together</h2>
+ <p>Explore the palace, race down the chute and find all 40 crystals as a team.</p>
+ <button id="create">Create room <span aria-hidden="true">→</span></button>
+ <form id="joinForm"><label for="code">Have a room code?</label>
+ <div><input id="code" aria-label="Room code" placeholder="ABC234" maxlength="6" required autocapitalize="characters" autocomplete="off" spellcheck="false" pattern="[A-Za-z2-9]{6}"><button id="join">Join</button></div></form>
+ <a id="solo" href="?solo=1">Play solo</a>
+ </div>
+</section>
+<section id="gameplay" hidden>
+<div id="crew" hidden>
+ <div id="seat0" class="seat"><b>P1</b><span class="colour">Gold</span><span class="me">You</span><strong id="points0">0</strong></div>
+ <div id="course">Sun Court</div>
+ <div id="seat1" class="seat"><b>P2</b><span class="colour">Teal</span><span class="me">You</span><strong id="points1">0</strong></div>
+</div>
+<div id="box">
+<canvas id="game" width="640" height="360" tabindex="0" aria-label="Sunskip 64. WASD to move. H for controls."></canvas>
+<div id="loading">Preparing WebGL…</div>
+<div id="waiting" hidden>
+ <div class="eyebrow" id="waitingLabel">Your room code</div>
+ <strong id="roomCode"></strong>
+ <p id="waitMessage">Send this code to your partner.</p>
+ <div class="waitingButtons"><button id="copy">Copy invite link</button><a id="other" target="_blank" rel="noopener noreferrer">Open second tab ↗</a></div>
+ <div id="shareHint" role="status"></div>
+</div>
+<div class="touch">
+<button class="stick" data-pad="move">▲<br>‹ MOVE ›<br>▼</button>
+<div class="thumbs"><button data-pad="64">II</button><button data-pad="32">Retry</button><button data-pad="2048">Court</button><button data-pad="128">Go</button><button class="fly" data-pad="16384">Run</button><button class="fly jump" data-pad="16">Jump</button></div>
+<button class="stick" data-pad="look">▲<br>‹ LOOK ›<br>▼</button></div>
+</div>
+<nav aria-label="Keyboard shortcuts"><span><kbd>W A S D</kbd> Move</span><span><kbd>Space</kbd> Jump / flap</span><span><kbd>V</kbd> Sprint</span><span><kbd>I J K L</kbd> Look</span><span><kbd>P</kbd> Map</span><span><kbd>R</kbd> Retry</span></nav>
+<footer><span id="status" role="status">Connecting</span>
+<span id="numbers" title="Received snapshots per second, input to acknowledgement time and incoming snapshot payload">Palace · WebGL 2</span>
+<button id="copySmall" hidden title="Copy invite link"><span id="roomName"></span></button>
+<button id="demo" title="Watch all 40 crystals on a live server replay">Watch run</button>
+<button id="detail" title="Toggle 3D rendering resolution">3D · Native</button>
+<button hidden id="title" title="Return to title and abandon unsaved progress">Title</button><button id="leave" title="Leave the game">Leave</button></footer>
+</section>
+</main>
+<dialog id="guide"><form method="dialog"><h2>Flight school</h2><button autofocus>Back to game</button></form>
+<p id="duoHelp">Create a room and give your partner the six-character code. Either bird can take you both through a painting. Each crystal counts once for the team. Pause, retry and return to court affect both players.</p>
+<p>Hold <kbd>W + A</kbd> until you line up with the left painting. Release A and keep running forward. Jump just before the frame. Use D for the right painting.</p>
+<dl>
+<dt>WASD or arrows</dt><dd>Move relative to the camera.</dd>
+<dt>Space or Z</dt><dd>Jump. Release and tap again for a wingbeat. Jump just after landing to build speed.</dd>
+<dt>V</dt><dd>Sprint or dive in midair. Hold with a running jump to soar.</dd>
+<dt>J / L · I / K</dt><dd>Orbit and tilt while moving. Q and E turn in steps. C changes distance.</dd>
+<dt>Enter · P</dt><dd>Start or face your next landing. P pauses and opens the map.</dd>
+<dt>R · X</dt><dd>Retry the course or return to court. You lose unbanked crystals.</dd>
+<dt class="soloOnly">F · L</dt><dd class="soloOnly">Save in Sun Court. Choose Title, then press L to restore. Your server keeps this session for two minutes after disconnect.</dd>
+</dl>
+<p>On a standard gamepad, move and look with both sticks. Jump with the right bumper, sprint with B and begin with Start. On touchscreens, tap Go to start.</p>
+<p class="soloOnly">Watch run plays the Palace route on the server. Press Enter to leave the replay. It uses a separate run and keeps your saved checkpoint.</p>
+<p>Finish the first three paintings, then turn around in Sun Court. Find all 40 crystals to claim the Sun Crown.</p>
+</dialog>
+<script type="module" src="player.js"></script>
+</body></html>

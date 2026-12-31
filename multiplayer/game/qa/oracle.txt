@@ -1,0 +1,46 @@
+# Independent native oracle. Capture scalar values before rendering, preserving
+# renderer side effects for the next update. Fixed little-endian words here,
+# independent of the server's compression, framing and state encoder.
+use sun
+data QA_APP = 07 09 0c 0d 0e 11 12 14 15 19 21
+fn qa_state(a,b) {
+    m = a[SK_M]
+    for j in 0 .. 100 {
+        if j == 16 or j == 37 or j == 42 or j == 51 { continue }
+        set8(b,j*8,m[j])
+    }
+    for j in 0 .. 5 { set8(b,(100+j)*8,mo_score(m,j)) }
+    for j in 0 .. 11 { set8(b,(105+j)*8,a[SK_CAM][j]) }
+    for j in 0 .. len(QA_APP) { set8(b,(116+j)*8,a[QA_APP[j]]) }
+    n = 0
+    if m[M_STAGE] == 2 {
+        for j in 1 .. 14 {
+            set8(b,(128+n)*8,m[M_ROAD][j][15])
+            set8(b,(129+n)*8,m[M_ROAD][j][16])
+            n += 2
+        }
+    } else if m[M_STAGE] != 3 {
+        ids = m[M_FERRIES][m[M_STAGE]]
+        for j in 0 .. len(ids) {
+            set8(b,(128+n)*8,m[M_ROAD][ids[j]][0])
+            set8(b,(129+n)*8,m[M_ROAD][ids[j]][2])
+            n += 2
+        }
+    }
+    set8(b,127*8,n)
+    set8(b,160*8,mo_total(m))
+    set8(b,161*8,mo_falls(m))
+    set8(b,162*8,a[SK_DUST][1])
+    put(b,a[SK_DUST][0])
+}
+fn main(pack,seq,show) {
+    a = sk_new(pack)
+    b = bytes(163*8)
+    for i in 0 .. len(show) {
+        if i > 0 { sk_step(a,get4(seq,4*(i-1))) }
+        qa_state(a,b)
+        f = sk_frame(a)
+        if show[i] { put(f) }
+    }
+    return 0
+}
